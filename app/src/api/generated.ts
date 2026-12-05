@@ -51,6 +51,16 @@ export interface AuthResponse {
   refreshTokenExpiresAt?: string | null;
 }
 
+export type LibraryType = typeof LibraryType[keyof typeof LibraryType];
+
+
+export const LibraryType = {
+  Comic: 'Comic',
+  Manga: 'Manga',
+  Book: 'Book',
+  Mixed: 'Mixed',
+} as const;
+
 export type BookKind = typeof BookKind[keyof typeof BookKind];
 
 
@@ -71,9 +81,17 @@ export interface ThumbnailDto {
   height?: number;
 }
 
+export interface ProgressDto {
+  page?: number;
+  percentage?: number;
+  finished?: boolean;
+  lastReadAt?: string;
+}
+
 export interface BookDetailDto {
   /** @nullable */
   libraryName?: string | null;
+  libraryType?: LibraryType;
   /** @nullable */
   fileName?: string | null;
   sizeBytes?: number;
@@ -131,6 +149,7 @@ export interface BookDetailDto {
   pageCount?: number;
   createdAt?: string;
   thumbnail?: ThumbnailDto;
+  progress?: ProgressDto;
 }
 
 export interface BookDto {
@@ -147,6 +166,12 @@ export interface BookDto {
   pageCount?: number;
   createdAt?: string;
   thumbnail?: ThumbnailDto;
+  progress?: ProgressDto;
+}
+
+export interface BookNeighborsDto {
+  previous?: BookDto;
+  next?: BookDto;
 }
 
 export type BookSort = typeof BookSort[keyof typeof BookSort];
@@ -184,16 +209,6 @@ export type LibrarySource = typeof LibrarySource[keyof typeof LibrarySource];
 export const LibrarySource = {
   Files: 'Files',
   ImageFolders: 'ImageFolders',
-} as const;
-
-export type LibraryType = typeof LibraryType[keyof typeof LibraryType];
-
-
-export const LibraryType = {
-  Comic: 'Comic',
-  Manga: 'Manga',
-  Book: 'Book',
-  Mixed: 'Mixed',
 } as const;
 
 export type ScanSchedule = typeof ScanSchedule[keyof typeof ScanSchedule];
@@ -466,6 +481,14 @@ export interface PagedResultOfSeriesDto {
   nextCursor?: string | null;
 }
 
+export interface PageDto {
+  number?: number;
+  width?: number;
+  height?: number;
+  /** @nullable */
+  url?: string | null;
+}
+
 export interface ProblemDetails {
   /** @nullable */
   type?: string | null;
@@ -491,6 +514,11 @@ export interface ResetPasswordRequest {
      * @nullable
      */
   newPassword: string | null;
+}
+
+export interface SaveProgressRequest {
+  page?: number;
+  elapsedSeconds?: number;
 }
 
 export interface SearchResultDto {
@@ -572,6 +600,14 @@ export type BooksListParams = {
   descending?: boolean;
   after?: string;
   limit?: number;
+};
+
+export type BooksContinueReadingParams = {
+  limit?: number;
+};
+
+export type BooksPageParams = {
+  v?: number;
 };
 
 export type BooksThumbnailParams = {
@@ -1507,6 +1543,107 @@ export function useBooksList<TData = Awaited<ReturnType<typeof booksList>>, TErr
 
 
 
+export const getBooksContinueReadingUrl = (params?: BooksContinueReadingParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/books/continue?${stringifiedParams}` : `/api/v1/books/continue`
+}
+
+export const booksContinueReading = async (params?: BooksContinueReadingParams, options?: Parameters<typeof apiFetch>[1]): Promise<BookDto[]> => {
+
+  return apiFetch<BookDto[]>(getBooksContinueReadingUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBooksContinueReadingQueryKey = (params?: BooksContinueReadingParams,) => {
+    return [
+    `/api/v1/books/continue`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBooksContinueReadingQueryOptions = <TData = Awaited<ReturnType<typeof booksContinueReading>>, TError = unknown>(params?: BooksContinueReadingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksContinueReading>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBooksContinueReadingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof booksContinueReading>>> = ({ signal }) => booksContinueReading(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof booksContinueReading>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BooksContinueReadingQueryResult = NonNullable<Awaited<ReturnType<typeof booksContinueReading>>>
+export type BooksContinueReadingQueryError = unknown
+
+
+export function useBooksContinueReading<TData = Awaited<ReturnType<typeof booksContinueReading>>, TError = unknown>(
+ params: undefined |  BooksContinueReadingParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksContinueReading>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksContinueReading>>,
+          TError,
+          Awaited<ReturnType<typeof booksContinueReading>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksContinueReading<TData = Awaited<ReturnType<typeof booksContinueReading>>, TError = unknown>(
+ params?: BooksContinueReadingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksContinueReading>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksContinueReading>>,
+          TError,
+          Awaited<ReturnType<typeof booksContinueReading>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksContinueReading<TData = Awaited<ReturnType<typeof booksContinueReading>>, TError = unknown>(
+ params?: BooksContinueReadingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksContinueReading>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksContinueReading<TData = Awaited<ReturnType<typeof booksContinueReading>>, TError = unknown>(
+ params?: BooksContinueReadingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksContinueReading>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBooksContinueReadingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getBooksGetUrl = (id: string,) => {
 
 
@@ -1600,6 +1737,380 @@ export function useBooksGet<TData = Awaited<ReturnType<typeof booksGet>>, TError
 
 
 
+
+export const getBooksNeighborsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/neighbors`
+}
+
+export const booksNeighbors = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<BookNeighborsDto> => {
+
+  return apiFetch<BookNeighborsDto>(getBooksNeighborsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBooksNeighborsQueryKey = (id: string,) => {
+    return [
+    `/api/v1/books/${id}/neighbors`
+    ] as const;
+    }
+
+
+export const getBooksNeighborsQueryOptions = <TData = Awaited<ReturnType<typeof booksNeighbors>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksNeighbors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBooksNeighborsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof booksNeighbors>>> = ({ signal }) => booksNeighbors(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof booksNeighbors>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BooksNeighborsQueryResult = NonNullable<Awaited<ReturnType<typeof booksNeighbors>>>
+export type BooksNeighborsQueryError = unknown
+
+
+export function useBooksNeighbors<TData = Awaited<ReturnType<typeof booksNeighbors>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksNeighbors>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksNeighbors>>,
+          TError,
+          Awaited<ReturnType<typeof booksNeighbors>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksNeighbors<TData = Awaited<ReturnType<typeof booksNeighbors>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksNeighbors>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksNeighbors>>,
+          TError,
+          Awaited<ReturnType<typeof booksNeighbors>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksNeighbors<TData = Awaited<ReturnType<typeof booksNeighbors>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksNeighbors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksNeighbors<TData = Awaited<ReturnType<typeof booksNeighbors>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksNeighbors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBooksNeighborsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBooksPagesUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/pages`
+}
+
+export const booksPages = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PageDto[]> => {
+
+  return apiFetch<PageDto[]>(getBooksPagesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBooksPagesQueryKey = (id: string,) => {
+    return [
+    `/api/v1/books/${id}/pages`
+    ] as const;
+    }
+
+
+export const getBooksPagesQueryOptions = <TData = Awaited<ReturnType<typeof booksPages>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPages>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBooksPagesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof booksPages>>> = ({ signal }) => booksPages(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof booksPages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BooksPagesQueryResult = NonNullable<Awaited<ReturnType<typeof booksPages>>>
+export type BooksPagesQueryError = unknown
+
+
+export function useBooksPages<TData = Awaited<ReturnType<typeof booksPages>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPages>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPages>>,
+          TError,
+          Awaited<ReturnType<typeof booksPages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPages<TData = Awaited<ReturnType<typeof booksPages>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPages>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPages>>,
+          TError,
+          Awaited<ReturnType<typeof booksPages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPages<TData = Awaited<ReturnType<typeof booksPages>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPages>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPages<TData = Awaited<ReturnType<typeof booksPages>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPages>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBooksPagesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBooksPageUrl = (id: string,
+    number: number,
+    params?: BooksPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/books/${id}/pages/${number}?${stringifiedParams}` : `/api/v1/books/${id}/pages/${number}`
+}
+
+export const booksPage = async (id: string,
+    number: number,
+    params?: BooksPageParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getBooksPageUrl(id,number,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBooksPageQueryKey = (id: string,
+    number: number,
+    params?: BooksPageParams,) => {
+    return [
+    `/api/v1/books/${id}/pages/${number}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBooksPageQueryOptions = <TData = Awaited<ReturnType<typeof booksPage>>, TError = void | ProblemDetails>(id: string,
+    number: number,
+    params?: BooksPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBooksPageQueryKey(id,number,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof booksPage>>> = ({ signal }) => booksPage(id,number,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof booksPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BooksPageQueryResult = NonNullable<Awaited<ReturnType<typeof booksPage>>>
+export type BooksPageQueryError = void | ProblemDetails
+
+
+export function useBooksPage<TData = Awaited<ReturnType<typeof booksPage>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params: undefined |  BooksPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPage>>,
+          TError,
+          Awaited<ReturnType<typeof booksPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPage<TData = Awaited<ReturnType<typeof booksPage>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params?: BooksPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPage>>,
+          TError,
+          Awaited<ReturnType<typeof booksPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPage<TData = Awaited<ReturnType<typeof booksPage>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params?: BooksPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPage<TData = Awaited<ReturnType<typeof booksPage>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params?: BooksPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBooksPageQueryOptions(id,number,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBooksSaveProgressUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/progress`
+}
+
+export const booksSaveProgress = async (id: string,
+    saveProgressRequest: SaveProgressRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ProgressDto> => {
+
+  return apiFetch<ProgressDto>(getBooksSaveProgressUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveProgressRequest)
+  }
+);}
+
+
+
+
+
+export const getBooksSaveProgressMutationKey = () => ['booksSaveProgress'] as const;
+
+export const getBooksSaveProgressMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof booksSaveProgress>>, TError,BooksSaveProgressMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof booksSaveProgress>>, TError,BooksSaveProgressMutationVariables, TContext> => {
+
+const mutationKey = getBooksSaveProgressMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof booksSaveProgress>>, BooksSaveProgressMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  booksSaveProgress(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BooksSaveProgressMutationResult = NonNullable<Awaited<ReturnType<typeof booksSaveProgress>>>
+    export type BooksSaveProgressMutationBody = SaveProgressRequest
+    export type BooksSaveProgressMutationError = unknown
+    export type BooksSaveProgressMutationVariables = {id: string;data: SaveProgressRequest}
+
+    export const useBooksSaveProgress = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof booksSaveProgress>>, TError,BooksSaveProgressMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof booksSaveProgress>>,
+        TError,
+        BooksSaveProgressMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBooksSaveProgressMutationOptions(options), queryClient);
+    }
 
 export const getBooksThumbnailUrl = (id: string,
     params?: BooksThumbnailParams,) => {

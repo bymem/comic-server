@@ -31,9 +31,11 @@ The Expo client app (phone, tablet, web) lives in `app/`; its web build is serve
     ├── openapi.json        # Copy of the server's API description
     ├── orval.config.ts     # Generates src/api/generated.ts from it
     └── src/
-        ├── app/            # Screens (Expo Router: file = route)
+        ├── app/            # Routes (Expo Router: file = route); most re-export a screen
+        ├── screens/        # Screens shared by several routes (e.g. a book page in every tab)
         ├── api/            # Generated client + the fetch wrapper (login refresh)
-        ├── components/     # components/ui = base components (from Stump)
+        ├── components/     # components/ui = base components (from Stump); reader/, browse/
+        ├── hooks/          # Data hooks (jobs, reading progress)
         ├── lib/            # Small helpers
         └── stores/         # Zustand state (login)
 ```

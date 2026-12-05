@@ -20,6 +20,6 @@ public class SearchController : ControllerBase
     [HttpGet]
     public async Task<SearchResultDto> Search([FromQuery] string q, [FromQuery] int limit = 20)
     {
-        return await _searchService.SearchAsync(q, limit);
+        return await _searchService.SearchAsync(User.GetUserId(), q, limit);
     }
 }

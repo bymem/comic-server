@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
@@ -34,8 +35,11 @@ public class BookService : ContextService
         public string SortTitle { get; set; }
     }
 
-    /// <summary>Projection shared by lists and search (add .Select(x => x.Dto) when the sort keys aren't needed).</summary>
-    public static readonly Expression<Func<Book, BookRow>> ToRow = x => new BookRow
+    /// <summary>
+    /// Projection shared by lists and search (add .Select(x => x.Dto) when the sort keys aren't needed).
+    /// Includes the user's progress (their latest read-through).
+    /// </summary>
+    public static Expression<Func<Book, BookRow>> ToRow(Guid userId) => x => new BookRow
     {
         NumberSort = x.Metadata.NumberSort ?? NoNumber,
         SortTitle = x.Metadata.SortTitle,
@@ -59,7 +63,18 @@ public class BookService : ContextService
                     Width = x.ThumbWidth.Value,
                     Height = x.ThumbHeight.Value
                 }
-                : null
+                : null,
+            Progress = x.ReadingSessions
+                .Where(s => s.UserId == userId)
+                .OrderByDescending(s => s.ReadthroughNumber)
+                .Select(s => new ProgressDto
+                {
+                    Page = s.Page,
+                    Percentage = s.Percentage,
+                    Finished = s.Status == ReadingStatus.Finished,
+                    LastReadAt = s.LastReadAt
+                })
+                .FirstOrDefault()
         }
     };
 
@@ -67,7 +82,7 @@ public class BookService : ContextService
     /// A page of books, optionally limited to a library or a series.
     /// A series in reading order = seriesId + sort Number; Home's "Recently added" = sort Added, descending.
     /// </summary>
-    public async Task<PagedResult<BookDto>> ListAsync(Guid? libraryId, Guid? seriesId, BookSort sort, bool descending, string after, int limit)
+    public async Task<PagedResult<BookDto>> ListAsync(Guid userId, Guid? libraryId, Guid? seriesId, BookSort sort, bool descending, string after, int limit)
     {
         limit = Math.Clamp(limit, 1, 100);
         var query = _db.Books.AsNoTracking();
@@ -112,7 +127,7 @@ public class BookService : ContextService
             _ => query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
         };
 
-        var rows = await query.Take(limit + 1).Select(ToRow).ToListAsync();
+        var rows = await query.Take(limit + 1).Select(ToRow(userId)).ToListAsync();
 
         string nextCursor = null;
         if (rows.Count > limit)
@@ -125,7 +140,47 @@ public class BookService : ContextService
         return new PagedResult<BookDto> { Items = rows.Select(x => x.Dto).ToList(), NextCursor = nextCursor };
     }
 
-    public async Task<BookDetailDto> GetAsync(Guid id)
+    /// <summary>Home's "Continue reading": books the user is part-way through, most recently read first.</summary>
+    public async Task<List<BookDto>> ContinueReadingAsync(Guid userId, int limit)
+    {
+        limit = Math.Clamp(limit, 1, 50);
+        return await _db.Books.AsNoTracking()
+            .Where(x => x.ReadingSessions.Any(s => s.UserId == userId && s.Status == ReadingStatus.Reading))
+            .OrderByDescending(x => x.ReadingSessions.Where(s => s.UserId == userId).Max(s => s.LastReadAt))
+            .Take(limit)
+            .Select(ToRow(userId))
+            .Select(x => x.Dto)
+            .ToListAsync();
+    }
+
+    /// <summary>The previous and next book in the series' reading order (number, then title) — for "next book" in the reader.</summary>
+    public async Task<BookNeighborsDto> NeighborsAsync(Guid userId, Guid id)
+    {
+        var current = await _db.Books.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => new { x.SeriesId, NumberSort = x.Metadata.NumberSort ?? NoNumber, x.Metadata.SortTitle })
+            .FirstOrDefaultAsync()
+            ?? throw ApiException.NotFound("Book not found.");
+
+        var series = _db.Books.AsNoTracking().Where(x => x.SeriesId == current.SeriesId);
+        decimal number = current.NumberSort;
+        string title = current.SortTitle;
+
+        var next = await series
+            .Where(x => EF.Functions.GreaterThan(ValueTuple.Create(x.Metadata.NumberSort ?? NoNumber, x.Metadata.SortTitle, x.Id), ValueTuple.Create(number, title, id)))
+            .OrderBy(x => x.Metadata.NumberSort ?? NoNumber).ThenBy(x => x.Metadata.SortTitle).ThenBy(x => x.Id)
+            .Select(ToRow(userId)).Select(x => x.Dto)
+            .FirstOrDefaultAsync();
+        var previous = await series
+            .Where(x => EF.Functions.LessThan(ValueTuple.Create(x.Metadata.NumberSort ?? NoNumber, x.Metadata.SortTitle, x.Id), ValueTuple.Create(number, title, id)))
+            .OrderByDescending(x => x.Metadata.NumberSort ?? NoNumber).ThenByDescending(x => x.Metadata.SortTitle).ThenByDescending(x => x.Id)
+            .Select(ToRow(userId)).Select(x => x.Dto)
+            .FirstOrDefaultAsync();
+
+        return new BookNeighborsDto { Previous = previous, Next = next };
+    }
+
+    public async Task<BookDetailDto> GetAsync(Guid userId, Guid id)
     {
         var book = await _db.Books.AsNoTracking()
             .Where(x => x.Id == id)
@@ -134,6 +189,7 @@ public class BookService : ContextService
                 Id = x.Id,
                 LibraryId = x.LibraryId,
                 LibraryName = x.Series.Library.Name,
+                LibraryType = x.Series.Library.Type,
                 SeriesId = x.SeriesId,
                 SeriesName = x.Series.Name,
                 Title = x.Metadata.Title,
@@ -173,7 +229,18 @@ public class BookService : ContextService
                 Genres = x.Metadata.Genres,
                 Language = x.Metadata.Language,
                 AgeRating = x.Metadata.AgeRating,
-                Isbn = x.Metadata.Isbn
+                Isbn = x.Metadata.Isbn,
+                Progress = x.ReadingSessions
+                    .Where(s => s.UserId == userId)
+                    .OrderByDescending(s => s.ReadthroughNumber)
+                    .Select(s => new ProgressDto
+                    {
+                        Page = s.Page,
+                        Percentage = s.Percentage,
+                        Finished = s.Status == ReadingStatus.Finished,
+                        LastReadAt = s.LastReadAt
+                    })
+                    .FirstOrDefault()
             })
             .FirstOrDefaultAsync()
             ?? throw ApiException.NotFound("Book not found.");

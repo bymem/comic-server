@@ -67,11 +67,17 @@ public class BookDto
 
     /// <summary>Null = no cover (yet).</summary>
     public ThumbnailDto Thumbnail { get; set; }
+
+    /// <summary>The logged-in user's latest read-through; null = never opened.</summary>
+    public ProgressDto Progress { get; set; }
 }
 
 public class BookDetailDto : BookDto
 {
     public string LibraryName { get; set; }
+
+    /// <summary>Sets reader defaults (Manga = right to left).</summary>
+    public LibraryType LibraryType { get; set; }
 
     /// <summary>File or folder name (not the full server path).</summary>
     public string FileName { get; set; }

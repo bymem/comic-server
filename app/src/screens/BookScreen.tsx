@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router'
+import { BookOpen } from 'lucide-react-native'
 import { Pressable, View } from 'react-native'
 
 import { type BookDetailDto, BookKind, useBooksGet } from '~/api/generated'
-import { Cover } from '~/components/browse/Cover'
+import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
-import { Text } from '~/components/ui'
+import { Button, Icon, Text } from '~/components/ui'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 
 const kindLabels: Record<BookKind, string> = {
@@ -29,7 +30,7 @@ export default function BookScreen() {
 			{data && (
 				<View className="gap-6 tablet:flex-row">
 					<View className="w-48 self-center tablet:w-64 tablet:self-start">
-						<Cover thumbnail={data.thumbnail} title={data.title ?? ''} detail />
+						<Cover thumbnail={data.thumbnail} title={data.title ?? ''} detail progress={readingPercentage(data.progress)} />
 					</View>
 
 					<View className="max-w-2xl flex-1 gap-5">
@@ -42,6 +43,8 @@ export default function BookScreen() {
 							</Text>
 							<Text className="text-foreground-muted">{subtitle(data)}</Text>
 						</View>
+
+						<ReadButton book={data} />
 
 						{data.summary && <Text className="leading-relaxed">{data.summary}</Text>}
 
@@ -68,6 +71,29 @@ export default function BookScreen() {
 				</View>
 			)}
 		</Screen>
+	)
+}
+
+/** Read / Continue (page 12 of 40) / Read again. EPUB waits for the e-book reader. */
+function ReadButton({ book }: { book: BookDetailDto }) {
+	if (book.kind === 'Epub') {
+		return <Text className="text-foreground-muted">The e-book reader is coming soon.</Text>
+	}
+
+	const progress = book.progress
+	const reading = progress && !progress.finished
+	const label = reading ? 'Continue reading' : progress?.finished ? 'Read again' : 'Read'
+
+	return (
+		<View className="flex-row flex-wrap items-center gap-3">
+			<Button variant="brand" onPress={() => router.push(`/read/${book.id}`)} className="flex-row gap-2">
+				<Icon as={BookOpen} size={18} className="text-foreground-on-fill" />
+				<Text>{label}</Text>
+			</Button>
+			<Text className="text-foreground-muted">
+				{reading ? `Page ${progress.page} of ${book.pageCount}` : progress?.finished ? 'Finished' : `${book.pageCount} pages`}
+			</Text>
+		</View>
 	)
 }
 

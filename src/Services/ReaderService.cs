@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using ComicServer.Data;
+using ComicServer.Media;
+using ComicServer.Models;
+using ComicServer.Models.ModelsDto;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
+
+namespace ComicServer.Services;
+
+/// <summary>
+/// Serves the pages of image-based books (CBZ, CBR, image folders, PDF) to the reader.
+/// Pages are streamed straight from the file; PDF pages are rendered once and cached on disk.
+/// </summary>
+public class ReaderService : ContextService
+{
+    private readonly AppDbContext _db;
+    private readonly IMemoryCache _cache;
+    private readonly string _pageCacheRoot;
+
+    public ReaderService(AppDbContext db, IMemoryCache cache, IOptions<StorageSettings> storage)
+    {
+        _db = db;
+        _cache = cache;
+        _pageCacheRoot = PageCacheRoot(storage.Value);
+    }
+
+    /// <summary>Rendered PDF pages: config/pages/&lt;last 2 chars of id&gt;/&lt;id&gt;/&lt;version&gt;/&lt;page&gt;.webp</summary>
+    public static string PageCacheRoot(StorageSettings storage)
+    {
+        return Path.Combine(storage.ConfigPath, "pages");
+    }
+
+    public static string PageCacheFolder(string root, Guid bookId)
+    {
+        string id = bookId.ToString("N");
+        return Path.Combine(root, id[^2..], id);
+    }
+
+    private record BookFile(Guid Id, string Path, BookKind Kind, int PageCount, DateTime FileModifiedAt, int[] PageDimensions)
+    {
+        /// <summary>Changes with the file; goes into page URLs so they can be cached for good.</summary>
+        public long Version => (FileModifiedAt - DateTime.UnixEpoch).Ticks / 10;
+    }
+
+    /// <summary>The page list with sizes. Sizes are measured on the first open and stored on the book.</summary>
+    public async Task<List<PageDto>> ListPagesAsync(Guid bookId)
+    {
+        var book = await FindAsync(bookId);
+        int[] sizes = book.PageDimensions;
+
+        if (sizes == null || sizes.Length != book.PageCount * 2)
+        {
+            sizes = await Task.Run(() => BookPages.MeasurePages(book.Path, book.Kind, PageNames(book)));
+            if (sizes.Length != book.PageCount * 2)
+            {
+                // The file changed since the last scan; the next scan corrects the page count
+                throw ApiException.Conflict("This book changed on disk. Scan the library, then try again.");
+            }
+
+            await _db.Books.Where(x => x.Id == bookId).ExecuteUpdateAsync(x => x.SetProperty(b => b.PageDimensions, sizes));
+        }
+
+        return Enumerable.Range(1, book.PageCount)
+            .Select(n => new PageDto
+            {
+                Number = n,
+                Width = sizes[(n - 1) * 2],
+                Height = sizes[(n - 1) * 2 + 1],
+                Url = $"/api/v1/books/{bookId}/pages/{n}?v={book.Version}"
+            })
+            .ToList();
+    }
+
+    /// <summary>One page's image and the book's version (for caching).</summary>
+    public async Task<(byte[] Data, string ContentType, long Version)> ReadPageAsync(Guid bookId, int number)
+    {
+        var book = await FindAsync(bookId);
+        if (number < 1 || number > book.PageCount)
+        {
+            throw ApiException.NotFound("Page not found.");
+        }
+
+        if (book.Kind == BookKind.Pdf)
+        {
+            return (await RenderPdfPageAsync(book, number), "image/webp", book.Version);
+        }
+
+        var (data, contentType) = await Task.Run(() => BookPages.ReadPage(book.Path, book.Kind, PageNames(book), number));
+        return (data, contentType, book.Version);
+    }
+
+    private async Task<BookFile> FindAsync(Guid bookId)
+    {
+        var book = await _db.Books.AsNoTracking()
+                       .Where(x => x.Id == bookId)
+                       .Select(x => new BookFile(x.Id, x.Path, x.Kind, x.PageCount, x.FileModifiedAt, x.PageDimensions))
+                       .FirstOrDefaultAsync()
+                   ?? throw ApiException.NotFound("Book not found.");
+
+        if (book.Kind == BookKind.Epub)
+        {
+            throw ApiException.BadRequest("EPUB books are read with the e-book reader.");
+        }
+
+        return book;
+    }
+
+    /// <summary>
+    /// Page names in reading order, kept in memory while a book is being read so a page request doesn't
+    /// list and sort the whole archive again. The version in the key drops the list when the file changes.
+    /// </summary>
+    private List<string> PageNames(BookFile book)
+    {
+        return _cache.GetOrCreate(("pages", book.Id, book.Version), entry =>
+        {
+            entry.SlidingExpiration = TimeSpan.FromMinutes(30);
+            entry.Size = 1;
+            return BookPages.ListPages(book.Path, book.Kind);
+        });
+    }
+
+    private async Task<byte[]> RenderPdfPageAsync(BookFile book, int number)
+    {
+        string bookFolder = PageCacheFolder(_pageCacheRoot, book.Id);
+        string versionFolder = Path.Combine(bookFolder, book.Version.ToString());
+        string file = Path.Combine(versionFolder, $"{number}.webp");
+        if (File.Exists(file))
+        {
+            return await File.ReadAllBytesAsync(file);
+        }
+
+        // A new version of the file: pages rendered from the old one are useless now
+        if (!Directory.Exists(versionFolder) && Directory.Exists(bookFolder))
+        {
+            Directory.Delete(bookFolder, recursive: true);
+        }
+
+        var data = await Task.Run(() => BookPages.ReadPage(book.Path, book.Kind, null, number).Data);
+
+        // Via a temporary file, so a half-written page is never served
+        Directory.CreateDirectory(versionFolder);
+        string temp = $"{file}.{Guid.NewGuid():N}.tmp";
+        await File.WriteAllBytesAsync(temp, data);
+        File.Move(temp, file, overwrite: true);
+        return data;
+    }
+}

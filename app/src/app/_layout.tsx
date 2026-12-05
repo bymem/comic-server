@@ -59,6 +59,8 @@ export default function RootLayout() {
 					<Stack screenOptions={{ headerShown: false }}>
 						<Stack.Protected guard={status === 'signedIn' && !onboarding}>
 							<Stack.Screen name="(tabs)" />
+							{/* Full screen over everything, no tabs (spec 1.4) */}
+							<Stack.Screen name="read/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
 						</Stack.Protected>
 						<Stack.Protected guard={status === 'needsSetup' || onboarding}>
 							<Stack.Screen name="setup" />

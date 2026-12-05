@@ -60,6 +60,9 @@ namespace ComicServer.Data.Migrations
                     b.Property<int>("PageCount")
                         .HasColumnType("integer");
 
+                    b.PrimitiveCollection<int[]>("PageDimensions")
+                        .HasColumnType("integer[]");
+
                     b.Property<string>("Path")
                         .IsRequired()
                         .HasColumnType("text");
@@ -339,6 +342,93 @@ namespace ComicServer.Data.Migrations
                     b.ToTable("Libraries");
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.ReadingActivityDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PagesRead")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Seconds")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("UserId", "Date", "BookId")
+                        .IsUnique();
+
+                    b.ToTable("ReadingActivityDays");
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.ReadingSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BookTitle")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ElapsedSeconds")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Page")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Percentage")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("ReadthroughNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("UserId", "LastReadAt");
+
+                    b.HasIndex("UserId", "BookId", "ReadthroughNumber")
+                        .IsUnique();
+
+                    b.ToTable("ReadingSessions");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.RemovedBook", b =>
                 {
                     b.Property<Guid>("Id")
@@ -547,6 +637,36 @@ namespace ComicServer.Data.Migrations
                     b.Navigation("ScanSummary");
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.ReadingActivityDay", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.Book", null)
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.ReadingSession", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.Book", "Book")
+                        .WithMany("ReadingSessions")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.RemovedBook", b =>
                 {
                     b.HasOne("ComicServer.Models.ModelsDal.Library", null)
@@ -570,6 +690,8 @@ namespace ComicServer.Data.Migrations
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Book", b =>
                 {
                     b.Navigation("Metadata");
+
+                    b.Navigation("ReadingSessions");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Series", b =>

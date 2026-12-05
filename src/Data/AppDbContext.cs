@@ -33,6 +33,8 @@ public class AppDbContext : DbContext
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookMetadata> BookMetadata => Set<BookMetadata>();
     public DbSet<RemovedBook> RemovedBooks => Set<RemovedBook>();
+    public DbSet<ReadingSession> ReadingSessions => Set<ReadingSession>();
+    public DbSet<ReadingActivityDay> ReadingActivityDays => Set<ReadingActivityDay>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -46,6 +48,7 @@ public class AppDbContext : DbContext
         configurationBuilder.Properties<DayOfWeek>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<BookKind>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<BookStatus>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<ReadingStatus>().HaveConversion<string>().HaveMaxLength(32);
     }
 
     /// <summary>ICU collation that sorts numbers by value: "Batman 2" before "Batman 10".</summary>
@@ -135,6 +138,22 @@ public class AppDbContext : DbContext
             entity.HasIndex(x => x.Path).IsUnique();
             entity.HasIndex(x => x.LibraryId);
             entity.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ReadingSession>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.BookId, x.ReadthroughNumber }).IsUnique();
+            entity.HasIndex(x => new { x.UserId, x.LastReadAt });
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            // Deleting a book keeps its reading history
+            entity.HasOne(x => x.Book).WithMany(x => x.ReadingSessions).HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ReadingActivityDay>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.Date, x.BookId }).IsUnique();
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<ServerSetting>(entity =>

@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 
 import type { BookDto, SeriesDto } from '~/api/generated'
-import { Cover } from '~/components/browse/Cover'
+import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
@@ -37,12 +37,15 @@ export function SeriesCard({ series, width }: CardProps & { series: SeriesDto })
 	)
 }
 
-/** A book's cover with its title; `subtitle` is e.g. the series name (Home) or the number (in a series). */
-export function BookCard({ book, width, subtitle }: CardProps & { book: BookDto; subtitle?: string | null }) {
+/**
+ * A book's cover with its title; `subtitle` is e.g. the series name (Home) or the number (in a series).
+ * `read` opens the reader straight away (Continue reading) instead of the book page.
+ */
+export function BookCard({ book, width, subtitle, read }: CardProps & { book: BookDto; subtitle?: string | null; read?: boolean }) {
 	const href = useBrowseHref()
 	return (
-		<CardFrame width={width} onPress={() => router.push(href.book(book.id!))}>
-			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} />
+		<CardFrame width={width} onPress={() => router.push(read ? `/read/${book.id}` : href.book(book.id!))}>
+			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} />
 			<View>
 				<Text size="sm" className="font-medium" numberOfLines={2}>
 					{book.title}

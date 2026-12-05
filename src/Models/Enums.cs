@@ -75,6 +75,12 @@ public enum BookStatus
     Error
 }
 
+public enum ReadingStatus
+{
+    Reading,
+    Finished
+}
+
 public enum ThumbnailSize
 {
     /// <summary>Grid/list covers (400 px wide).</summary>

@@ -18,11 +18,13 @@ public class ThumbnailService : ContextService
 {
     private readonly AppDbContext _db;
     private readonly string _root;
+    private readonly string _pageCacheRoot;
 
     public ThumbnailService(AppDbContext db, IOptions<StorageSettings> storage)
     {
         _db = db;
         _root = Path.Combine(storage.Value.ConfigPath, "thumbnails");
+        _pageCacheRoot = ReaderService.PageCacheRoot(storage.Value);
     }
 
     public string GetPath(Guid bookId, ThumbnailSize size)
@@ -52,7 +54,7 @@ public class ThumbnailService : ContextService
         return (path, book.ThumbnailGeneratedAt.Value);
     }
 
-    /// <summary>Removes the thumbnail files of books that were removed from the server.</summary>
+    /// <summary>Removes the cached files (thumbnails, rendered PDF pages) of books that were removed from the server.</summary>
     public void DeleteFiles(IEnumerable<Guid> bookIds)
     {
         foreach (var id in bookIds)
@@ -60,6 +62,12 @@ public class ThumbnailService : ContextService
             foreach (var size in Enum.GetValues<ThumbnailSize>())
             {
                 File.Delete(GetPath(id, size));
+            }
+
+            string pages = ReaderService.PageCacheFolder(_pageCacheRoot, id);
+            if (Directory.Exists(pages))
+            {
+                Directory.Delete(pages, recursive: true);
             }
         }
     }

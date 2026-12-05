@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ComicServer.Models.ModelsDal;
 
@@ -61,5 +62,13 @@ public class Book
     /// <summary>Tiny base64 placeholder image (ThumbHash) shown while the real thumbnail loads.</summary>
     public string Thumbhash { get; set; }
 
+    /// <summary>
+    /// Every page's size as width,height pairs (page 1 first), read from the image headers when the book is
+    /// first opened in the reader, so pages are laid out before they load. Null = not measured yet / file changed.
+    /// </summary>
+    public int[] PageDimensions { get; set; }
+
     public BookMetadata Metadata { get; set; }
+
+    public List<ReadingSession> ReadingSessions { get; set; }
 }

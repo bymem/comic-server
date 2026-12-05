@@ -12,6 +12,8 @@ type Props = {
 	title: string
 	/** The large thumbnail (detail pages). */
 	detail?: boolean
+	/** 0–100: a reading-progress bar along the bottom (books being read). */
+	progress?: number
 	className?: string
 }
 
@@ -19,7 +21,7 @@ type Props = {
  * A book/series cover in a fixed 2:3 frame. The thumbhash fills the frame instantly; the image fades in.
  * Thumbnail URLs carry a version, so images are cached for good (spec 1.8).
  */
-export function Cover({ thumbnail, title, detail, className }: Props) {
+export function Cover({ thumbnail, title, detail, progress, className }: Props) {
 	return (
 		<View
 			className={cn('squircle aspect-[2/3] w-full overflow-hidden rounded-lg bg-background-surface', className)}
@@ -43,6 +45,16 @@ export function Cover({ thumbnail, title, detail, className }: Props) {
 					</Text>
 				</View>
 			)}
+			{progress !== undefined && (
+				<View className="absolute inset-x-0 bottom-0 h-1 bg-black/40">
+					<View className="h-full bg-fill-brand" style={{ width: `${Math.max(3, progress)}%` }} />
+				</View>
+			)}
 		</View>
 	)
+}
+
+/** The progress bar value for a book: only while it is being read (not unread, not finished). */
+export function readingPercentage(progress?: { percentage?: number; finished?: boolean } | null): number | undefined {
+	return progress && !progress.finished ? (progress.percentage ?? 0) : undefined
 }

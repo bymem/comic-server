@@ -342,7 +342,7 @@ Main columns only; details are refined in the part that owns each area.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `ReadingSession` | Id, UserId, BookId, Status (Reading/Finished/Abandoned), Locator (jsonb: page number or Readium locator), Percentage, StartedAt, LastReadAt, FinishedAt, ElapsedSeconds, ReadthroughNumber, DeviceId | One per read-through; drives "continue reading" and finished state |
+| `ReadingSession` | Id, UserId, BookId (null once the book is deleted), BookTitle, Status (Reading/Finished), Page (image books), Locator (jsonb Readium locator — added with the EPUB reader), Percentage, StartedAt, LastReadAt, FinishedAt, ElapsedSeconds, ReadthroughNumber, DeviceId | One per read-through; drives "continue reading" and finished state |
 | `ReadingActivityDay` | UserId, BookId, Date, Seconds, PagesRead | Updated with each progress save; makes per-day stats cheap |
 
 **Collections** (behaviour in Part 6)

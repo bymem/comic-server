@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
@@ -15,11 +16,15 @@ public class BooksController : ControllerBase
 {
     private readonly BookService _bookService;
     private readonly ThumbnailService _thumbnails;
+    private readonly ReaderService _reader;
+    private readonly ProgressService _progress;
 
-    public BooksController(BookService bookService, ThumbnailService thumbnails)
+    public BooksController(BookService bookService, ThumbnailService thumbnails, ReaderService reader, ProgressService progress)
     {
         _bookService = bookService;
         _thumbnails = thumbnails;
+        _reader = reader;
+        _progress = progress;
     }
 
     /// <summary>
@@ -30,13 +35,58 @@ public class BooksController : ControllerBase
     public async Task<PagedResult<BookDto>> List([FromQuery] Guid? libraryId, [FromQuery] Guid? seriesId, [FromQuery] BookSort sort = BookSort.Number,
         [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50)
     {
-        return await _bookService.ListAsync(libraryId, seriesId, sort, descending, after, limit);
+        return await _bookService.ListAsync(User.GetUserId(), libraryId, seriesId, sort, descending, after, limit);
+    }
+
+    /// <summary>Home's "Continue reading": books the user is part-way through, most recently read first.</summary>
+    [HttpGet("continue")]
+    public async Task<List<BookDto>> ContinueReading([FromQuery] int limit = 20)
+    {
+        return await _bookService.ContinueReadingAsync(User.GetUserId(), limit);
     }
 
     [HttpGet("{id:guid}")]
     public async Task<BookDetailDto> Get(Guid id)
     {
-        return await _bookService.GetAsync(id);
+        return await _bookService.GetAsync(User.GetUserId(), id);
+    }
+
+    /// <summary>The previous and next book in the series (reading order).</summary>
+    [HttpGet("{id:guid}/neighbors")]
+    public async Task<BookNeighborsDto> Neighbors(Guid id)
+    {
+        return await _bookService.NeighborsAsync(User.GetUserId(), id);
+    }
+
+    /// <summary>The pages of an image-based book (not EPUB) with their sizes and URLs.</summary>
+    [HttpGet("{id:guid}/pages")]
+    public async Task<List<PageDto>> Pages(Guid id)
+    {
+        return await _reader.ListPagesAsync(id);
+    }
+
+    /// <summary>One page image, straight from the file (PDF: rendered WebP). With ?v= it is cached for a year.</summary>
+    [HttpGet("{id:guid}/pages/{number:int}")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "image/jpeg", "image/png", "image/webp", "image/gif")]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Page(Guid id, int number, [FromQuery] long? v = null)
+    {
+        var (data, contentType, version) = await _reader.ReadPageAsync(id, number);
+
+        // Replace the API's default no-cache headers (RequestMiddleware)
+        Response.Headers.Remove(HeaderNames.Pragma);
+        Response.Headers.Remove(HeaderNames.Expires);
+        Response.Headers.CacheControl = v == version ? "private, max-age=31536000, immutable" : "private, no-cache";
+
+        return File(data, contentType, lastModified: null, new EntityTagHeaderValue($"\"{version:x}-{number}\""));
+    }
+
+    /// <summary>Saves the reader's position (debounced by the app, and when the reader closes).</summary>
+    [HttpPut("{id:guid}/progress")]
+    public async Task<ProgressDto> SaveProgress(Guid id, SaveProgressRequest request)
+    {
+        return await _progress.SaveAsync(User.GetUserId(), User.GetDeviceId(), id, request);
     }
 
     /// <summary>

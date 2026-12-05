@@ -58,9 +58,14 @@ namespace ComicServer
             services.AddScoped<SeriesService>();
             services.AddScoped<BookService>();
             services.AddScoped<SearchService>();
+            services.AddScoped<ReaderService>();
+            services.AddScoped<ProgressService>();
             services.AddScoped<ThumbnailJob>();
             services.AddScoped<ScanJob>();
             services.AddSingleton<TokenService>();
+
+            // Small in-process cache (page lists of books being read); size-limited so it can't grow unbounded
+            services.AddMemoryCache(options => options.SizeLimit = 500);
 
             // Postgres via EF Core; the schema is managed by migrations (applied on startup, see Configure)
             services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));

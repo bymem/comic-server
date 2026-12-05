@@ -22,7 +22,7 @@ public class SearchService : ContextService
     }
 
     /// <summary>Up to <paramref name="limit"/> results per group; names that start with the text first.</summary>
-    public async Task<SearchResultDto> SearchAsync(string text, int limit)
+    public async Task<SearchResultDto> SearchAsync(System.Guid userId, string text, int limit)
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text))
@@ -53,7 +53,7 @@ public class SearchService : ContextService
             .ThenBy(x => x.Metadata.SortTitle)
             .ThenBy(x => x.Id)
             .Take(limit)
-            .Select(BookService.ToRow)
+            .Select(BookService.ToRow(userId))
             .Select(x => x.Dto)
             .ToListAsync();
 
