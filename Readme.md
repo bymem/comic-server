@@ -59,6 +59,20 @@ dotnet run --launch-profile Development     # https://localhost:6005
 `appsettings.Development.json` is gitignored — it is where local secrets and
 machine-specific overrides go.
 
+### Database migrations
+
+Migrations live in `src/Data/Migrations` and run automatically on startup. To add one
+after changing the entities (without a local .NET SDK, through Docker):
+
+```bash
+cd src
+docker run --rm -v "$PWD":/src -w /src \
+  -e ApplicationSettings__JWTSecret=design-time-secret-that-is-long-enough \
+  -e "ConnectionStrings__DatabaseConnection=Host=localhost;Database=x;Username=x;Password=x" \
+  mcr.microsoft.com/dotnet/sdk:10.0 sh -c 'dotnet restore && dotnet tool install --global dotnet-ef --version 10.0.15 \
+    && /root/.dotnet/tools/dotnet-ef migrations add <Name> -o Data/Migrations; rm -rf bin obj; chown -R 1000:1000 Data'
+```
+
 ### Useful URLs
 
 - `/api/v1/health` — server + database check

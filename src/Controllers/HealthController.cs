@@ -12,7 +12,7 @@ namespace ComicServer.Controllers;
 /// </summary>
 [ApiController]
 [AllowAnonymous]
-[Route("api/v1/[controller]")]
+[Route("api/v1/health")]
 public class HealthController : ControllerBase
 {
     private readonly AppDbContext _db;

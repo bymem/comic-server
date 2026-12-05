@@ -1,14 +1,22 @@
 using System;
+using System.IO;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using System.Threading.Tasks;
+using ComicServer.Authentication;
 using ComicServer.Data;
+using ComicServer.Jobs;
+using ComicServer.Services;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +27,9 @@ namespace ComicServer
 {
     public class Startup
     {
+        /// <summary>Rate limit policy for login and setup (per client IP).</summary>
+        public const string AuthRateLimit = "auth";
+
         public Startup(IConfiguration configuration)
         {
             Configuration = configuration;
@@ -31,6 +42,19 @@ namespace ComicServer
         {
             string connectionString = Configuration.GetConnectionString("DatabaseConnection");
 
+            var storageSection = Configuration.GetSection("StorageSettings");
+            services.Configure<StorageSettings>(storageSection);
+            var storage = storageSection.Get<StorageSettings>() ?? new StorageSettings();
+
+            // Scoped Services
+            services.AddScoped<AuthService>();
+            services.AddScoped<UserService>();
+            services.AddScoped<LibraryService>();
+            services.AddScoped<JobService>();
+            services.AddScoped<ScanScheduleService>();
+            services.AddScoped<ScanJob>();
+            services.AddSingleton<TokenService>();
+
             // Postgres via EF Core; the schema is managed by migrations (applied on startup, see Configure)
             services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
@@ -42,12 +66,16 @@ namespace ComicServer
                 .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
             services.AddHangfireServer();
 
+            // Keys for ASP.NET's own encryption, kept in the config volume so they survive container rebuilds
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(storage.ConfigPath, "keys")));
+
             //Access header
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
 
             // System.Text.Json (the default) so the built-in OpenAPI document matches what the API returns.
             // Enums go over the wire as strings, which gives readable string unions in the generated app client.
-            services.AddControllers()
+            services.AddControllers(options => options.Filters.Add<ApiExceptionFilter>())
                 .AddJsonOptions(options =>
                 {
                     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -57,7 +85,13 @@ namespace ComicServer
             // Errors are returned as standard ProblemDetails responses
             services.AddProblemDetails();
 
-            // OpenAPI document at /openapi/v1.json — the app's API client is generated from it
+            // OpenAPI document at /openapi/v1.json — the app's API client is generated from it.
+            // The generator reads these (minimal API) JSON options, not the MVC ones above,
+            // so enums must be strings here too or the document would describe them as integers.
+            services.ConfigureHttpJsonOptions(options =>
+            {
+                options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            });
             services.AddOpenApi();
 
             services.AddCors(o => o.AddPolicy("default", builder =>
@@ -66,6 +100,25 @@ namespace ComicServer
                     .AllowAnyMethod()
                     .AllowAnyHeader();
             }));
+
+            // The server runs behind nginx: take the client IP and http/https from the X-Forwarded-* headers.
+            // The proxy's address isn't fixed on a Docker network, so any sender is trusted.
+            services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
+
+            // Slows down password guessing: 10 attempts per minute per IP on login/setup.
+            // Not on refresh: refresh tokens are random 256-bit values that can't be guessed.
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy(AuthRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+            });
 
             // HS256 needs a key of at least 256 bits; fail on startup instead of on the first login
             string jwtSecret = Configuration["ApplicationSettings:JWTSecret"];
@@ -86,20 +139,23 @@ namespace ComicServer
                 })
                 .AddJwtBearer(x =>
                 {
-                    x.SaveToken = true;
+                    // Keep claim names exactly as TokenService writes them ("sub", "role", …)
+                    x.MapInboundClaims = false;
                     x.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuerSigningKey = true,
                         IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
                         ValidateIssuer = false,
                         ValidateAudience = false,
-                        ClockSkew = TimeSpan.Zero
+                        ClockSkew = TimeSpan.Zero,
+                        NameClaimType = Extensions.ClaimUsername,
+                        RoleClaimType = Extensions.ClaimRole
                     };
                     x.Events = new JwtBearerEvents
                     {
                         OnMessageReceived = context =>
                         {
-                            string cookieToken = context.Request.Cookies["token"];
+                            string cookieToken = context.Request.Cookies[AuthCookies.AccessTokenCookie];
                             if (!string.IsNullOrEmpty(cookieToken))
                             {
                                 context.Token = cookieToken;
@@ -109,16 +165,27 @@ namespace ComicServer
                         }
                     };
                 });
+
+            // Every endpoint requires a logged-in user unless it is marked [AllowAnonymous]
+            services.AddAuthorization(options =>
+            {
+                options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+            });
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-            // Bring the database schema up to date before anything handles requests
+            // Bring the database schema up to date before anything handles requests,
+            // then make sure every library's scan schedule is registered with Hangfire
             using (var scope = app.ApplicationServices.CreateScope())
             {
-                scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                db.Database.Migrate();
+                scope.ServiceProvider.GetRequiredService<ScanScheduleService>().SyncAll(db);
             }
+
+            app.UseForwardedHeaders();
 
             if (env.IsDevelopment())
             {
@@ -139,23 +206,24 @@ namespace ComicServer
             app.UseMiddleware<RequestMiddleware>();
             app.UseCors("default");
             app.UseRouting();
+            app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
-                endpoints.MapOpenApi();
+                endpoints.MapOpenApi().AllowAnonymous();
 
                 // Unknown API routes are a 404, never the web app's index.html
                 endpoints.MapFallback("/api/{**path}", context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
                     return Task.CompletedTask;
-                });
+                }).AllowAnonymous();
 
                 // Everything else is a client-side route of the web app
-                endpoints.MapFallbackToFile("index.html");
+                endpoints.MapFallbackToFile("index.html").AllowAnonymous();
             });
         }
     }
