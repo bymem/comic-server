@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using ComicServer.Models;
+using ComicServer.Models.ModelsDto;
 using ComicServer.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,11 +13,30 @@ namespace ComicServer.Controllers;
 [Route("api/v1/books")]
 public class BooksController : ControllerBase
 {
+    private readonly BookService _bookService;
     private readonly ThumbnailService _thumbnails;
 
-    public BooksController(ThumbnailService thumbnails)
+    public BooksController(BookService bookService, ThumbnailService thumbnails)
     {
+        _bookService = bookService;
         _thumbnails = thumbnails;
+    }
+
+    /// <summary>
+    /// Books, paged. A series in reading order: ?seriesId=…&amp;sort=Number.
+    /// Recently added: ?sort=Added&amp;descending=true.
+    /// </summary>
+    [HttpGet]
+    public async Task<PagedResult<BookDto>> List([FromQuery] Guid? libraryId, [FromQuery] Guid? seriesId, [FromQuery] BookSort sort = BookSort.Number,
+        [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50)
+    {
+        return await _bookService.ListAsync(libraryId, seriesId, sort, descending, after, limit);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<BookDetailDto> Get(Guid id)
+    {
+        return await _bookService.GetAsync(id);
     }
 
     /// <summary>

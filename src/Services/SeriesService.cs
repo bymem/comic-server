@@ -1,0 +1,148 @@
+using System;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Threading.Tasks;
+using ComicServer.Data;
+using ComicServer.Models;
+using ComicServer.Models.ModelsDal;
+using ComicServer.Models.ModelsDto;
+using Microsoft.EntityFrameworkCore;
+
+namespace ComicServer.Services;
+
+/// <summary>Browsing series. Only series with at least one visible book are shown (the global Book filters apply).</summary>
+public class SeriesService : ContextService
+{
+    private readonly AppDbContext _db;
+
+    public SeriesService(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    /// <summary>Sort values of the last series on a page.</summary>
+    private record SeriesCursor(string SortName, DateTime CreatedAt, Guid Id);
+
+    /// <summary>The DTO plus the sort key the cursor needs.</summary>
+    public class SeriesRow
+    {
+        public SeriesDto Dto { get; set; }
+        public string SortName { get; set; }
+    }
+
+    /// <summary>
+    /// Projection shared by lists and search (add .Select(x => x.Dto) when the sort key isn't needed).
+    /// Cover = the first book in reading order that has a thumbnail.
+    /// </summary>
+    public static readonly Expression<Func<Series, SeriesRow>> ToRow = x => new SeriesRow
+    {
+        SortName = x.SortName,
+        Dto = new SeriesDto
+        {
+        Id = x.Id,
+        LibraryId = x.LibraryId,
+        Name = x.Name,
+        BookCount = x.Books.Count(),
+        CreatedAt = x.CreatedAt,
+        Cover = x.Books
+            .Where(b => b.HasThumbnail)
+            .OrderBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
+            .ThenBy(b => b.Metadata.SortTitle)
+            .ThenBy(b => b.Id)
+            .Select(b => new ThumbnailDto
+            {
+                BookId = b.Id,
+                GeneratedAt = b.ThumbnailGeneratedAt.Value,
+                Thumbhash = b.Thumbhash,
+                Width = b.ThumbWidth.Value,
+                Height = b.ThumbHeight.Value
+            })
+            .FirstOrDefault()
+        }
+    };
+
+    /// <summary>A page of series, in one library or all of them.</summary>
+    public async Task<PagedResult<SeriesDto>> ListAsync(Guid? libraryId, SeriesSort sort, bool descending, string after, int limit)
+    {
+        limit = Math.Clamp(limit, 1, 100);
+        var query = Visible();
+        if (libraryId != null)
+        {
+            query = query.Where(x => x.LibraryId == libraryId);
+        }
+
+        // Keyset paging: continue after the last row's (sort value, id), compared as one row value
+        if (!string.IsNullOrEmpty(after))
+        {
+            var c = Cursor.Decode<SeriesCursor>(after);
+            query = (sort, descending) switch
+            {
+                (SeriesSort.Name, false) => query.Where(x => EF.Functions.GreaterThan(ValueTuple.Create(x.SortName, x.Id), ValueTuple.Create(c.SortName, c.Id))),
+                (SeriesSort.Name, true) => query.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.SortName, x.Id), ValueTuple.Create(c.SortName, c.Id))),
+                (SeriesSort.Added, false) => query.Where(x => EF.Functions.GreaterThan(ValueTuple.Create(x.CreatedAt, x.Id), ValueTuple.Create(c.CreatedAt, c.Id))),
+                _ => query.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.CreatedAt, x.Id), ValueTuple.Create(c.CreatedAt, c.Id)))
+            };
+        }
+
+        query = (sort, descending) switch
+        {
+            (SeriesSort.Name, false) => query.OrderBy(x => x.SortName).ThenBy(x => x.Id),
+            (SeriesSort.Name, true) => query.OrderByDescending(x => x.SortName).ThenByDescending(x => x.Id),
+            (SeriesSort.Added, false) => query.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id),
+            _ => query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+        };
+
+        var rows = await query
+            .Take(limit + 1)
+            .Select(ToRow)
+            .ToListAsync();
+
+        string nextCursor = null;
+        if (rows.Count > limit)
+        {
+            rows.RemoveAt(limit);
+            var last = rows[^1];
+            nextCursor = Cursor.Encode(new SeriesCursor(last.SortName, last.Dto.CreatedAt, last.Dto.Id));
+        }
+
+        return new PagedResult<SeriesDto> { Items = rows.Select(x => x.Dto).ToList(), NextCursor = nextCursor };
+    }
+
+    public async Task<SeriesDetailDto> GetAsync(Guid id)
+    {
+        return await Visible()
+            .Where(x => x.Id == id)
+            .Select(x => new SeriesDetailDto
+            {
+                Id = x.Id,
+                LibraryId = x.LibraryId,
+                LibraryName = x.Library.Name,
+                Name = x.Name,
+                Summary = x.Summary,
+                BookCount = x.Books.Count(),
+                CreatedAt = x.CreatedAt,
+                Cover = x.Books
+                    .Where(b => b.HasThumbnail)
+                    .OrderBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
+                    .ThenBy(b => b.Metadata.SortTitle)
+                    .ThenBy(b => b.Id)
+                    .Select(b => new ThumbnailDto
+                    {
+                        BookId = b.Id,
+                        GeneratedAt = b.ThumbnailGeneratedAt.Value,
+                        Thumbhash = b.Thumbhash,
+                        Width = b.ThumbWidth.Value,
+                        Height = b.ThumbHeight.Value
+                    })
+                    .FirstOrDefault()
+            })
+            .FirstOrDefaultAsync()
+            ?? throw ApiException.NotFound("Series not found.");
+    }
+
+    /// <summary>Series with at least one visible book (a series whose books are all hidden is hidden too).</summary>
+    public IQueryable<Series> Visible()
+    {
+        return _db.Series.AsNoTracking().Where(x => x.Books.Any());
+    }
+}

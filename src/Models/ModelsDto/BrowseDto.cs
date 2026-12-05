@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+
+namespace ComicServer.Models.ModelsDto;
+
+/// <summary>A book's cover thumbnail: URL plus what the app needs to lay out and blur-fill it before it loads.</summary>
+public class ThumbnailDto
+{
+    [JsonIgnore]
+    public Guid BookId { get; set; }
+
+    /// <summary>When the thumbnail was generated; the cache version in the URL.</summary>
+    [JsonIgnore]
+    public DateTime GeneratedAt { get; set; }
+
+    /// <summary>Grid-size image, relative to the server URL. Add "&amp;size=Detail" for the large one. Cached for a year.</summary>
+    public string Url => $"/api/v1/books/{BookId}/thumbnail?v={(GeneratedAt - DateTime.UnixEpoch).Ticks / 10}";
+
+    /// <summary>Base64 ThumbHash placeholder.</summary>
+    public string Thumbhash { get; set; }
+
+    /// <summary>Size of the grid image.</summary>
+    public int Width { get; set; }
+    public int Height { get; set; }
+}
+
+public class SeriesDto
+{
+    public Guid Id { get; set; }
+    public Guid LibraryId { get; set; }
+    public string Name { get; set; }
+
+    /// <summary>Visible books only.</summary>
+    public int BookCount { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>The first book's cover (in reading order) that has one; null = show a placeholder.</summary>
+    public ThumbnailDto Cover { get; set; }
+}
+
+public class SeriesDetailDto : SeriesDto
+{
+    public string LibraryName { get; set; }
+    public string Summary { get; set; }
+}
+
+public class BookDto
+{
+    public Guid Id { get; set; }
+    public Guid LibraryId { get; set; }
+    public Guid SeriesId { get; set; }
+    public string SeriesName { get; set; }
+    public string Title { get; set; }
+
+    /// <summary>As written in the source, e.g. "1", "1.5" or "Annual 1".</summary>
+    public string Number { get; set; }
+
+    public BookKind Kind { get; set; }
+
+    /// <summary>0 for EPUB.</summary>
+    public int PageCount { get; set; }
+
+    /// <summary>Date added.</summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>Null = no cover (yet).</summary>
+    public ThumbnailDto Thumbnail { get; set; }
+}
+
+public class BookDetailDto : BookDto
+{
+    public string LibraryName { get; set; }
+
+    /// <summary>File or folder name (not the full server path).</summary>
+    public string FileName { get; set; }
+
+    public long SizeBytes { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    public int? Volume { get; set; }
+    public string Summary { get; set; }
+    public int? Year { get; set; }
+    public int? Month { get; set; }
+    public int? Day { get; set; }
+    public string Publisher { get; set; }
+    public string Imprint { get; set; }
+    public List<string> Writers { get; set; }
+    public List<string> Pencillers { get; set; }
+    public List<string> Inkers { get; set; }
+    public List<string> Colorists { get; set; }
+    public List<string> Letterers { get; set; }
+    public List<string> CoverArtists { get; set; }
+    public List<string> Editors { get; set; }
+    public List<string> Characters { get; set; }
+    public List<string> Teams { get; set; }
+    public List<string> Genres { get; set; }
+    public string Language { get; set; }
+    public string AgeRating { get; set; }
+    public string Isbn { get; set; }
+}
+
+/// <summary>Search results grouped by type, best matches (names starting with the text) first.</summary>
+public class SearchResultDto
+{
+    public List<SeriesDto> Series { get; set; }
+    public List<BookDto> Books { get; set; }
+}

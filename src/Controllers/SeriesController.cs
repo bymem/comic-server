@@ -1,0 +1,34 @@
+using System;
+using System.Threading.Tasks;
+using ComicServer.Models;
+using ComicServer.Models.ModelsDto;
+using ComicServer.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ComicServer.Controllers;
+
+[ApiController]
+[Route("api/v1/series")]
+public class SeriesController : ControllerBase
+{
+    private readonly SeriesService _seriesService;
+
+    public SeriesController(SeriesService seriesService)
+    {
+        _seriesService = seriesService;
+    }
+
+    /// <summary>Series of one library (or all libraries), paged.</summary>
+    [HttpGet]
+    public async Task<PagedResult<SeriesDto>> List([FromQuery] Guid? libraryId, [FromQuery] SeriesSort sort = SeriesSort.Name,
+        [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50)
+    {
+        return await _seriesService.ListAsync(libraryId, sort, descending, after, limit);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<SeriesDetailDto> Get(Guid id)
+    {
+        return await _seriesService.GetAsync(id);
+    }
+}

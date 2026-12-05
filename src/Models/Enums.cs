@@ -83,3 +83,22 @@ public enum ThumbnailSize
     /// <summary>Book and series pages (800 px wide).</summary>
     Detail
 }
+
+/// <summary>Sort orders for series lists.</summary>
+public enum SeriesSort
+{
+    /// <summary>By name, numbers in natural order ("Batman 2" before "Batman 10").</summary>
+    Name,
+    /// <summary>By the date the series was first found.</summary>
+    Added
+}
+
+/// <summary>Sort orders for book lists.</summary>
+public enum BookSort
+{
+    /// <summary>Reading order: issue/volume number, then title. Books without a number come last.</summary>
+    Number,
+    Title,
+    /// <summary>By date added (Home's "Recently added" uses this, descending).</summary>
+    Added
+}

@@ -18,9 +18,11 @@ namespace ComicServer.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasAnnotation("Npgsql:CollationDefinition:natural", "und-u-kn-true,und-u-kn-true,icu,True")
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Book", b =>
@@ -159,7 +161,9 @@ namespace ComicServer.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("SortTitle")
-                        .HasColumnType("text");
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .UseCollation("natural");
 
                     b.Property<string>("Summary")
                         .HasColumnType("text");
@@ -168,6 +172,7 @@ namespace ComicServer.Data.Migrations
                         .HasColumnType("text[]");
 
                     b.Property<string>("Title")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<int?>("Volume")
@@ -180,6 +185,11 @@ namespace ComicServer.Data.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("BookId");
+
+                    b.HasIndex("Title");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("BookMetadata");
                 });
@@ -380,7 +390,8 @@ namespace ComicServer.Data.Migrations
 
                     b.Property<string>("SortName")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .UseCollation("natural");
 
                     b.Property<string>("Summary")
                         .HasColumnType("text");
@@ -390,10 +401,15 @@ namespace ComicServer.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LibraryId");
+                    b.HasIndex("Name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("Path")
                         .IsUnique();
+
+                    b.HasIndex("LibraryId", "SortName");
 
                     b.ToTable("Series");
                 });

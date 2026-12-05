@@ -48,8 +48,16 @@ public class AppDbContext : DbContext
         configurationBuilder.Properties<BookStatus>().HaveConversion<string>().HaveMaxLength(32);
     }
 
+    /// <summary>ICU collation that sorts numbers by value: "Batman 2" before "Batman 10".</summary>
+    public const string NaturalCollation = "natural";
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasCollation(NaturalCollation, locale: "und-u-kn-true", provider: "icu", deterministic: true);
+
+        // Trigram indexes make search's "contains" (ILIKE '%text%') fast
+        modelBuilder.HasPostgresExtension("pg_trgm");
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.Property(x => x.Username).HasMaxLength(64).IsRequired();
@@ -90,10 +98,11 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Series>(entity =>
         {
             entity.Property(x => x.Name).IsRequired();
-            entity.Property(x => x.SortName).IsRequired();
+            entity.Property(x => x.SortName).IsRequired().UseCollation(NaturalCollation);
             entity.Property(x => x.Path).IsRequired();
             entity.HasIndex(x => x.Path).IsUnique();
-            entity.HasIndex(x => x.LibraryId);
+            entity.HasIndex(x => new { x.LibraryId, x.SortName });
+            entity.HasIndex(x => x.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
             entity.HasOne(x => x.Library).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -115,6 +124,9 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<BookMetadata>(entity =>
         {
             entity.HasKey(x => x.BookId);
+            entity.Property(x => x.Title).IsRequired();
+            entity.Property(x => x.SortTitle).IsRequired().UseCollation(NaturalCollation);
+            entity.HasIndex(x => x.Title).HasMethod("gin").HasOperators("gin_trgm_ops");
         });
 
         modelBuilder.Entity<RemovedBook>(entity =>
