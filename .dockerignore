@@ -1,7 +1,8 @@
 .git
 .idea
-bin/
-obj/
-src/ClientApp/node_modules
-src/ClientApp/.angular
-src/ClientApp/dist
+.codegraph
+**/bin/
+**/obj/
+config/
+postgres/
+app/

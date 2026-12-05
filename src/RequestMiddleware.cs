@@ -1,28 +1,24 @@
 using System;
 using System.IO;
 using System.Net.WebSockets;
-using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 
-namespace BaseProject;
+namespace ComicServer;
 
 public class RequestMiddleware
 {
     private readonly RequestDelegate _next;
-    private readonly ILogger<RequestMiddleware> _logger;
 
-    public RequestMiddleware(RequestDelegate next, ILogger<RequestMiddleware> logger)
+    public RequestMiddleware(RequestDelegate next)
     {
-        _logger = logger;
         _next = next;
     }
 
     public async Task InvokeAsync(HttpContext context)
     {
-        // Disable caching for API endpoints
+        // Disable caching for API endpoints by default. Endpoints that serve images
+        // (thumbnails, pages) overwrite this with long-lived cache headers.
         if (context.Request.Path.StartsWithSegments("/api"))
         {
             context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0";
@@ -30,28 +26,22 @@ public class RequestMiddleware
             context.Response.Headers["Expires"] = "-1";
         }
 
+        // Other exceptions are left to the exception handler, which returns ProblemDetails
         try
         {
             await _next(context);
         }
-        catch (WebSocketException e)
+        catch (WebSocketException)
         {
             // Ignore websocket exceptions
         }
-        catch (AggregateException e)
+        catch (AggregateException)
         {
             // Ignore websocket exceptions
         }
-        catch (IOException e)
+        catch (IOException)
         {
             // Handle IOException separately, often related to client disconnects
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "{Name} | {Method}", GetType().Name, MethodBase.GetCurrentMethod()?.DeclaringType?.Name);
-            context.Response.ContentType = "JSON";
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            await context.Response.WriteAsync("");
         }
     }
 }

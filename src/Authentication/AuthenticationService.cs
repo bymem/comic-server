@@ -3,7 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 
-namespace BaseProject.Authentication;
+namespace ComicServer.Authentication;
 
 public static class AuthenticationService
 {

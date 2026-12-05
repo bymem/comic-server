@@ -1,4 +1,4 @@
-﻿namespace BaseProject.Services
+﻿namespace ComicServer.Services
 {
     public abstract class ContextService
     {

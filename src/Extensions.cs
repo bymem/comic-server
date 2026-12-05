@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 
-namespace BaseProject;
+namespace ComicServer;
 
 public static class Extensions
 {

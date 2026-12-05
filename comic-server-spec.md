@@ -366,10 +366,15 @@ Main columns only; details are refined in the part that owns each area.
 
 ### 2.6 Background jobs
 
-- **In-process job queue** (a `BackgroundService` reading from a channel). No
-  external queue or scheduler service.
-- One scan per library at a time; jobs stored in `Job` so the app can show
-  history and progress (the app polls for progress).
+- **Hangfire with Postgres storage** (`Hangfire.PostgreSql`, its own
+  `hangfire` schema in the same database), running inside the server. Jobs
+  survive restarts; per-library scan schedules are Hangfire recurring jobs;
+  thumbnails run on a low-priority queue. No external queue or scheduler
+  service. The Hangfire dashboard is a debug tool only — the app has its own
+  jobs screen.
+- One scan per library at a time; jobs stored in our own `Job` table so the
+  app can show history, progress and the scan summary (the app polls for
+  progress).
 - **Scans run on a per-library schedule + on demand.** The admin sets each
   library's schedule in Settings → Libraries: off, every X hours, daily at a
   set time, or weekly. Default: **daily at 03:00**. A "Scan now" button is

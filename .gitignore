@@ -14,11 +14,12 @@ src/appsettings.Development.json
 # Local/prod compose — copy docker-compose.example.yaml to docker-compose.yaml
 docker-compose.yaml
 
-# ClientApp (Angular)
-src/ClientApp/node_modules
-src/ClientApp/.angular
-src/ClientApp/dist
-src/ClientApp/out-tsc
+# Runtime data from docker compose (bind mounts)
+/config
+/postgres
+
+# Local code index
+.codegraph/
 
 # Generated reports
 *.xlsx

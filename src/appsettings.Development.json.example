@@ -1,4 +1,7 @@
 {
+  "ConnectionStrings": {
+    "DatabaseConnection": "Host=localhost;Port=5432;Database=comicserver;Username=comicserver;Password=comicserver"
+  },
   "Logging": {
     "LogLevel": {
       "Default": "Information",
@@ -7,7 +10,10 @@
       "Microsoft.EntityFrameworkCore.Database.Command": "Information"
     }
   },
+  "ApplicationSettings": {
+    "JWTSecret": "development-only-secret-at-least-32-characters"
+  },
   "StorageSettings": {
-    "BasePath": "/data"
+    "BasePath": "/config"
   }
 }

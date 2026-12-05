@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BaseProject", "src\BaseProject.csproj", "{D323E0BB-1278-4B93-A603-457E7EC88FC1}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ComicServer", "src\ComicServer.csproj", "{D323E0BB-1278-4B93-A603-457E7EC88FC1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

@@ -1,31 +1,54 @@
-# Base Project
+# Comic Server
 
-ASP.NET Core 9 (Web API) + Angular SPA starting point.
+Self-hosted comics, manga and e-book server. ASP.NET Core 10 Web API + Postgres.
+The full specification is in [comic-server-spec.md](comic-server-spec.md).
 
 ## Structure
 
-Everything that *runs* lives in `src/`. Everything you need to *run it* stays at the root.
+Everything the server *runs* lives in `src/`. Everything you need to *run it* stays at the root.
+The Expo client app (phone, tablet, web) will live in `app/`.
 
 ```
 .
 ├── Dockerfile                     # Builds src/ into a runnable image
 ├── docker-compose.example.yaml    # Copy to docker-compose.yaml (gitignored)
 ├── .env.example                   # Copy to .env (gitignored), used by compose
-├── BaseProject.sln                # Points at src/BaseProject.csproj
-└── src/                    # The application
-    ├── BaseProject.csproj
+├── ComicServer.sln                # Points at src/ComicServer.csproj
+└── src/                    # The server
+    ├── ComicServer.csproj
     ├── Program.cs          # Host bootstrap only
     ├── Startup.cs          # All service/pipeline configuration
-    ├── Controllers/
-    ├── Services/
+    ├── Controllers/        # Thin REST controllers, routes under /api/v1
+    ├── Services/           # The actual logic
+    ├── Data/               # AppDbContext, EF configurations, migrations
+    ├── Models/ModelsDal/   # EF Core entities
+    ├── Models/ModelsDto/   # Request/response shapes
     ├── Authentication/
-    ├── Properties/         # launchSettings.json
-    └── ClientApp/          # Angular frontend
+    └── Properties/         # launchSettings.json
 ```
 
 ## Running
 
+### Docker (recommended)
+
+```bash
+cp .env.example .env                                # then fill in JWT_SECRET and POSTGRES_PASSWORD
+cp docker-compose.example.yaml docker-compose.yaml  # then set the media volumes for this host
+docker compose up -d --build
+```
+
+All settings the server needs to start are in `.env` (time zone, port, secrets,
+database, host paths, network) — each one is explained in `.env.example`. The only
+thing to edit in `docker-compose.yaml` is the media volumes. Everything else is
+configured in the app under Settings.
+
+This starts the server and a Postgres container. The server joins the external
+`proxy` network for nginx; the database is only reachable from the server.
+Database migrations run automatically on startup. Updating = rebuild and restart.
+
 ### Local (dotnet)
+
+Needs the .NET 10 SDK and a Postgres server.
 
 ```bash
 cp src/appsettings.Development.json.example src/appsettings.Development.json
@@ -36,22 +59,14 @@ dotnet run --launch-profile Development     # https://localhost:6005
 `appsettings.Development.json` is gitignored — it is where local secrets and
 machine-specific overrides go.
 
-The build restores the Angular dependencies with `yarn` on first run, so Node.js
-and Yarn need to be installed.
+### Useful URLs
 
-### Docker
-
-```bash
-cp .env.example .env                                # then fill in the values
-cp docker-compose.example.yaml docker-compose.yaml  # then adjust for this host
-docker compose up --build                           # http://localhost:8080
-```
-
-`docker-compose.yaml` is gitignored, so per-server tweaks (ports, volumes) stay
-local and never conflict between environments.
+- `/api/v1/health` — server + database check
+- `/openapi/v1.json` — OpenAPI document (the app's API client is generated from it)
 
 ## Conventions
 
 - DAL models go in `src/Models/ModelsDal`, DTOs in `src/Models/ModelsDto`.
 - `Program.cs` stays thin — configuration belongs in `Startup.cs`.
-- Angular templates use the new control flow syntax (`@if` / `@else`), not `*ngIf`.
+- Errors are returned as ProblemDetails; dates are UTC.
+- Background jobs run on Hangfire with Postgres storage (`hangfire` schema).

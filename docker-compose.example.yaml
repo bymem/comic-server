@@ -1,35 +1,61 @@
-# Copy to docker-compose.yaml and adjust for your host (ports, volumes, etc.).
-# docker-compose.yaml itself is gitignored — per-server tweaks stay local.
+# Copy to docker-compose.yaml (gitignored). Settings live in .env (see .env.example);
+# the only thing to edit here is the media volumes.
 services:
-  baseproject:
-    image: ${IMAGE_NAME:-baseproject}
-    container_name: ${CONTAINER_NAME:-baseproject}
+  comicserver:
+    image: ${IMAGE_NAME:-comicserver}
+    container_name: ${CONTAINER_NAME:-comicserver}
     build:
       context: .
       dockerfile: Dockerfile
     environment:
-      TZ: Europe/Copenhagen
+      TZ: ${TZ:-Europe/Copenhagen}
       LANG: C.UTF-8
       LC_ALL: C.UTF-8
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:80
-      # Overrides ApplicationSettings:JWTSecret from appsettings.json, which ships
-      # with a placeholder. Read in Startup.cs when configuring JWT bearer auth.
-      ApplicationSettings__JWTSecret: ${JWT_SECRET}
-      # No DbContext is wired up yet. When you add one, name this to match the
-      # key you read — appsettings.json declares ConnectionStrings:DatabaseConnection.
-      ConnectionStrings__DatabaseConnection: ${CONNECTION_STRING}
+      ApplicationSettings__JWTSecret: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ConnectionStrings__DatabaseConnection: Host=db;Database=${POSTGRES_DB:-comicserver};Username=${POSTGRES_USER:-comicserver};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       - "${HOST_PORT:-8080}:80"
     volumes:
-      # Persistent app data — bind mounted so it survives container rebuilds.
-      - ./data:/data
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - ${CONFIG_PATH:-./config}:/config
+      # Library folders — add one line per folder. Mount read-only (:ro) or writable;
+      # the server checks which and only offers "delete file from disk" when writable.
+      - /path/to/comics:/media/comics:ro
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
     networks:
-      - baseprojectNetwork
+      - proxy
+      - internal
+
+  db:
+    image: postgres:18-alpine
+    container_name: ${CONTAINER_NAME:-comicserver}-db
+    environment:
+      TZ: ${TZ:-Europe/Copenhagen}
+      POSTGRES_DB: ${POSTGRES_DB:-comicserver}
+      POSTGRES_USER: ${POSTGRES_USER:-comicserver}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      # Postgres 18 images keep their data under /var/lib/postgresql/<version>
+      - ${POSTGRES_DATA_PATH:-./postgres}:/var/lib/postgresql
+    healthcheck:
+      # $$ = read inside the container, so it always matches the db's own settings
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - internal
 
 networks:
-  baseprojectNetwork:
-    name: ${CONTAINER_NAME:-baseproject}
+  # Shared network with the nginx reverse proxy
+  proxy:
+    name: ${PROXY_NETWORK:-proxy}
+    external: true
+  # Server <-> database only
+  internal:
+    name: ${CONTAINER_NAME:-comicserver}-internal

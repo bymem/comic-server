@@ -1,4 +1,4 @@
-﻿namespace BaseProject
+﻿namespace ComicServer
 {
     public class ApplicationSettings
     {
