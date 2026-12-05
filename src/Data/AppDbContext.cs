@@ -35,6 +35,8 @@ public class AppDbContext : DbContext
     public DbSet<RemovedBook> RemovedBooks => Set<RemovedBook>();
     public DbSet<ReadingSession> ReadingSessions => Set<ReadingSession>();
     public DbSet<ReadingActivityDay> ReadingActivityDays => Set<ReadingActivityDay>();
+    public DbSet<ReaderPreference> ReaderPreferences => Set<ReaderPreference>();
+    public DbSet<Bookmark> Bookmarks => Set<Bookmark>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -154,6 +156,21 @@ public class AppDbContext : DbContext
             entity.HasIndex(x => new { x.UserId, x.Date, x.BookId }).IsUnique();
             entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<ReaderPreference>(entity =>
+        {
+            entity.HasKey(x => new { x.UserId, x.LibraryId });
+            entity.Property(x => x.Settings).IsRequired().HasColumnType("jsonb");
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Bookmark>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.BookId });
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ServerSetting>(entity =>

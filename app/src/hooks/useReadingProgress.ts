@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { AppState, Platform } from 'react-native'
 
 import { booksSaveProgress } from '~/api/generated'
+import { setLocalPage } from '~/lib/localPositions'
 
 /** Reading time only counts while the reader is visible and was used within this time (spec 4.6). */
 const idleAfterMs = 5 * 60 * 1000
@@ -50,15 +51,16 @@ export function useReadingProgress(bookId: string, page: number, startPage: numb
 		return () => clearInterval(timer)
 	}, [])
 
-	// Debounced save after page turns
+	// Debounced save after page turns; this device's own position is remembered at once
 	useEffect(() => {
 		if (page !== startPage) {
 			moved.current = true
+			setLocalPage(bookId, page)
 		}
 		touch()
 		const timer = setTimeout(save, saveDelayMs)
 		return () => clearTimeout(timer)
-	}, [page, startPage, save, touch])
+	}, [bookId, page, startPage, save, touch])
 
 	// Save when the tab/app goes to the background, and when the reader closes
 	useEffect(() => {

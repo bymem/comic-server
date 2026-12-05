@@ -28,6 +28,12 @@ public class ProgressDto
 
     public bool Finished { get; set; }
     public DateTime LastReadAt { get; set; }
+
+    /// <summary>
+    /// Name of the device that saved this position when it was another device than the one asking
+    /// (book page only); the reader then offers to continue from there. Null = this device or unknown.
+    /// </summary>
+    public string OtherDeviceName { get; set; }
 }
 
 public class SaveProgressRequest
@@ -37,6 +43,33 @@ public class SaveProgressRequest
 
     /// <summary>Seconds actively read since the last save (the app only counts while in use).</summary>
     public int ElapsedSeconds { get; set; }
+}
+
+/// <summary>A user's image reader settings for one library. Defaults come from the library type (Manga = right to left).</summary>
+public class ReaderSettingsDto
+{
+    public ReadingDirection Direction { get; set; }
+    public PageFit Fit { get; set; }
+    public ReaderMode Mode { get; set; }
+
+    /// <summary>Two pages side by side on wide screens (landscape iPad, desktop). Wide pages always show alone.</summary>
+    public bool Spreads { get; set; }
+}
+
+public class BookmarkDto
+{
+    public Guid Id { get; set; }
+    public int Page { get; set; }
+    public string Label { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class CreateBookmarkRequest
+{
+    public int Page { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(200)]
+    public string Label { get; set; }
 }
 
 /// <summary>The books before and after one in its series' reading order (null at either end).</summary>

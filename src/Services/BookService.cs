@@ -180,7 +180,8 @@ public class BookService : ContextService
         return new BookNeighborsDto { Previous = previous, Next = next };
     }
 
-    public async Task<BookDetailDto> GetAsync(Guid userId, Guid id)
+    /// <summary>One book with the user's progress. <paramref name="deviceId"/> = the asking device, to tell whether the position came from another one.</summary>
+    public async Task<BookDetailDto> GetAsync(Guid userId, Guid deviceId, Guid id)
     {
         var book = await _db.Books.AsNoTracking()
             .Where(x => x.Id == id)
@@ -238,7 +239,10 @@ public class BookService : ContextService
                         Page = s.Page,
                         Percentage = s.Percentage,
                         Finished = s.Status == ReadingStatus.Finished,
-                        LastReadAt = s.LastReadAt
+                        LastReadAt = s.LastReadAt,
+                        OtherDeviceName = s.DeviceId != null && s.DeviceId != deviceId
+                            ? _db.Devices.Where(d => d.Id == s.DeviceId).Select(d => d.Name).FirstOrDefault() ?? "another device"
+                            : null
                     })
                     .FirstOrDefault()
             })

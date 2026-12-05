@@ -86,6 +86,8 @@ export interface ProgressDto {
   percentage?: number;
   finished?: boolean;
   lastReadAt?: string;
+  /** @nullable */
+  otherDeviceName?: string | null;
 }
 
 export interface BookDetailDto {
@@ -169,6 +171,14 @@ export interface BookDto {
   progress?: ProgressDto;
 }
 
+export interface BookmarkDto {
+  id?: string;
+  page?: number;
+  /** @nullable */
+  label?: string | null;
+  createdAt?: string;
+}
+
 export interface BookNeighborsDto {
   previous?: BookDto;
   next?: BookDto;
@@ -201,6 +211,15 @@ export interface ChangePasswordRequest {
      * @nullable
      */
   newPassword: string | null;
+}
+
+export interface CreateBookmarkRequest {
+  page?: number;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  label?: string | null;
 }
 
 export type LibrarySource = typeof LibrarySource[keyof typeof LibrarySource];
@@ -489,6 +508,15 @@ export interface PageDto {
   url?: string | null;
 }
 
+export type PageFit = typeof PageFit[keyof typeof PageFit];
+
+
+export const PageFit = {
+  Screen: 'Screen',
+  Width: 'Width',
+  Height: 'Height',
+} as const;
+
 export interface ProblemDetails {
   /** @nullable */
   type?: string | null;
@@ -500,6 +528,29 @@ export interface ProblemDetails {
   detail?: string | null;
   /** @nullable */
   instance?: string | null;
+}
+
+export type ReaderMode = typeof ReaderMode[keyof typeof ReaderMode];
+
+
+export const ReaderMode = {
+  Paged: 'Paged',
+  Vertical: 'Vertical',
+} as const;
+
+export type ReadingDirection = typeof ReadingDirection[keyof typeof ReadingDirection];
+
+
+export const ReadingDirection = {
+  LeftToRight: 'LeftToRight',
+  RightToLeft: 'RightToLeft',
+} as const;
+
+export interface ReaderSettingsDto {
+  direction?: ReadingDirection;
+  fit?: PageFit;
+  mode?: ReaderMode;
+  spreads?: boolean;
 }
 
 export interface RefreshRequest {
@@ -1371,6 +1422,237 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAuthLogoutMutationOptions(options), queryClient);
+    }
+
+export const getBookmarksListUrl = (bookId: string,) => {
+
+
+
+
+  return `/api/v1/books/${bookId}/bookmarks`
+}
+
+export const bookmarksList = async (bookId: string, options?: Parameters<typeof apiFetch>[1]): Promise<BookmarkDto[]> => {
+
+  return apiFetch<BookmarkDto[]>(getBookmarksListUrl(bookId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBookmarksListQueryKey = (bookId: string,) => {
+    return [
+    `/api/v1/books/${bookId}/bookmarks`
+    ] as const;
+    }
+
+
+export const getBookmarksListQueryOptions = <TData = Awaited<ReturnType<typeof bookmarksList>>, TError = unknown>(bookId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bookmarksList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBookmarksListQueryKey(bookId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof bookmarksList>>> = ({ signal }) => bookmarksList(bookId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: bookId !== null && bookId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bookmarksList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BookmarksListQueryResult = NonNullable<Awaited<ReturnType<typeof bookmarksList>>>
+export type BookmarksListQueryError = unknown
+
+
+export function useBookmarksList<TData = Awaited<ReturnType<typeof bookmarksList>>, TError = unknown>(
+ bookId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bookmarksList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bookmarksList>>,
+          TError,
+          Awaited<ReturnType<typeof bookmarksList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBookmarksList<TData = Awaited<ReturnType<typeof bookmarksList>>, TError = unknown>(
+ bookId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bookmarksList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bookmarksList>>,
+          TError,
+          Awaited<ReturnType<typeof bookmarksList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBookmarksList<TData = Awaited<ReturnType<typeof bookmarksList>>, TError = unknown>(
+ bookId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bookmarksList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBookmarksList<TData = Awaited<ReturnType<typeof bookmarksList>>, TError = unknown>(
+ bookId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bookmarksList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBookmarksListQueryOptions(bookId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBookmarksCreateUrl = (bookId: string,) => {
+
+
+
+
+  return `/api/v1/books/${bookId}/bookmarks`
+}
+
+export const bookmarksCreate = async (bookId: string,
+    createBookmarkRequest: CreateBookmarkRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BookmarkDto> => {
+
+  return apiFetch<BookmarkDto>(getBookmarksCreateUrl(bookId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createBookmarkRequest)
+  }
+);}
+
+
+
+
+
+export const getBookmarksCreateMutationKey = () => ['bookmarksCreate'] as const;
+
+export const getBookmarksCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookmarksCreate>>, TError,BookmarksCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bookmarksCreate>>, TError,BookmarksCreateMutationVariables, TContext> => {
+
+const mutationKey = getBookmarksCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bookmarksCreate>>, BookmarksCreateMutationVariables> = (props) => {
+          const {bookId,data} = props ?? {};
+
+          return  bookmarksCreate(bookId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BookmarksCreateMutationResult = NonNullable<Awaited<ReturnType<typeof bookmarksCreate>>>
+    export type BookmarksCreateMutationBody = CreateBookmarkRequest
+    export type BookmarksCreateMutationError = unknown
+    export type BookmarksCreateMutationVariables = {bookId: string;data: CreateBookmarkRequest}
+
+    export const useBookmarksCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookmarksCreate>>, TError,BookmarksCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bookmarksCreate>>,
+        TError,
+        BookmarksCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBookmarksCreateMutationOptions(options), queryClient);
+    }
+
+export const getBookmarksDeleteUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/bookmarks/${id}`
+}
+
+export const bookmarksDelete = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getBookmarksDeleteUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getBookmarksDeleteMutationKey = () => ['bookmarksDelete'] as const;
+
+export const getBookmarksDeleteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookmarksDelete>>, TError,BookmarksDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bookmarksDelete>>, TError,BookmarksDeleteMutationVariables, TContext> => {
+
+const mutationKey = getBookmarksDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bookmarksDelete>>, BookmarksDeleteMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  bookmarksDelete(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BookmarksDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof bookmarksDelete>>>
+
+    export type BookmarksDeleteMutationError = unknown
+    export type BookmarksDeleteMutationVariables = {id: string}
+
+    export const useBookmarksDelete = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookmarksDelete>>, TError,BookmarksDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bookmarksDelete>>,
+        TError,
+        BookmarksDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBookmarksDeleteMutationOptions(options), queryClient);
     }
 
 export const getBooksListUrl = (params?: BooksListParams,) => {
@@ -3531,6 +3813,169 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLibraryIssuesRescanMutationOptions(options), queryClient);
+    }
+
+export const getReaderSettingsGetUrl = (libraryId: string,) => {
+
+
+
+
+  return `/api/v1/libraries/${libraryId}/reader-settings`
+}
+
+export const readerSettingsGet = async (libraryId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ReaderSettingsDto> => {
+
+  return apiFetch<ReaderSettingsDto>(getReaderSettingsGetUrl(libraryId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReaderSettingsGetQueryKey = (libraryId: string,) => {
+    return [
+    `/api/v1/libraries/${libraryId}/reader-settings`
+    ] as const;
+    }
+
+
+export const getReaderSettingsGetQueryOptions = <TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReaderSettingsGetQueryKey(libraryId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof readerSettingsGet>>> = ({ signal }) => readerSettingsGet(libraryId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: libraryId !== null && libraryId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReaderSettingsGetQueryResult = NonNullable<Awaited<ReturnType<typeof readerSettingsGet>>>
+export type ReaderSettingsGetQueryError = unknown
+
+
+export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
+ libraryId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readerSettingsGet>>,
+          TError,
+          Awaited<ReturnType<typeof readerSettingsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
+ libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readerSettingsGet>>,
+          TError,
+          Awaited<ReturnType<typeof readerSettingsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
+ libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
+ libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReaderSettingsGetQueryOptions(libraryId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReaderSettingsSaveUrl = (libraryId: string,) => {
+
+
+
+
+  return `/api/v1/libraries/${libraryId}/reader-settings`
+}
+
+export const readerSettingsSave = async (libraryId: string,
+    readerSettingsDto: ReaderSettingsDto, options?: Parameters<typeof apiFetch>[1]): Promise<ReaderSettingsDto> => {
+
+  return apiFetch<ReaderSettingsDto>(getReaderSettingsSaveUrl(libraryId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(readerSettingsDto)
+  }
+);}
+
+
+
+
+
+export const getReaderSettingsSaveMutationKey = () => ['readerSettingsSave'] as const;
+
+export const getReaderSettingsSaveMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readerSettingsSave>>, TError,ReaderSettingsSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readerSettingsSave>>, TError,ReaderSettingsSaveMutationVariables, TContext> => {
+
+const mutationKey = getReaderSettingsSaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readerSettingsSave>>, ReaderSettingsSaveMutationVariables> = (props) => {
+          const {libraryId,data} = props ?? {};
+
+          return  readerSettingsSave(libraryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReaderSettingsSaveMutationResult = NonNullable<Awaited<ReturnType<typeof readerSettingsSave>>>
+    export type ReaderSettingsSaveMutationBody = ReaderSettingsDto
+    export type ReaderSettingsSaveMutationError = unknown
+    export type ReaderSettingsSaveMutationVariables = {libraryId: string;data: ReaderSettingsDto}
+
+    export const useReaderSettingsSave = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readerSettingsSave>>, TError,ReaderSettingsSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readerSettingsSave>>,
+        TError,
+        ReaderSettingsSaveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReaderSettingsSaveMutationOptions(options), queryClient);
     }
 
 export const getSearchSearchUrl = (params?: SearchSearchParams,) => {

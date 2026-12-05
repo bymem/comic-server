@@ -197,6 +197,36 @@ namespace ComicServer.Data.Migrations
                     b.ToTable("BookMetadata");
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.Bookmark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Label")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Page")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("UserId", "BookId");
+
+                    b.ToTable("Bookmarks");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Device", b =>
                 {
                     b.Property<Guid>("Id")
@@ -340,6 +370,28 @@ namespace ComicServer.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Libraries");
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.ReaderPreference", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LibraryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Settings")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "LibraryId");
+
+                    b.HasIndex("LibraryId");
+
+                    b.ToTable("ReaderPreferences");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.ReadingActivityDay", b =>
@@ -584,6 +636,21 @@ namespace ComicServer.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.Bookmark", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.Book", null)
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Device", b =>
                 {
                     b.HasOne("ComicServer.Models.ModelsDal.User", "User")
@@ -635,6 +702,21 @@ namespace ComicServer.Data.Migrations
                     b.Navigation("Library");
 
                     b.Navigation("ScanSummary");
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.ReaderPreference", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.Library", null)
+                        .WithMany()
+                        .HasForeignKey("LibraryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.ReadingActivityDay", b =>

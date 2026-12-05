@@ -48,7 +48,7 @@ public class BooksController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<BookDetailDto> Get(Guid id)
     {
-        return await _bookService.GetAsync(User.GetUserId(), id);
+        return await _bookService.GetAsync(User.GetUserId(), User.GetDeviceId(), id);
     }
 
     /// <summary>The previous and next book in the series (reading order).</summary>

@@ -405,6 +405,139 @@
         }
       }
     },
+    "/api/v1/books/{bookId}/bookmarks": {
+      "get": {
+        "tags": [
+          "Bookmarks"
+        ],
+        "operationId": "BookmarksList",
+        "parameters": [
+          {
+            "name": "bookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookmarkDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookmarkDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookmarkDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Bookmarks"
+        ],
+        "operationId": "BookmarksCreate",
+        "parameters": [
+          {
+            "name": "bookId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookmarkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookmarkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookmarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookmarks/{id}": {
+      "delete": {
+        "tags": [
+          "Bookmarks"
+        ],
+        "operationId": "BookmarksDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/books": {
       "get": {
         "tags": [
@@ -1477,6 +1610,106 @@
         }
       }
     },
+    "/api/v1/libraries/{libraryId}/reader-settings": {
+      "get": {
+        "tags": [
+          "ReaderSettings"
+        ],
+        "operationId": "ReaderSettingsGet",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ReaderSettings"
+        ],
+        "operationId": "ReaderSettingsSave",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReaderSettingsDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReaderSettingsDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReaderSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search": {
       "get": {
         "tags": [
@@ -2258,6 +2491,29 @@
           "ImageFolder"
         ]
       },
+      "BookmarkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "BookNeighborsDto": {
         "type": "object",
         "properties": {
@@ -2299,6 +2555,22 @@
           "newPassword": {
             "maxLength": 256,
             "minLength": 6,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CreateBookmarkRequest": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "label": {
+            "maxLength": 200,
             "type": [
               "null",
               "string"
@@ -2867,6 +3139,13 @@
           }
         }
       },
+      "PageFit": {
+        "enum": [
+          "Screen",
+          "Width",
+          "Height"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -2920,8 +3199,43 @@
           "lastReadAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "otherDeviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
+      },
+      "ReaderMode": {
+        "enum": [
+          "Paged",
+          "Vertical"
+        ]
+      },
+      "ReaderSettingsDto": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/ReadingDirection"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/PageFit"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ReaderMode"
+          },
+          "spreads": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReadingDirection": {
+        "enum": [
+          "LeftToRight",
+          "RightToLeft"
+        ]
       },
       "RefreshRequest": {
         "type": "object",
@@ -3271,6 +3585,9 @@
       "name": "Auth"
     },
     {
+      "name": "Bookmarks"
+    },
+    {
       "name": "Books"
     },
     {
@@ -3284,6 +3601,9 @@
     },
     {
       "name": "LibraryIssues"
+    },
+    {
+      "name": "ReaderSettings"
     },
     {
       "name": "Search"

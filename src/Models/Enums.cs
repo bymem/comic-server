@@ -81,6 +81,34 @@ public enum ReadingStatus
     Finished
 }
 
+public enum ReadingDirection
+{
+    LeftToRight,
+    RightToLeft
+}
+
+/// <summary>How a page is sized on screen in the image reader.</summary>
+public enum PageFit
+{
+    /// <summary>The whole page is visible.</summary>
+    Screen,
+
+    /// <summary>Page fills the width; scroll down for the rest.</summary>
+    Width,
+
+    /// <summary>Page fills the height; scroll sideways for the rest.</summary>
+    Height
+}
+
+public enum ReaderMode
+{
+    /// <summary>One page (or spread) at a time.</summary>
+    Paged,
+
+    /// <summary>All pages below each other, scrolling (webtoons).</summary>
+    Vertical
+}
+
 public enum ThumbnailSize
 {
     /// <summary>Grid/list covers (400 px wide).</summary>
