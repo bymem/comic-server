@@ -108,7 +108,7 @@ public class SeriesService : ContextService
         return new PagedResult<SeriesDto> { Items = rows.Select(x => x.Dto).ToList(), NextCursor = nextCursor };
     }
 
-    public async Task<SeriesDetailDto> GetAsync(Guid id)
+    public async Task<SeriesDetailDto> GetAsync(Guid userId, Guid id)
     {
         return await Visible()
             .Where(x => x.Id == id)
@@ -119,6 +119,8 @@ public class SeriesService : ContextService
                 LibraryName = x.Library.Name,
                 Name = x.Name,
                 Summary = x.Summary,
+                Favorite = _db.Favorites.Any(f => f.UserId == userId && f.SeriesId == x.Id),
+                WantToRead = _db.WantToRead.Any(f => f.UserId == userId && f.SeriesId == x.Id),
                 BookCount = x.Books.Count(),
                 CreatedAt = x.CreatedAt,
                 Cover = x.Books

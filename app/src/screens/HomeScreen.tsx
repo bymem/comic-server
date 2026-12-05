@@ -1,24 +1,30 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
 
-import { useBooksContinueReading, useBooksList, useLibrariesList, useSeriesList } from '~/api/generated'
+import { type BookDto, type SeriesDto, useBooksContinueReading, useBooksList, useCollectionsWantToRead, useLibrariesList, useSeriesList } from '~/api/generated'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverRow } from '~/components/browse/CoverRow'
 import { Screen } from '~/components/Screen'
 import { Button, Text } from '~/components/ui'
 import { useAuthStore } from '~/stores/auth'
 
-/** Home: what's new. "Continue reading" and "On deck" join once books can be read. */
+/** Home: Continue reading, Want to read (spec 6.7), and what's new. */
 export default function HomeScreen() {
 	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const libraries = useLibrariesList()
 	const reading = useBooksContinueReading({ limit: 20 })
 	const books = useBooksList({ sort: 'Added', descending: true, limit: 20 })
 	const series = useSeriesList({ sort: 'Added', descending: true, limit: 20 })
+	const wantToRead = useCollectionsWantToRead()
+	const wanted: ({ series: SeriesDto } | { book: BookDto })[] = [
+		...(wantToRead.data?.series ?? []).map((item) => ({ series: item })),
+		...(wantToRead.data?.books ?? []).map((book) => ({ book })),
+	]
 
-	const refreshing = books.isRefetching || series.isRefetching || reading.isRefetching
+	const refreshing = books.isRefetching || series.isRefetching || reading.isRefetching || wantToRead.isRefetching
 	const refresh = () => {
 		reading.refetch()
+		wantToRead.refetch()
 		books.refetch()
 		series.refetch()
 		libraries.refetch()
@@ -50,6 +56,14 @@ export default function HomeScreen() {
 				renderItem={(book, width) => (
 					<BookCard book={book} width={width} subtitle={book.progress ? `Page ${book.progress.page} of ${book.pageCount}` : book.seriesName} read />
 				)}
+			/>
+			<CoverRow
+				title="Want to read"
+				items={wanted}
+				keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
+				renderItem={(item, width) =>
+					'series' in item ? <SeriesCard series={item.series} width={width} /> : <BookCard book={item.book} width={width} subtitle={item.book.seriesName} />
+				}
 			/>
 			<CoverRow
 				title="Recently added"

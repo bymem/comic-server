@@ -1,0 +1,89 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using ComicServer.Data;
+using ComicServer.Models;
+using ComicServer.Models.ModelsDal;
+using ComicServer.Models.ModelsDto;
+using Microsoft.EntityFrameworkCore;
+
+namespace ComicServer.Services;
+
+/// <summary>Favorites (spec 6.2) and "want to read" (6.3) on books and series. Private to each user.</summary>
+public class CollectionService : ContextService
+{
+    private readonly AppDbContext _db;
+    private readonly SeriesService _series;
+
+    public CollectionService(AppDbContext db, SeriesService series)
+    {
+        _db = db;
+        _series = series;
+    }
+
+    /// <summary>Marks a book or series (bookId xor seriesId). Marking twice is fine.</summary>
+    public async Task SetAsync<T>(Guid userId, Guid? bookId, Guid? seriesId) where T : UserMark, new()
+    {
+        bool exists = bookId != null
+            ? await _db.Books.AnyAsync(x => x.Id == bookId)
+            : await _series.Visible().AnyAsync(x => x.Id == seriesId);
+        if (!exists)
+        {
+            throw ApiException.NotFound(bookId != null ? "Book not found." : "Series not found.");
+        }
+
+        if (await Marks<T>(userId, bookId, seriesId).AnyAsync())
+        {
+            return;
+        }
+
+        var mark = _db.Set<T>().Add(new T { UserId = userId, BookId = bookId, SeriesId = seriesId, CreatedAt = DateTime.UtcNow });
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Marked by a request at the same moment (another device): already done
+            mark.State = EntityState.Detached;
+            if (!await Marks<T>(userId, bookId, seriesId).AnyAsync())
+            {
+                throw;
+            }
+        }
+    }
+
+    public async Task ClearAsync<T>(Guid userId, Guid? bookId, Guid? seriesId) where T : UserMark
+    {
+        await Marks<T>(userId, bookId, seriesId).ExecuteDeleteAsync();
+    }
+
+    /// <summary>The user's marked series and books, most recently marked first. Hidden books and series are left out.</summary>
+    public async Task<MarkedItemsDto> ListAsync<T>(Guid userId) where T : UserMark
+    {
+        var marks = _db.Set<T>().AsNoTracking().Where(x => x.UserId == userId);
+
+        var series = await (from mark in marks
+                            join item in _series.Visible() on mark.SeriesId equals item.Id
+                            orderby mark.CreatedAt descending
+                            select item)
+            .Select(SeriesService.ToRow).Select(x => x.Dto)
+            .ToListAsync();
+
+        var books = await (from mark in marks
+                           join book in _db.Books on mark.BookId equals book.Id
+                           orderby mark.CreatedAt descending
+                           select book)
+            .Select(BookService.ToRow(userId)).Select(x => x.Dto)
+            .ToListAsync();
+
+        return new MarkedItemsDto { Series = series, Books = books };
+    }
+
+    private IQueryable<T> Marks<T>(Guid userId, Guid? bookId, Guid? seriesId) where T : UserMark
+    {
+        return bookId != null
+            ? _db.Set<T>().Where(x => x.UserId == userId && x.BookId == bookId)
+            : _db.Set<T>().Where(x => x.UserId == userId && x.SeriesId == seriesId);
+    }
+}

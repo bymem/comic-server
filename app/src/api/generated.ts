@@ -98,6 +98,8 @@ export interface BookDetailDto {
   libraryType?: LibraryType;
   /** @nullable */
   fileName?: string | null;
+  favorite?: boolean;
+  wantToRead?: boolean;
   sizeBytes?: number;
   updatedAt?: string;
   /** @nullable */
@@ -522,6 +524,23 @@ export interface LoginRequest {
   platform?: DevicePlatform;
 }
 
+export interface SeriesDto {
+  id?: string;
+  libraryId?: string;
+  /** @nullable */
+  name?: string | null;
+  bookCount?: number;
+  createdAt?: string;
+  cover?: ThumbnailDto;
+}
+
+export interface MarkedItemsDto {
+  /** @nullable */
+  series?: SeriesDto[] | null;
+  /** @nullable */
+  books?: BookDto[] | null;
+}
+
 export interface PagedResultOfBookDto {
   /** @nullable */
   items?: BookDto[] | null;
@@ -541,16 +560,6 @@ export interface PagedResultOfLibraryIssueDto {
   items?: LibraryIssueDto[] | null;
   /** @nullable */
   nextCursor?: string | null;
-}
-
-export interface SeriesDto {
-  id?: string;
-  libraryId?: string;
-  /** @nullable */
-  name?: string | null;
-  bookCount?: number;
-  createdAt?: string;
-  cover?: ThumbnailDto;
 }
 
 export interface PagedResultOfSeriesDto {
@@ -614,6 +623,33 @@ export interface ReaderSettingsDto {
   epub?: EpubSettingsDto;
 }
 
+export interface ReadingListBooksRequest {
+  /** @nullable */
+  bookIds: string[] | null;
+}
+
+export interface ReadingListDetailDto {
+  id?: string;
+  /** @nullable */
+  name?: string | null;
+  /** @nullable */
+  books?: BookDto[] | null;
+  /** @nullable */
+  continueBookId?: string | null;
+}
+
+export interface ReadingListDto {
+  id?: string;
+  /** @nullable */
+  name?: string | null;
+  bookCount?: number;
+  finishedCount?: number;
+  cover?: ThumbnailDto;
+  /** @nullable */
+  containsBook?: boolean | null;
+  updatedAt?: string;
+}
+
 export interface RefreshRequest {
   /** @nullable */
   refreshToken?: string | null;
@@ -644,6 +680,16 @@ export interface SaveProgressRequest {
   progression?: number | null;
 }
 
+export interface SaveReadingListRequest {
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  name: string | null;
+  /** @nullable */
+  bookIds?: string[] | null;
+}
+
 export interface SearchResultDto {
   /** @nullable */
   series?: SeriesDto[] | null;
@@ -656,6 +702,8 @@ export interface SeriesDetailDto {
   libraryName?: string | null;
   /** @nullable */
   summary?: string | null;
+  favorite?: boolean;
+  wantToRead?: boolean;
   id?: string;
   libraryId?: string;
   /** @nullable */
@@ -752,6 +800,10 @@ export type LibraryIssuesListParams = {
   status?: BookStatus;
   after?: string;
   limit?: number;
+};
+
+export type ReadingListsListParams = {
+  bookId?: string;
 };
 
 export type SearchSearchParams = {
@@ -2575,6 +2627,738 @@ export function useBooksThumbnail<TData = Awaited<ReturnType<typeof booksThumbna
 
 
 
+export const getCollectionsFavoritesUrl = () => {
+
+
+
+
+  return `/api/v1/favorites`
+}
+
+export const collectionsFavorites = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MarkedItemsDto> => {
+
+  return apiFetch<MarkedItemsDto>(getCollectionsFavoritesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsFavoritesQueryKey = () => {
+    return [
+    `/api/v1/favorites`
+    ] as const;
+    }
+
+
+export const getCollectionsFavoritesQueryOptions = <TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCollectionsFavoritesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionsFavorites>>> = ({ signal }) => collectionsFavorites({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CollectionsFavoritesQueryResult = NonNullable<Awaited<ReturnType<typeof collectionsFavorites>>>
+export type CollectionsFavoritesQueryError = unknown
+
+
+export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionsFavorites>>,
+          TError,
+          Awaited<ReturnType<typeof collectionsFavorites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionsFavorites>>,
+          TError,
+          Awaited<ReturnType<typeof collectionsFavorites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCollectionsFavoritesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCollectionsWantToReadUrl = () => {
+
+
+
+
+  return `/api/v1/want-to-read`
+}
+
+export const collectionsWantToRead = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MarkedItemsDto> => {
+
+  return apiFetch<MarkedItemsDto>(getCollectionsWantToReadUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsWantToReadQueryKey = () => {
+    return [
+    `/api/v1/want-to-read`
+    ] as const;
+    }
+
+
+export const getCollectionsWantToReadQueryOptions = <TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCollectionsWantToReadQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionsWantToRead>>> = ({ signal }) => collectionsWantToRead({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CollectionsWantToReadQueryResult = NonNullable<Awaited<ReturnType<typeof collectionsWantToRead>>>
+export type CollectionsWantToReadQueryError = unknown
+
+
+export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionsWantToRead>>,
+          TError,
+          Awaited<ReturnType<typeof collectionsWantToRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionsWantToRead>>,
+          TError,
+          Awaited<ReturnType<typeof collectionsWantToRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCollectionsWantToReadQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCollectionsFavoriteBookUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/favorite`
+}
+
+export const collectionsFavoriteBook = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsFavoriteBookUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsFavoriteBookMutationKey = () => ['collectionsFavoriteBook'] as const;
+
+export const getCollectionsFavoriteBookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsFavoriteBook>>, TError,CollectionsFavoriteBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsFavoriteBook>>, TError,CollectionsFavoriteBookMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsFavoriteBookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsFavoriteBook>>, CollectionsFavoriteBookMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsFavoriteBook(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsFavoriteBookMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsFavoriteBook>>>
+
+    export type CollectionsFavoriteBookMutationError = unknown
+    export type CollectionsFavoriteBookMutationVariables = {id: string}
+
+    export const useCollectionsFavoriteBook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsFavoriteBook>>, TError,CollectionsFavoriteBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsFavoriteBook>>,
+        TError,
+        CollectionsFavoriteBookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsFavoriteBookMutationOptions(options), queryClient);
+    }
+
+export const getCollectionsUnfavoriteBookUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/favorite`
+}
+
+export const collectionsUnfavoriteBook = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsUnfavoriteBookUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsUnfavoriteBookMutationKey = () => ['collectionsUnfavoriteBook'] as const;
+
+export const getCollectionsUnfavoriteBookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsUnfavoriteBook>>, TError,CollectionsUnfavoriteBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsUnfavoriteBook>>, TError,CollectionsUnfavoriteBookMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsUnfavoriteBookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsUnfavoriteBook>>, CollectionsUnfavoriteBookMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsUnfavoriteBook(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsUnfavoriteBookMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsUnfavoriteBook>>>
+
+    export type CollectionsUnfavoriteBookMutationError = unknown
+    export type CollectionsUnfavoriteBookMutationVariables = {id: string}
+
+    export const useCollectionsUnfavoriteBook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsUnfavoriteBook>>, TError,CollectionsUnfavoriteBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsUnfavoriteBook>>,
+        TError,
+        CollectionsUnfavoriteBookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsUnfavoriteBookMutationOptions(options), queryClient);
+    }
+
+export const getCollectionsFavoriteSeriesUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/favorite`
+}
+
+export const collectionsFavoriteSeries = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsFavoriteSeriesUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsFavoriteSeriesMutationKey = () => ['collectionsFavoriteSeries'] as const;
+
+export const getCollectionsFavoriteSeriesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsFavoriteSeries>>, TError,CollectionsFavoriteSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsFavoriteSeries>>, TError,CollectionsFavoriteSeriesMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsFavoriteSeriesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsFavoriteSeries>>, CollectionsFavoriteSeriesMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsFavoriteSeries(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsFavoriteSeriesMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsFavoriteSeries>>>
+
+    export type CollectionsFavoriteSeriesMutationError = unknown
+    export type CollectionsFavoriteSeriesMutationVariables = {id: string}
+
+    export const useCollectionsFavoriteSeries = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsFavoriteSeries>>, TError,CollectionsFavoriteSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsFavoriteSeries>>,
+        TError,
+        CollectionsFavoriteSeriesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsFavoriteSeriesMutationOptions(options), queryClient);
+    }
+
+export const getCollectionsUnfavoriteSeriesUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/favorite`
+}
+
+export const collectionsUnfavoriteSeries = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsUnfavoriteSeriesUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsUnfavoriteSeriesMutationKey = () => ['collectionsUnfavoriteSeries'] as const;
+
+export const getCollectionsUnfavoriteSeriesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsUnfavoriteSeries>>, TError,CollectionsUnfavoriteSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsUnfavoriteSeries>>, TError,CollectionsUnfavoriteSeriesMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsUnfavoriteSeriesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsUnfavoriteSeries>>, CollectionsUnfavoriteSeriesMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsUnfavoriteSeries(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsUnfavoriteSeriesMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsUnfavoriteSeries>>>
+
+    export type CollectionsUnfavoriteSeriesMutationError = unknown
+    export type CollectionsUnfavoriteSeriesMutationVariables = {id: string}
+
+    export const useCollectionsUnfavoriteSeries = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsUnfavoriteSeries>>, TError,CollectionsUnfavoriteSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsUnfavoriteSeries>>,
+        TError,
+        CollectionsUnfavoriteSeriesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsUnfavoriteSeriesMutationOptions(options), queryClient);
+    }
+
+export const getCollectionsWantToReadBookUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/want-to-read`
+}
+
+export const collectionsWantToReadBook = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsWantToReadBookUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsWantToReadBookMutationKey = () => ['collectionsWantToReadBook'] as const;
+
+export const getCollectionsWantToReadBookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsWantToReadBook>>, TError,CollectionsWantToReadBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsWantToReadBook>>, TError,CollectionsWantToReadBookMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsWantToReadBookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsWantToReadBook>>, CollectionsWantToReadBookMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsWantToReadBook(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsWantToReadBookMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsWantToReadBook>>>
+
+    export type CollectionsWantToReadBookMutationError = unknown
+    export type CollectionsWantToReadBookMutationVariables = {id: string}
+
+    export const useCollectionsWantToReadBook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsWantToReadBook>>, TError,CollectionsWantToReadBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsWantToReadBook>>,
+        TError,
+        CollectionsWantToReadBookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsWantToReadBookMutationOptions(options), queryClient);
+    }
+
+export const getCollectionsDontWantToReadBookUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/want-to-read`
+}
+
+export const collectionsDontWantToReadBook = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsDontWantToReadBookUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsDontWantToReadBookMutationKey = () => ['collectionsDontWantToReadBook'] as const;
+
+export const getCollectionsDontWantToReadBookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsDontWantToReadBook>>, TError,CollectionsDontWantToReadBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsDontWantToReadBook>>, TError,CollectionsDontWantToReadBookMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsDontWantToReadBookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsDontWantToReadBook>>, CollectionsDontWantToReadBookMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsDontWantToReadBook(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsDontWantToReadBookMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsDontWantToReadBook>>>
+
+    export type CollectionsDontWantToReadBookMutationError = unknown
+    export type CollectionsDontWantToReadBookMutationVariables = {id: string}
+
+    export const useCollectionsDontWantToReadBook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsDontWantToReadBook>>, TError,CollectionsDontWantToReadBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsDontWantToReadBook>>,
+        TError,
+        CollectionsDontWantToReadBookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsDontWantToReadBookMutationOptions(options), queryClient);
+    }
+
+export const getCollectionsWantToReadSeriesUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/want-to-read`
+}
+
+export const collectionsWantToReadSeries = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsWantToReadSeriesUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsWantToReadSeriesMutationKey = () => ['collectionsWantToReadSeries'] as const;
+
+export const getCollectionsWantToReadSeriesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsWantToReadSeries>>, TError,CollectionsWantToReadSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsWantToReadSeries>>, TError,CollectionsWantToReadSeriesMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsWantToReadSeriesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsWantToReadSeries>>, CollectionsWantToReadSeriesMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsWantToReadSeries(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsWantToReadSeriesMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsWantToReadSeries>>>
+
+    export type CollectionsWantToReadSeriesMutationError = unknown
+    export type CollectionsWantToReadSeriesMutationVariables = {id: string}
+
+    export const useCollectionsWantToReadSeries = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsWantToReadSeries>>, TError,CollectionsWantToReadSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsWantToReadSeries>>,
+        TError,
+        CollectionsWantToReadSeriesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsWantToReadSeriesMutationOptions(options), queryClient);
+    }
+
+export const getCollectionsDontWantToReadSeriesUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/want-to-read`
+}
+
+export const collectionsDontWantToReadSeries = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsDontWantToReadSeriesUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCollectionsDontWantToReadSeriesMutationKey = () => ['collectionsDontWantToReadSeries'] as const;
+
+export const getCollectionsDontWantToReadSeriesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsDontWantToReadSeries>>, TError,CollectionsDontWantToReadSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsDontWantToReadSeries>>, TError,CollectionsDontWantToReadSeriesMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsDontWantToReadSeriesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsDontWantToReadSeries>>, CollectionsDontWantToReadSeriesMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  collectionsDontWantToReadSeries(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsDontWantToReadSeriesMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsDontWantToReadSeries>>>
+
+    export type CollectionsDontWantToReadSeriesMutationError = unknown
+    export type CollectionsDontWantToReadSeriesMutationVariables = {id: string}
+
+    export const useCollectionsDontWantToReadSeries = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsDontWantToReadSeries>>, TError,CollectionsDontWantToReadSeriesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsDontWantToReadSeries>>,
+        TError,
+        CollectionsDontWantToReadSeriesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsDontWantToReadSeriesMutationOptions(options), queryClient);
+    }
+
 export const getEpubManifestUrl = (id: string,) => {
 
 
@@ -4346,6 +5130,614 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getReaderSettingsSaveMutationOptions(options), queryClient);
+    }
+
+export const getReadingListsListUrl = (params?: ReadingListsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/reading-lists?${stringifiedParams}` : `/api/v1/reading-lists`
+}
+
+export const readingListsList = async (params?: ReadingListsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<ReadingListDto[]> => {
+
+  return apiFetch<ReadingListDto[]>(getReadingListsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReadingListsListQueryKey = (params?: ReadingListsListParams,) => {
+    return [
+    `/api/v1/reading-lists`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReadingListsListQueryOptions = <TData = Awaited<ReturnType<typeof readingListsList>>, TError = unknown>(params?: ReadingListsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReadingListsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof readingListsList>>> = ({ signal }) => readingListsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readingListsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReadingListsListQueryResult = NonNullable<Awaited<ReturnType<typeof readingListsList>>>
+export type ReadingListsListQueryError = unknown
+
+
+export function useReadingListsList<TData = Awaited<ReturnType<typeof readingListsList>>, TError = unknown>(
+ params: undefined |  ReadingListsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readingListsList>>,
+          TError,
+          Awaited<ReturnType<typeof readingListsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReadingListsList<TData = Awaited<ReturnType<typeof readingListsList>>, TError = unknown>(
+ params?: ReadingListsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readingListsList>>,
+          TError,
+          Awaited<ReturnType<typeof readingListsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReadingListsList<TData = Awaited<ReturnType<typeof readingListsList>>, TError = unknown>(
+ params?: ReadingListsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReadingListsList<TData = Awaited<ReturnType<typeof readingListsList>>, TError = unknown>(
+ params?: ReadingListsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReadingListsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReadingListsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/reading-lists`
+}
+
+export const readingListsCreate = async (saveReadingListRequest: SaveReadingListRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ReadingListDto> => {
+
+  return apiFetch<ReadingListDto>(getReadingListsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveReadingListRequest)
+  }
+);}
+
+
+
+
+
+export const getReadingListsCreateMutationKey = () => ['readingListsCreate'] as const;
+
+export const getReadingListsCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsCreate>>, TError,ReadingListsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readingListsCreate>>, TError,ReadingListsCreateMutationVariables, TContext> => {
+
+const mutationKey = getReadingListsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readingListsCreate>>, ReadingListsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  readingListsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadingListsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof readingListsCreate>>>
+    export type ReadingListsCreateMutationBody = SaveReadingListRequest
+    export type ReadingListsCreateMutationError = unknown
+    export type ReadingListsCreateMutationVariables = {data: SaveReadingListRequest}
+
+    export const useReadingListsCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsCreate>>, TError,ReadingListsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readingListsCreate>>,
+        TError,
+        ReadingListsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadingListsCreateMutationOptions(options), queryClient);
+    }
+
+export const getReadingListsGetUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/reading-lists/${id}`
+}
+
+export const readingListsGet = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ReadingListDetailDto> => {
+
+  return apiFetch<ReadingListDetailDto>(getReadingListsGetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReadingListsGetQueryKey = (id: string,) => {
+    return [
+    `/api/v1/reading-lists/${id}`
+    ] as const;
+    }
+
+
+export const getReadingListsGetQueryOptions = <TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReadingListsGetQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof readingListsGet>>> = ({ signal }) => readingListsGet(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReadingListsGetQueryResult = NonNullable<Awaited<ReturnType<typeof readingListsGet>>>
+export type ReadingListsGetQueryError = unknown
+
+
+export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readingListsGet>>,
+          TError,
+          Awaited<ReturnType<typeof readingListsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readingListsGet>>,
+          TError,
+          Awaited<ReturnType<typeof readingListsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReadingListsGetQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReadingListsRenameUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/reading-lists/${id}`
+}
+
+export const readingListsRename = async (id: string,
+    saveReadingListRequest: SaveReadingListRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getReadingListsRenameUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveReadingListRequest)
+  }
+);}
+
+
+
+
+
+export const getReadingListsRenameMutationKey = () => ['readingListsRename'] as const;
+
+export const getReadingListsRenameMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsRename>>, TError,ReadingListsRenameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readingListsRename>>, TError,ReadingListsRenameMutationVariables, TContext> => {
+
+const mutationKey = getReadingListsRenameMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readingListsRename>>, ReadingListsRenameMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  readingListsRename(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadingListsRenameMutationResult = NonNullable<Awaited<ReturnType<typeof readingListsRename>>>
+    export type ReadingListsRenameMutationBody = SaveReadingListRequest
+    export type ReadingListsRenameMutationError = unknown
+    export type ReadingListsRenameMutationVariables = {id: string;data: SaveReadingListRequest}
+
+    export const useReadingListsRename = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsRename>>, TError,ReadingListsRenameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readingListsRename>>,
+        TError,
+        ReadingListsRenameMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadingListsRenameMutationOptions(options), queryClient);
+    }
+
+export const getReadingListsDeleteUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/reading-lists/${id}`
+}
+
+export const readingListsDelete = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getReadingListsDeleteUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getReadingListsDeleteMutationKey = () => ['readingListsDelete'] as const;
+
+export const getReadingListsDeleteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsDelete>>, TError,ReadingListsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readingListsDelete>>, TError,ReadingListsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getReadingListsDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readingListsDelete>>, ReadingListsDeleteMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  readingListsDelete(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadingListsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof readingListsDelete>>>
+
+    export type ReadingListsDeleteMutationError = unknown
+    export type ReadingListsDeleteMutationVariables = {id: string}
+
+    export const useReadingListsDelete = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsDelete>>, TError,ReadingListsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readingListsDelete>>,
+        TError,
+        ReadingListsDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadingListsDeleteMutationOptions(options), queryClient);
+    }
+
+export const getReadingListsAddBooksUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/reading-lists/${id}/books`
+}
+
+export const readingListsAddBooks = async (id: string,
+    readingListBooksRequest: ReadingListBooksRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getReadingListsAddBooksUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(readingListBooksRequest)
+  }
+);}
+
+
+
+
+
+export const getReadingListsAddBooksMutationKey = () => ['readingListsAddBooks'] as const;
+
+export const getReadingListsAddBooksMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsAddBooks>>, TError,ReadingListsAddBooksMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readingListsAddBooks>>, TError,ReadingListsAddBooksMutationVariables, TContext> => {
+
+const mutationKey = getReadingListsAddBooksMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readingListsAddBooks>>, ReadingListsAddBooksMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  readingListsAddBooks(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadingListsAddBooksMutationResult = NonNullable<Awaited<ReturnType<typeof readingListsAddBooks>>>
+    export type ReadingListsAddBooksMutationBody = ReadingListBooksRequest
+    export type ReadingListsAddBooksMutationError = unknown
+    export type ReadingListsAddBooksMutationVariables = {id: string;data: ReadingListBooksRequest}
+
+    export const useReadingListsAddBooks = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsAddBooks>>, TError,ReadingListsAddBooksMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readingListsAddBooks>>,
+        TError,
+        ReadingListsAddBooksMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadingListsAddBooksMutationOptions(options), queryClient);
+    }
+
+export const getReadingListsRemoveBookUrl = (id: string,
+    bookId: string,) => {
+
+
+
+
+  return `/api/v1/reading-lists/${id}/books/${bookId}`
+}
+
+export const readingListsRemoveBook = async (id: string,
+    bookId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getReadingListsRemoveBookUrl(id,bookId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getReadingListsRemoveBookMutationKey = () => ['readingListsRemoveBook'] as const;
+
+export const getReadingListsRemoveBookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsRemoveBook>>, TError,ReadingListsRemoveBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readingListsRemoveBook>>, TError,ReadingListsRemoveBookMutationVariables, TContext> => {
+
+const mutationKey = getReadingListsRemoveBookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readingListsRemoveBook>>, ReadingListsRemoveBookMutationVariables> = (props) => {
+          const {id,bookId} = props ?? {};
+
+          return  readingListsRemoveBook(id,bookId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadingListsRemoveBookMutationResult = NonNullable<Awaited<ReturnType<typeof readingListsRemoveBook>>>
+
+    export type ReadingListsRemoveBookMutationError = unknown
+    export type ReadingListsRemoveBookMutationVariables = {id: string;bookId: string}
+
+    export const useReadingListsRemoveBook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsRemoveBook>>, TError,ReadingListsRemoveBookMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readingListsRemoveBook>>,
+        TError,
+        ReadingListsRemoveBookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadingListsRemoveBookMutationOptions(options), queryClient);
+    }
+
+export const getReadingListsReorderUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/reading-lists/${id}/order`
+}
+
+export const readingListsReorder = async (id: string,
+    readingListBooksRequest: ReadingListBooksRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getReadingListsReorderUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(readingListBooksRequest)
+  }
+);}
+
+
+
+
+
+export const getReadingListsReorderMutationKey = () => ['readingListsReorder'] as const;
+
+export const getReadingListsReorderMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsReorder>>, TError,ReadingListsReorderMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readingListsReorder>>, TError,ReadingListsReorderMutationVariables, TContext> => {
+
+const mutationKey = getReadingListsReorderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readingListsReorder>>, ReadingListsReorderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  readingListsReorder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadingListsReorderMutationResult = NonNullable<Awaited<ReturnType<typeof readingListsReorder>>>
+    export type ReadingListsReorderMutationBody = ReadingListBooksRequest
+    export type ReadingListsReorderMutationError = unknown
+    export type ReadingListsReorderMutationVariables = {id: string;data: ReadingListBooksRequest}
+
+    export const useReadingListsReorder = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readingListsReorder>>, TError,ReadingListsReorderMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readingListsReorder>>,
+        TError,
+        ReadingListsReorderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadingListsReorderMutationOptions(options), queryClient);
     }
 
 export const getSearchSearchUrl = (params?: SearchSearchParams,) => {

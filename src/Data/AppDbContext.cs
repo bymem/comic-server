@@ -2,6 +2,7 @@ using System;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDal;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ComicServer.Data;
 
@@ -37,6 +38,10 @@ public class AppDbContext : DbContext
     public DbSet<ReadingActivityDay> ReadingActivityDays => Set<ReadingActivityDay>();
     public DbSet<ReaderPreference> ReaderPreferences => Set<ReaderPreference>();
     public DbSet<Bookmark> Bookmarks => Set<Bookmark>();
+    public DbSet<Favorite> Favorites => Set<Favorite>();
+    public DbSet<WantToRead> WantToRead => Set<WantToRead>();
+    public DbSet<ReadingList> ReadingLists => Set<ReadingList>();
+    public DbSet<ReadingListItem> ReadingListItems => Set<ReadingListItem>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -175,10 +180,42 @@ public class AppDbContext : DbContext
             entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Favorites and want to read: one mark per user and book (or series)
+        ConfigureMark(modelBuilder.Entity<Favorite>());
+        ConfigureMark(modelBuilder.Entity<WantToRead>());
+
+        modelBuilder.Entity<ReadingList>(entity =>
+        {
+            entity.HasIndex(x => x.UserId);
+            entity.Property(x => x.Name).IsRequired().HasMaxLength(100);
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.ListId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ReadingListItem>(entity =>
+        {
+            // A book is in a list once
+            entity.HasIndex(x => new { x.ListId, x.BookId }).IsUnique();
+            entity.HasIndex(x => x.BookId);
+            entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<ServerSetting>(entity =>
         {
             entity.HasKey(x => x.Key);
             entity.Property(x => x.Key).HasMaxLength(128);
         });
+    }
+
+    /// <summary>A mark is on a book or a series; unique per user and target; goes with the user, book or series.</summary>
+    private static void ConfigureMark<T>(EntityTypeBuilder<T> entity) where T : UserMark
+    {
+        entity.HasIndex(x => new { x.UserId, x.BookId }).IsUnique().HasFilter("\"BookId\" IS NOT NULL");
+        entity.HasIndex(x => new { x.UserId, x.SeriesId }).IsUnique().HasFilter("\"SeriesId\" IS NOT NULL");
+        entity.HasIndex(x => new { x.UserId, x.CreatedAt });
+        entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+        entity.HasOne<Series>().WithMany().HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Cascade);
+        entity.ToTable(t => t.HasCheckConstraint($"CK_{typeof(T).Name}_OneTarget", "(\"BookId\" IS NULL) <> (\"SeriesId\" IS NULL)"));
     }
 }

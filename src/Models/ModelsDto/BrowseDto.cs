@@ -44,6 +44,10 @@ public class SeriesDetailDto : SeriesDto
 {
     public string LibraryName { get; set; }
     public string Summary { get; set; }
+
+    /// <summary>The logged-in user's heart and "want to read" on this series.</summary>
+    public bool Favorite { get; set; }
+    public bool WantToRead { get; set; }
 }
 
 public class BookDto
@@ -81,6 +85,10 @@ public class BookDetailDto : BookDto
 
     /// <summary>File or folder name (not the full server path).</summary>
     public string FileName { get; set; }
+
+    /// <summary>The logged-in user's heart and "want to read" on this book.</summary>
+    public bool Favorite { get; set; }
+    public bool WantToRead { get; set; }
 
     public long SizeBytes { get; set; }
     public DateTime UpdatedAt { get; set; }

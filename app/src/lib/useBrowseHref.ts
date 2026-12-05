@@ -6,7 +6,7 @@ import { type Href, useSegments } from 'expo-router'
  */
 export function useBrowseHref() {
 	const segments = useSegments() as string[]
-	const tab = segments[1] === 'library' || segments[1] === 'search' ? `/${segments[1]}` : ''
+	const tab = ['library', 'search', 'lists'].includes(segments[1]) ? `/${segments[1]}` : ''
 	return {
 		/** The tab's first page, for back buttons on pages opened by URL. */
 		root: (tab || '/') as Href,

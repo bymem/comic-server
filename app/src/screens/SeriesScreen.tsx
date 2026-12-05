@@ -5,6 +5,7 @@ import { BookSort, useBooksListInfinite, useSeriesGet } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
 import { Cover } from '~/components/browse/Cover'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { MarkButtons } from '~/components/browse/MarkButtons'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { count } from '~/lib/format'
@@ -30,7 +31,7 @@ export default function SeriesScreen() {
 				<BookCard book={book} subtitle={book.number && !book.title?.includes(book.number) ? `#${book.number}` : undefined} />
 			)}
 			header={
-				<View className="gap-4">
+				<View className="gap-4 pb-2">
 					<ScreenHeader title="" backTo={href.root} />
 					{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
 					{data && (
@@ -53,6 +54,7 @@ export default function SeriesScreen() {
 							</View>
 						</View>
 					)}
+					{data && <MarkButtons target="series" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead} />}
 				</View>
 			}
 			isLoading={books.isLoading}

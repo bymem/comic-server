@@ -29,6 +29,6 @@ public class SeriesController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<SeriesDetailDto> Get(Guid id)
     {
-        return await _seriesService.GetAsync(id);
+        return await _seriesService.GetAsync(User.GetUserId(), id);
     }
 }
