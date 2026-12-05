@@ -146,6 +146,7 @@ public class AppDbContext : DbContext
         {
             entity.HasIndex(x => new { x.UserId, x.BookId, x.ReadthroughNumber }).IsUnique();
             entity.HasIndex(x => new { x.UserId, x.LastReadAt });
+            entity.Property(x => x.Locator).HasColumnType("jsonb");
             entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             // Deleting a book keeps its reading history
             entity.HasOne(x => x.Book).WithMany(x => x.ReadingSessions).HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.SetNull);
@@ -169,6 +170,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Bookmark>(entity =>
         {
             entity.HasIndex(x => new { x.UserId, x.BookId });
+            entity.Property(x => x.Locator).HasColumnType("jsonb");
             entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
         });

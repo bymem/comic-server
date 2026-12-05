@@ -16,6 +16,31 @@ export function getLocalPage(bookId: string): number | undefined {
 	return memory.get(bookId)
 }
 
+/** An e-book position on this device: Readium position, percentage, and the exact locator (JSON). */
+export type LocalEpubPosition = { position: number; percentage: number; locator: string }
+
+const memoryEpub = new Map<string, LocalEpubPosition>()
+const epubKey = (bookId: string) => `reader:epub:${bookId}`
+
+export function getLocalEpubPosition(bookId: string): LocalEpubPosition | undefined {
+	if (Platform.OS === 'web') {
+		try {
+			return JSON.parse(globalThis.localStorage?.getItem(epubKey(bookId)) ?? 'null') ?? undefined
+		} catch {
+			return undefined
+		}
+	}
+	return memoryEpub.get(bookId)
+}
+
+export function setLocalEpubPosition(bookId: string, value: LocalEpubPosition) {
+	if (Platform.OS === 'web') {
+		globalThis.localStorage?.setItem(epubKey(bookId), JSON.stringify(value))
+	} else {
+		memoryEpub.set(bookId, value)
+	}
+}
+
 export function setLocalPage(bookId: string, page: number) {
 	if (Platform.OS === 'web') {
 		globalThis.localStorage?.setItem(key(bookId), String(page))

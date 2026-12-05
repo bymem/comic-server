@@ -1017,6 +1017,138 @@
         }
       }
     },
+    "/api/v1/books/{id}/epub/manifest.json": {
+      "get": {
+        "tags": [
+          "Epub"
+        ],
+        "operationId": "EpubManifest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/webpub+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{id}/epub/positions.json": {
+      "get": {
+        "tags": [
+          "Epub"
+        ],
+        "operationId": "EpubPositions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.readium.position-list+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{id}/epub/{version}/{path}": {
+      "get": {
+        "tags": [
+          "Epub"
+        ],
+        "operationId": "EpubResource",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -2502,6 +2634,12 @@
             "type": "integer",
             "format": "int32"
           },
+          "locator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "label": {
             "type": [
               "null",
@@ -2568,6 +2706,13 @@
           "page": {
             "type": "integer",
             "format": "int32"
+          },
+          "locator": {
+            "maxLength": 4000,
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "label": {
             "maxLength": 200,
@@ -2717,6 +2862,62 @@
             "type": "boolean"
           }
         }
+      },
+      "EpubFont": {
+        "enum": [
+          "Original",
+          "Serif",
+          "SansSerif"
+        ]
+      },
+      "EpubLineSpacing": {
+        "enum": [
+          "Original",
+          "Normal",
+          "Relaxed",
+          "Loose"
+        ]
+      },
+      "EpubMargins": {
+        "enum": [
+          "Small",
+          "Medium",
+          "Large"
+        ]
+      },
+      "EpubSettingsDto": {
+        "type": "object",
+        "properties": {
+          "fontSize": {
+            "maximum": 300,
+            "minimum": 50,
+            "type": "integer",
+            "format": "int32"
+          },
+          "font": {
+            "$ref": "#/components/schemas/EpubFont"
+          },
+          "lineSpacing": {
+            "$ref": "#/components/schemas/EpubLineSpacing"
+          },
+          "margins": {
+            "$ref": "#/components/schemas/EpubMargins"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/EpubTheme"
+          },
+          "scroll": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EpubTheme": {
+        "enum": [
+          "White",
+          "Sepia",
+          "Dark",
+          "Black"
+        ]
       },
       "FileResult": {
         "type": "object",
@@ -3193,6 +3394,12 @@
             "type": "number",
             "format": "double"
           },
+          "locator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "finished": {
             "type": "boolean"
           },
@@ -3228,6 +3435,9 @@
           },
           "spreads": {
             "type": "boolean"
+          },
+          "epub": {
+            "$ref": "#/components/schemas/EpubSettingsDto"
           }
         }
       },
@@ -3274,6 +3484,22 @@
           "elapsedSeconds": {
             "type": "integer",
             "format": "int32"
+          },
+          "locator": {
+            "maxLength": 4000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "progression": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -3589,6 +3815,9 @@
     },
     {
       "name": "Books"
+    },
+    {
+      "name": "Epub"
     },
     {
       "name": "Health"

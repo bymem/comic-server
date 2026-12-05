@@ -100,6 +100,38 @@ public enum PageFit
     Height
 }
 
+/// <summary>E-book font (spec 4.4). Original = the book's own fonts.</summary>
+public enum EpubFont
+{
+    Original,
+    Serif,
+    SansSerif
+}
+
+/// <summary>E-book line spacing. Original = the book's own.</summary>
+public enum EpubLineSpacing
+{
+    Original,
+    Normal,
+    Relaxed,
+    Loose
+}
+
+public enum EpubMargins
+{
+    Small,
+    Medium,
+    Large
+}
+
+public enum EpubTheme
+{
+    White,
+    Sepia,
+    Dark,
+    Black
+}
+
 public enum ReaderMode
 {
     /// <summary>One page (or spread) at a time.</summary>

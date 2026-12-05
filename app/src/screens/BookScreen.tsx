@@ -74,12 +74,9 @@ export default function BookScreen() {
 	)
 }
 
-/** Read / Continue (page 12 of 40) / Read again. EPUB waits for the e-book reader. */
+/** Read / Continue (page 12 of 40; e-books: 45 % read) / Read again. */
 function ReadButton({ book }: { book: BookDetailDto }) {
-	if (book.kind === 'Epub') {
-		return <Text className="text-foreground-muted">The e-book reader is coming soon.</Text>
-	}
-
+	const isEpub = book.kind === 'Epub'
 	const progress = book.progress
 	const reading = progress && !progress.finished
 	const label = reading ? 'Continue reading' : progress?.finished ? 'Read again' : 'Read'
@@ -91,7 +88,15 @@ function ReadButton({ book }: { book: BookDetailDto }) {
 				<Text>{label}</Text>
 			</Button>
 			<Text className="text-foreground-muted">
-				{reading ? `Page ${progress.page} of ${book.pageCount}` : progress?.finished ? 'Finished' : `${book.pageCount} pages`}
+				{reading
+					? isEpub
+						? `${Math.round(progress.percentage ?? 0)}% read`
+						: `Page ${progress.page} of ${book.pageCount}`
+					: progress?.finished
+						? 'Finished'
+						: isEpub
+							? 'E-book'
+							: `${book.pageCount} pages`}
 			</Text>
 		</View>
 	)

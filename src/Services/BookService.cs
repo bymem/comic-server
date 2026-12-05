@@ -240,6 +240,7 @@ public class BookService : ContextService
                         Percentage = s.Percentage,
                         Finished = s.Status == ReadingStatus.Finished,
                         LastReadAt = s.LastReadAt,
+                        Locator = s.Locator,
                         OtherDeviceName = s.DeviceId != null && s.DeviceId != deviceId
                             ? _db.Devices.Where(d => d.Id == s.DeviceId).Select(d => d.Name).FirstOrDefault() ?? "another device"
                             : null

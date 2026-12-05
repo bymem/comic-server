@@ -4,14 +4,16 @@ import { ActivityIndicator, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { type BookDetailDto, useBooksGet, useBooksPages } from '~/api/generated'
+import { EpubReader } from '~/components/reader/EpubReader'
 import { ImageReader } from '~/components/reader/ImageReader'
 import { Button, Text } from '~/components/ui'
 import { useReaderSettings } from '~/hooks/useReaderSettings'
-import { getLocalPage } from '~/lib/localPositions'
+import { getLocalEpubPosition, getLocalPage } from '~/lib/localPositions'
 
 /**
  * Full-screen reader (outside the tabs, no navigation). Opens at ?page=, else where the user left off
  * (asking first when another device is somewhere else, spec 4.6), else page 1 (a finished book starts over).
+ * EPUBs open in the e-book reader at their saved spot (Readium locator).
  */
 export default function ReaderScreen() {
 	const { id, page } = useLocalSearchParams<{ id: string; page?: string }>()
@@ -20,6 +22,7 @@ export default function ReaderScreen() {
 	const pages = useBooksPages(id, { query: { enabled: !!book.data && !isEpub, staleTime: Infinity } })
 	const reader = useReaderSettings(book.data?.libraryId ?? '')
 	const [chosenPage, setChosenPage] = useState<number>()
+	const [chosenLocator, setChosenLocator] = useState<string | null>()
 
 	const close = () => {
 		if (router.canGoBack()) {
@@ -30,14 +33,54 @@ export default function ReaderScreen() {
 	}
 
 	const error = book.error ?? pages.error ?? reader.error
-	if (error || isEpub) {
+	if (error) {
 		return (
 			<Dark>
-				<Text className="text-center text-white">{isEpub ? 'The e-book reader is coming soon.' : errorMessage(error)}</Text>
+				<Text className="text-center text-white">{errorMessage(error)}</Text>
 				<Button variant="outline" onPress={close}>
 					<Text>Close</Text>
 				</Button>
 			</Dark>
+		)
+	}
+
+	if (book.data && isEpub && reader.settings) {
+		const progress = book.data.progress
+		const local = getLocalEpubPosition(id)
+		const asks = !!progress?.otherDeviceName && !progress.finished && !!progress.locator && !!local && local.position !== progress.page
+		if (asks && chosenLocator === undefined) {
+			const serverPercent = `${Math.round(progress.percentage ?? 0)}%`
+			const localPercent = `${Math.round(local.percentage)}%`
+			return (
+				<Dark>
+					<View className="items-center gap-2">
+						<Text size="xl" className="text-center font-bold text-white">
+							Continue from {serverPercent}?
+						</Text>
+						<Text className="text-center text-white/70">
+							You read up to {serverPercent} on {progress.otherDeviceName}. This device was at {localPercent}.
+						</Text>
+					</View>
+					<Button variant="brand" onPress={() => setChosenLocator(progress.locator!)}>
+						<Text>Continue from {serverPercent}</Text>
+					</Button>
+					<Button variant="outline" onPress={() => setChosenLocator(local.locator)}>
+						<Text>Stay at {localPercent}</Text>
+					</Button>
+				</Dark>
+			)
+		}
+
+		const resume = progress && !progress.finished ? progress.locator : undefined
+		return (
+			<EpubReader
+				key={id}
+				book={book.data}
+				startLocator={chosenLocator ?? resume ?? undefined}
+				settings={reader.settings}
+				onSettingsChange={reader.change}
+				onClose={close}
+			/>
 		)
 	}
 

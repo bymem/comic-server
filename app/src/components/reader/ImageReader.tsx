@@ -224,10 +224,12 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 				<ReaderSheet title="Bookmarks" onClose={() => setSheet(null)}>
 					<BookmarksPanel
 						bookId={book.id!}
-						page={progressPage}
-						onOpen={(target) => {
+						addLabel={`Bookmark page ${progressPage}`}
+						onAdd={(label) => bookmarksCreate(book.id!, { page: progressPage, label })}
+						describe={(bookmark) => `Page ${bookmark.page}`}
+						onOpen={(bookmark) => {
 							setSheet(null)
-							goTo(target)
+							goTo(bookmark.page!)
 						}}
 					/>
 				</ReaderSheet>
@@ -236,7 +238,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 	)
 }
 
-function BarButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+export function BarButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
 	return (
 		<Pressable onPress={onPress} className="h-11 w-11 items-center justify-center" aria-label={label} role="button">
 			{children}
@@ -245,7 +247,7 @@ function BarButton({ label, onPress, children }: { label: string; onPress: () =>
 }
 
 /** After the last page: go on with the next book in the series, or close. Inline = below the pages (scroll mode). */
-function EndOfBook({ book, onClose, inline }: { book: BookDetailDto; onClose: () => void; inline?: boolean }) {
+export function EndOfBook({ book, onClose, inline }: { book: BookDetailDto; onClose: () => void; inline?: boolean }) {
 	const neighbors = useBooksNeighbors(book.id!)
 	const nextBook = neighbors.data?.next
 

@@ -84,6 +84,8 @@ export interface ThumbnailDto {
 export interface ProgressDto {
   page?: number;
   percentage?: number;
+  /** @nullable */
+  locator?: string | null;
   finished?: boolean;
   lastReadAt?: string;
   /** @nullable */
@@ -175,6 +177,8 @@ export interface BookmarkDto {
   id?: string;
   page?: number;
   /** @nullable */
+  locator?: string | null;
+  /** @nullable */
   label?: string | null;
   createdAt?: string;
 }
@@ -215,6 +219,11 @@ export interface ChangePasswordRequest {
 
 export interface CreateBookmarkRequest {
   page?: number;
+  /**
+     * @maxLength 4000
+     * @nullable
+     */
+  locator?: string | null;
   /**
      * @maxLength 200
      * @nullable
@@ -327,6 +336,57 @@ export interface StringSegment {
 export interface EntityTagHeaderValue {
   tag?: StringSegment;
   isWeak?: boolean;
+}
+
+export type EpubFont = typeof EpubFont[keyof typeof EpubFont];
+
+
+export const EpubFont = {
+  Original: 'Original',
+  Serif: 'Serif',
+  SansSerif: 'SansSerif',
+} as const;
+
+export type EpubLineSpacing = typeof EpubLineSpacing[keyof typeof EpubLineSpacing];
+
+
+export const EpubLineSpacing = {
+  Original: 'Original',
+  Normal: 'Normal',
+  Relaxed: 'Relaxed',
+  Loose: 'Loose',
+} as const;
+
+export type EpubMargins = typeof EpubMargins[keyof typeof EpubMargins];
+
+
+export const EpubMargins = {
+  Small: 'Small',
+  Medium: 'Medium',
+  Large: 'Large',
+} as const;
+
+export type EpubTheme = typeof EpubTheme[keyof typeof EpubTheme];
+
+
+export const EpubTheme = {
+  White: 'White',
+  Sepia: 'Sepia',
+  Dark: 'Dark',
+  Black: 'Black',
+} as const;
+
+export interface EpubSettingsDto {
+  /**
+     * @minimum 50
+     * @maximum 300
+     */
+  fontSize?: number;
+  font?: EpubFont;
+  lineSpacing?: EpubLineSpacing;
+  margins?: EpubMargins;
+  theme?: EpubTheme;
+  scroll?: boolean;
 }
 
 export interface FileResult {
@@ -551,6 +611,7 @@ export interface ReaderSettingsDto {
   fit?: PageFit;
   mode?: ReaderMode;
   spreads?: boolean;
+  epub?: EpubSettingsDto;
 }
 
 export interface RefreshRequest {
@@ -570,6 +631,17 @@ export interface ResetPasswordRequest {
 export interface SaveProgressRequest {
   page?: number;
   elapsedSeconds?: number;
+  /**
+     * @maxLength 4000
+     * @nullable
+     */
+  locator?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 1
+     * @nullable
+     */
+  progression?: number | null;
 }
 
 export interface SearchResultDto {
@@ -2491,6 +2563,304 @@ export function useBooksThumbnail<TData = Awaited<ReturnType<typeof booksThumbna
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBooksThumbnailQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getEpubManifestUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/epub/manifest.json`
+}
+
+export const epubManifest = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<unknown> => {
+
+  return apiFetch<unknown>(getEpubManifestUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getEpubManifestQueryKey = (id: string,) => {
+    return [
+    `/api/v1/books/${id}/epub/manifest.json`
+    ] as const;
+    }
+
+
+export const getEpubManifestQueryOptions = <TData = Awaited<ReturnType<typeof epubManifest>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubManifest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEpubManifestQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof epubManifest>>> = ({ signal }) => epubManifest(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof epubManifest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EpubManifestQueryResult = NonNullable<Awaited<ReturnType<typeof epubManifest>>>
+export type EpubManifestQueryError = unknown
+
+
+export function useEpubManifest<TData = Awaited<ReturnType<typeof epubManifest>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubManifest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epubManifest>>,
+          TError,
+          Awaited<ReturnType<typeof epubManifest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubManifest<TData = Awaited<ReturnType<typeof epubManifest>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubManifest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epubManifest>>,
+          TError,
+          Awaited<ReturnType<typeof epubManifest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubManifest<TData = Awaited<ReturnType<typeof epubManifest>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubManifest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubManifest<TData = Awaited<ReturnType<typeof epubManifest>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubManifest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEpubManifestQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getEpubPositionsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/epub/positions.json`
+}
+
+export const epubPositions = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<unknown> => {
+
+  return apiFetch<unknown>(getEpubPositionsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getEpubPositionsQueryKey = (id: string,) => {
+    return [
+    `/api/v1/books/${id}/epub/positions.json`
+    ] as const;
+    }
+
+
+export const getEpubPositionsQueryOptions = <TData = Awaited<ReturnType<typeof epubPositions>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubPositions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEpubPositionsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof epubPositions>>> = ({ signal }) => epubPositions(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof epubPositions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EpubPositionsQueryResult = NonNullable<Awaited<ReturnType<typeof epubPositions>>>
+export type EpubPositionsQueryError = unknown
+
+
+export function useEpubPositions<TData = Awaited<ReturnType<typeof epubPositions>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubPositions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epubPositions>>,
+          TError,
+          Awaited<ReturnType<typeof epubPositions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubPositions<TData = Awaited<ReturnType<typeof epubPositions>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubPositions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epubPositions>>,
+          TError,
+          Awaited<ReturnType<typeof epubPositions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubPositions<TData = Awaited<ReturnType<typeof epubPositions>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubPositions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubPositions<TData = Awaited<ReturnType<typeof epubPositions>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubPositions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEpubPositionsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getEpubResourceUrl = (id: string,
+    version: number,
+    path: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/epub/${version}/${path}`
+}
+
+export const epubResource = async (id: string,
+    version: number,
+    path: string, options?: Parameters<typeof apiFetch>[1]): Promise<FileResult> => {
+
+  return apiFetch<FileResult>(getEpubResourceUrl(id,version,path),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getEpubResourceQueryKey = (id: string,
+    version: number,
+    path: string,) => {
+    return [
+    `/api/v1/books/${id}/epub/${version}/${path}`
+    ] as const;
+    }
+
+
+export const getEpubResourceQueryOptions = <TData = Awaited<ReturnType<typeof epubResource>>, TError = ProblemDetails>(id: string,
+    version: number,
+    path: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubResource>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEpubResourceQueryKey(id,version,path);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof epubResource>>> = ({ signal }) => epubResource(id,version,path, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && version !== null && version !== undefined && path !== null && path !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof epubResource>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EpubResourceQueryResult = NonNullable<Awaited<ReturnType<typeof epubResource>>>
+export type EpubResourceQueryError = ProblemDetails
+
+
+export function useEpubResource<TData = Awaited<ReturnType<typeof epubResource>>, TError = ProblemDetails>(
+ id: string,
+    version: number,
+    path: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubResource>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epubResource>>,
+          TError,
+          Awaited<ReturnType<typeof epubResource>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubResource<TData = Awaited<ReturnType<typeof epubResource>>, TError = ProblemDetails>(
+ id: string,
+    version: number,
+    path: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubResource>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof epubResource>>,
+          TError,
+          Awaited<ReturnType<typeof epubResource>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubResource<TData = Awaited<ReturnType<typeof epubResource>>, TError = ProblemDetails>(
+ id: string,
+    version: number,
+    path: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubResource>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEpubResource<TData = Awaited<ReturnType<typeof epubResource>>, TError = ProblemDetails>(
+ id: string,
+    version: number,
+    path: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof epubResource>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEpubResourceQueryOptions(id,version,path,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

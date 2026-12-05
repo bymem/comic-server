@@ -92,7 +92,7 @@ public static class EpubParser
     }
 
     /// <summary>Finds the package document through META-INF/container.xml and loads it.</summary>
-    private static (string OpfPath, XElement Package) ReadPackage(ZipArchive zip)
+    internal static (string OpfPath, XElement Package) ReadPackage(ZipArchive zip)
     {
         var containerEntry = zip.GetEntry("META-INF/container.xml")
                              ?? throw new InvalidDataException("Not an EPUB: META-INF/container.xml is missing.");
@@ -121,7 +121,7 @@ public static class EpubParser
     }
 
     /// <summary>Resolves "." and ".." segments ("OEBPS/text/../images/c.jpg" → "OEBPS/images/c.jpg").</summary>
-    private static string NormalizeZipPath(string path)
+    internal static string NormalizeZipPath(string path)
     {
         var parts = new List<string>();
         foreach (string part in path.Split('/'))

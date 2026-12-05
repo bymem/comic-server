@@ -59,6 +59,7 @@ namespace ComicServer
             services.AddScoped<BookService>();
             services.AddScoped<SearchService>();
             services.AddScoped<ReaderService>();
+            services.AddScoped<EpubService>();
             services.AddScoped<ProgressService>();
             services.AddScoped<ReaderPreferenceService>();
             services.AddScoped<BookmarkService>();

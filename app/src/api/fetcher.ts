@@ -41,6 +41,18 @@ function refreshSession(): Promise<boolean> {
 }
 
 /**
+ * A plain fetch that renews an expired login once (web cookies), for code that needs the raw Response —
+ * the e-book reader's manifest, positions and chapters.
+ */
+export const authFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+	const res = await fetch(input, init)
+	if (res.status === 401 && (await refreshSession())) {
+		return fetch(input, init)
+	}
+	return res
+}
+
+/**
  * The fetch every generated API call goes through (see orval.config.ts).
  * Web: the login lives in httpOnly cookies on the same origin, so requests need no token. When the
  * 15-minute access cookie has expired, the refresh cookie gets a new one and the request is retried once.

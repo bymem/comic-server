@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using ComicServer.Data;
 using ComicServer.Models;
@@ -15,16 +16,39 @@ public class ProgressService : ContextService
     /// <summary>Upper limit for one save's reading time, so a forgotten tab can't inflate the stats.</summary>
     private const int MaxElapsedSeconds = 600;
 
-    private readonly AppDbContext _db;
+    /// <summary>An EPUB counts as finished from this far through (spec 4.6).</summary>
+    private const double EpubFinished = 0.99;
 
-    public ProgressService(AppDbContext db)
+    private readonly AppDbContext _db;
+    private readonly EpubService _epub;
+
+    public ProgressService(AppDbContext db, EpubService epub)
     {
         _db = db;
+        _epub = epub;
+    }
+
+    /// <summary>A Readium locator must be a JSON object; it is stored as it comes and handed back to the reader.</summary>
+    internal static void CheckLocator(string locator)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(locator);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                return;
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        throw ApiException.BadRequest("Locator must be a JSON object.");
     }
 
     /// <summary>
-    /// Saves the user's page in a book. Reaching the last page finishes the read-through; turning pages in a
-    /// finished book starts a new one. Also adds the reading time and pages to today's activity (stats).
+    /// Saves the user's page (EPUB: position + locator) in a book. Reaching the last page (EPUB: 99 %) finishes
+    /// the read-through; reading on in a finished book from before the end starts a new one. Also adds the reading time and pages to today's activity (stats).
     /// </summary>
     public async Task<ProgressDto> SaveAsync(Guid userId, Guid deviceId, Guid bookId, SaveProgressRequest request)
     {
@@ -34,15 +58,29 @@ public class ProgressService : ContextService
                        .FirstOrDefaultAsync()
                    ?? throw ApiException.NotFound("Book not found.");
 
-        if (book.Kind == BookKind.Epub || book.PageCount == 0)
+        bool epub = book.Kind == BookKind.Epub;
+        int pageCount = book.PageCount;
+        if (epub)
+        {
+            if (string.IsNullOrEmpty(request.Locator) || request.Progression == null)
+            {
+                throw ApiException.BadRequest("EPUB progress needs a locator and a progression.");
+            }
+
+            CheckLocator(request.Locator);
+            pageCount = await _epub.PositionCountAsync(bookId);
+        }
+        else if (pageCount == 0)
         {
             throw ApiException.BadRequest("This book has no pages.");
         }
 
-        if (request.Page < 1 || request.Page > book.PageCount)
+        if (request.Page < 1 || request.Page > pageCount)
         {
-            throw ApiException.BadRequest($"Page must be between 1 and {book.PageCount}.");
+            throw ApiException.BadRequest($"Page must be between 1 and {pageCount}.");
         }
+
+        bool atEnd = request.Page == pageCount || (epub && request.Progression >= EpubFinished);
 
         var now = DateTime.UtcNow;
         var session = await _db.ReadingSessions
@@ -51,7 +89,7 @@ public class ProgressService : ContextService
             .FirstOrDefaultAsync();
 
         int previousPage = session?.Page ?? 0;
-        if (session == null || (session.Status == ReadingStatus.Finished && request.Page < book.PageCount))
+        if (session == null || (session.Status == ReadingStatus.Finished && !atEnd))
         {
             previousPage = 0;
             session = new ReadingSession
@@ -68,18 +106,19 @@ public class ProgressService : ContextService
         int elapsed = Math.Clamp(request.ElapsedSeconds, 0, MaxElapsedSeconds);
         session.BookTitle = book.Title;
         session.Page = request.Page;
-        session.Percentage = Math.Round(request.Page * 100.0 / book.PageCount, 2);
+        session.Locator = epub ? request.Locator : null;
+        session.Percentage = Math.Round(epub ? request.Progression.Value * 100 : request.Page * 100.0 / pageCount, 2);
         session.ElapsedSeconds += elapsed;
         session.DeviceId = deviceId;
         session.LastReadAt = now;
 
-        if (request.Page == book.PageCount && session.Status != ReadingStatus.Finished)
+        if (atEnd && session.Status != ReadingStatus.Finished)
         {
             session.Status = ReadingStatus.Finished;
             session.FinishedAt = now;
         }
 
-        // Pages read today = forward movement only (paging back and forth doesn't count twice)
+        // Pages (EPUB: positions) read today = forward movement only (paging back and forth doesn't count twice)
         int pagesRead = Math.Max(0, request.Page - previousPage);
         if (elapsed > 0 || pagesRead > 0)
         {
@@ -101,6 +140,7 @@ public class ProgressService : ContextService
         {
             Page = session.Page,
             Percentage = session.Percentage,
+            Locator = session.Locator,
             Finished = session.Status == ReadingStatus.Finished,
             LastReadAt = session.LastReadAt
         };

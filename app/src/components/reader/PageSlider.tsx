@@ -8,13 +8,15 @@ type Props = {
 	pageCount: number
 	rtl: boolean
 	onChange: (page: number) => void
+	/** What the counter shows; default "page / pages". */
+	format?: (page: number) => string
 }
 
 /**
  * Position slider: tap or drag to a page. Shows the target page while dragging and only jumps on release,
  * so dragging across a book doesn't load every page. Right-to-left books fill from the right.
  */
-export function PageSlider({ page, pageCount, rtl, onChange }: Props) {
+export function PageSlider({ page, pageCount, rtl, onChange, format }: Props) {
 	const track = useRef<ComponentRef<typeof View>>(null)
 	const box = useRef({ x: 0, width: 1 })
 	const [dragPage, setDragPage] = useState<number | null>(null)
@@ -30,7 +32,7 @@ export function PageSlider({ page, pageCount, rtl, onChange }: Props) {
 	return (
 		<View className="flex-row items-center gap-3">
 			<Text size="sm" className="w-16 text-center text-white" style={{ fontVariant: ['tabular-nums'] }}>
-				{shown} / {pageCount}
+				{format ? format(shown) : `${shown} / ${pageCount}`}
 			</Text>
 			<View
 				ref={track}

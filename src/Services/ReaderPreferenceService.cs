@@ -37,7 +37,15 @@ public class ReaderPreferenceService : ContextService
             .Select(x => x.Settings)
             .FirstOrDefaultAsync();
 
-        return json != null ? JsonSerializer.Deserialize<ReaderSettingsDto>(json, JsonOptions) : Defaults(library.Type);
+        if (json == null)
+        {
+            return Defaults(library.Type);
+        }
+
+        // Settings saved before the e-book reader have no e-book part: the defaults fill it in
+        var settings = JsonSerializer.Deserialize<ReaderSettingsDto>(json, JsonOptions);
+        settings.Epub ??= new EpubSettingsDto();
+        return settings;
     }
 
     public async Task<ReaderSettingsDto> SaveAsync(Guid userId, Guid libraryId, ReaderSettingsDto settings)
@@ -54,13 +62,17 @@ public class ReaderPreferenceService : ContextService
             _db.ReaderPreferences.Add(row);
         }
 
+        settings.Epub ??= new EpubSettingsDto();
         row.Settings = JsonSerializer.Serialize(settings, JsonOptions);
         row.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return settings;
     }
 
-    /// <summary>Manga reads right to left; everything else left to right. Whole pages, spreads on wide screens.</summary>
+    /// <summary>
+    /// Manga reads right to left; everything else left to right. Whole pages, spreads on wide screens.
+    /// E-books: the book's own fonts and spacing on white, turning pages.
+    /// </summary>
     private static ReaderSettingsDto Defaults(LibraryType type)
     {
         return new ReaderSettingsDto

@@ -212,6 +212,9 @@ namespace ComicServer.Data.Migrations
                     b.Property<string>("Label")
                         .HasColumnType("text");
 
+                    b.Property<string>("Locator")
+                        .HasColumnType("jsonb");
+
                     b.Property<int>("Page")
                         .HasColumnType("integer");
 
@@ -448,6 +451,9 @@ namespace ComicServer.Data.Migrations
 
                     b.Property<DateTime>("LastReadAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Locator")
+                        .HasColumnType("jsonb");
 
                     b.Property<int>("Page")
                         .HasColumnType("integer");

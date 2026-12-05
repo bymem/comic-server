@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef } from 'react'
 import { AppState, Platform } from 'react-native'
 
 import { booksSaveProgress } from '~/api/generated'
-import { setLocalPage } from '~/lib/localPositions'
+import { setLocalEpubPosition, setLocalPage } from '~/lib/localPositions'
+
+/** An e-book's exact spot: the Readium locator as JSON, and how far through the book (0–1). */
+export type EpubProgress = { locator: string; progression: number }
 
 /** Reading time only counts while the reader is visible and was used within this time (spec 4.6). */
 const idleAfterMs = 5 * 60 * 1000
@@ -13,8 +16,9 @@ const saveDelayMs = 2000
  * Saves the reader's page: 2 s after a page turn, when the reader is hidden, and when it closes.
  * Nothing is saved until the first page turn, so just opening a book doesn't change its progress.
  * Returns `touch()` — call it on any interaction to keep the reading-time clock running.
+ * E-books pass `epub`: the Readium position is the page, and the locator + progression go along.
  */
-export function useReadingProgress(bookId: string, page: number, startPage: number) {
+export function useReadingProgress(bookId: string, page: number, startPage: number, epub?: EpubProgress) {
 	const queryClient = useQueryClient()
 	const lastInteraction = useRef(Date.now())
 	const activeSeconds = useRef(0)
@@ -22,6 +26,8 @@ export function useReadingProgress(bookId: string, page: number, startPage: numb
 	const savedPage = useRef(startPage)
 	const pageRef = useRef(page)
 	pageRef.current = page
+	const epubRef = useRef(epub)
+	epubRef.current = epub
 
 	const save = useCallback(() => {
 		if (!moved.current || (pageRef.current === savedPage.current && activeSeconds.current === 0)) {
@@ -30,7 +36,8 @@ export function useReadingProgress(bookId: string, page: number, startPage: numb
 		const elapsedSeconds = activeSeconds.current
 		activeSeconds.current = 0
 		savedPage.current = pageRef.current
-		booksSaveProgress(bookId, { page: pageRef.current, elapsedSeconds }).catch(() => {
+		// keepalive: the save still goes through when the tab is closed or reloaded mid-book
+		booksSaveProgress(bookId, { page: pageRef.current, elapsedSeconds, ...epubRef.current }, { keepalive: true }).catch(() => {
 			// Not lost for long: the next page turn saves again (offline queueing comes with Part 7)
 			activeSeconds.current += elapsedSeconds
 		})
@@ -55,7 +62,11 @@ export function useReadingProgress(bookId: string, page: number, startPage: numb
 	useEffect(() => {
 		if (page !== startPage) {
 			moved.current = true
-			setLocalPage(bookId, page)
+			if (epubRef.current) {
+				setLocalEpubPosition(bookId, { position: page, percentage: epubRef.current.progression * 100, locator: epubRef.current.locator })
+			} else {
+				setLocalPage(bookId, page)
+			}
 		}
 		touch()
 		const timer = setTimeout(save, saveDelayMs)

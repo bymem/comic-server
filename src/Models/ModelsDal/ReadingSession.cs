@@ -19,8 +19,11 @@ public class ReadingSession
 
     public ReadingStatus Status { get; set; }
 
-    /// <summary>Current page, 1-based (image reader and PDF). EPUB positions come with the e-book reader.</summary>
+    /// <summary>Current page, 1-based (image reader and PDF), or the Readium position (EPUB).</summary>
     public int Page { get; set; }
+
+    /// <summary>EPUB only: the exact Readium locator (jsonb), so the reader reopens at the same spot.</summary>
+    public string Locator { get; set; }
 
     /// <summary>0–100.</summary>
     public double Percentage { get; set; }

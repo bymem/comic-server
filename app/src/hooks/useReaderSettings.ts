@@ -9,7 +9,7 @@ import { getReaderSettingsGetQueryKey, type ReaderSettingsDto, readerSettingsSav
 export function useReaderSettings(libraryId: string) {
 	const queryClient = useQueryClient()
 	const queryKey = getReaderSettingsGetQueryKey(libraryId)
-	const query = useReaderSettingsGet(libraryId, { query: { staleTime: Infinity } })
+	const query = useReaderSettingsGet(libraryId, { query: { staleTime: Infinity, enabled: !!libraryId } })
 
 	const change = (patch: Partial<ReaderSettingsDto>) => {
 		const next = { ...query.data, ...patch }
