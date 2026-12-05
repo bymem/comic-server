@@ -197,6 +197,21 @@ namespace ComicServer.Data.Migrations
                     b.ToTable("BookMetadata");
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.BookTag", b =>
+                {
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("BookId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("BookTags");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Bookmark", b =>
                 {
                     b.Property<Guid>("Id")
@@ -654,6 +669,21 @@ namespace ComicServer.Data.Migrations
                     b.ToTable("Series");
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.SeriesTag", b =>
+                {
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SeriesId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("SeriesTags");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.ServerSetting", b =>
                 {
                     b.Property<string>("Key")
@@ -666,6 +696,30 @@ namespace ComicServer.Data.Migrations
                     b.HasKey("Key");
 
                     b.ToTable("ServerSettings");
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Tags");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.User", b =>
@@ -772,6 +826,23 @@ namespace ComicServer.Data.Migrations
                         .HasForeignKey("ComicServer.Models.ModelsDal.BookMetadata", "BookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.BookTag", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.Book", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ComicServer.Models.ModelsDal.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Bookmark", b =>
@@ -950,6 +1021,23 @@ namespace ComicServer.Data.Migrations
                     b.Navigation("Library");
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.SeriesTag", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.Series", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ComicServer.Models.ModelsDal.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.WantToRead", b =>
                 {
                     b.HasOne("ComicServer.Models.ModelsDal.Book", null)
@@ -974,6 +1062,8 @@ namespace ComicServer.Data.Migrations
                     b.Navigation("Metadata");
 
                     b.Navigation("ReadingSessions");
+
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.ReadingList", b =>
@@ -984,6 +1074,8 @@ namespace ComicServer.Data.Migrations
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Series", b =>
                 {
                     b.Navigation("Books");
+
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.User", b =>

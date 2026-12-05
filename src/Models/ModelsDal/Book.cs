@@ -71,4 +71,5 @@ public class Book
     public BookMetadata Metadata { get; set; }
 
     public List<ReadingSession> ReadingSessions { get; set; }
+    public List<BookTag> Tags { get; set; } = new();
 }

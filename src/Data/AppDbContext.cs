@@ -38,6 +38,9 @@ public class AppDbContext : DbContext
     public DbSet<ReadingActivityDay> ReadingActivityDays => Set<ReadingActivityDay>();
     public DbSet<ReaderPreference> ReaderPreferences => Set<ReaderPreference>();
     public DbSet<Bookmark> Bookmarks => Set<Bookmark>();
+    public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<BookTag> BookTags => Set<BookTag>();
+    public DbSet<SeriesTag> SeriesTags => Set<SeriesTag>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<WantToRead> WantToRead => Set<WantToRead>();
     public DbSet<ReadingList> ReadingLists => Set<ReadingList>();
@@ -178,6 +181,29 @@ public class AppDbContext : DbContext
             entity.Property(x => x.Locator).HasColumnType("jsonb");
             entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Book>().WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Tag>(entity =>
+        {
+            entity.Property(x => x.Name).IsRequired().HasMaxLength(50);
+            entity.Property(x => x.NormalizedName).IsRequired().HasMaxLength(50);
+            entity.HasIndex(x => x.NormalizedName).IsUnique();
+        });
+
+        modelBuilder.Entity<BookTag>(entity =>
+        {
+            entity.HasKey(x => new { x.BookId, x.TagId });
+            entity.HasIndex(x => x.TagId);
+            entity.HasOne<Book>().WithMany(x => x.Tags).HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Tag).WithMany().HasForeignKey(x => x.TagId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SeriesTag>(entity =>
+        {
+            entity.HasKey(x => new { x.SeriesId, x.TagId });
+            entity.HasIndex(x => x.TagId);
+            entity.HasOne<Series>().WithMany(x => x.Tags).HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Tag).WithMany().HasForeignKey(x => x.TagId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Favorites and want to read: one mark per user and book (or series)

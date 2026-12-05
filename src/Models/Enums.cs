@@ -168,3 +168,14 @@ public enum BookSort
     /// <summary>By date added (Home's "Recently added" uses this, descending).</summary>
     Added
 }
+
+/// <summary>What select mode / the long-press menu does to the chosen books (spec 6.6).</summary>
+public enum BookBatchAction
+{
+    MarkRead,
+    MarkUnread,
+    Favorite,
+    Unfavorite,
+    WantToRead,
+    DontWantToRead
+}

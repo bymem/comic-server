@@ -1,6 +1,9 @@
+import { View } from 'react-native'
+
 import { type BookDto, type SeriesDto, useCollectionsFavorites, useCollectionsWantToRead } from '~/api/generated'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { SelectButtons, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import type { Mark } from '~/hooks/useMarks'
@@ -22,20 +25,29 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 		...(query.data?.series ?? []).map((series) => ({ series })),
 		...(query.data?.books ?? []).map((book) => ({ book })),
 	]
+	const selection = useSelection()
+	const bookIds = (query.data?.books ?? []).map((book) => book.id!)
 
 	return (
-		<CoverGrid
-			items={items}
-			keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
-			renderItem={(item) => ('series' in item ? <SeriesCard series={item.series} /> : <BookCard book={item.book} subtitle={item.book.seriesName} />)}
-			header={<ScreenHeader title={titles[mark].title} backTo="/lists" backLabel="Lists" />}
-			empty={<Text className="px-2 text-foreground-muted">{titles[mark].empty}</Text>}
-			isLoading={query.isLoading}
-			hasNextPage={false}
-			isFetchingNextPage={false}
-			fetchNextPage={() => {}}
-			refreshing={query.isRefetching}
-			onRefresh={query.refetch}
-		/>
+		<View className="flex-1">
+			<SelectionProvider value={selection.value}>
+				<CoverGrid
+					items={items}
+					keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
+					renderItem={(item) => ('series' in item ? <SeriesCard series={item.series} /> : <BookCard book={item.book} subtitle={item.book.seriesName} />)}
+					header={
+						<ScreenHeader title={titles[mark].title} backTo="/lists" backLabel="Lists" actions={<SelectButtons selection={selection} allIds={bookIds} />} />
+					}
+					empty={<Text className="px-2 text-foreground-muted">{titles[mark].empty}</Text>}
+					isLoading={query.isLoading}
+					hasNextPage={false}
+					isFetchingNextPage={false}
+					fetchNextPage={() => {}}
+					refreshing={query.isRefetching}
+					onRefresh={query.refetch}
+				/>
+			</SelectionProvider>
+			{selection.bar}
+		</View>
 	)
 }

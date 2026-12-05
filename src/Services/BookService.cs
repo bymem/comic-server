@@ -210,6 +210,7 @@ public class BookService : ContextService
                     }
                     : null,
                 FileName = x.Path,
+                Tags = x.Tags.OrderBy(t => t.Tag.NormalizedName).Select(t => t.Tag.Name).ToList(),
                 Favorite = _db.Favorites.Any(f => f.UserId == userId && f.BookId == x.Id),
                 WantToRead = _db.WantToRead.Any(f => f.UserId == userId && f.BookId == x.Id),
                 SizeBytes = x.SizeBytes,

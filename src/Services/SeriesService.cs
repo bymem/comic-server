@@ -119,6 +119,7 @@ public class SeriesService : ContextService
                 LibraryName = x.Library.Name,
                 Name = x.Name,
                 Summary = x.Summary,
+                Tags = x.Tags.OrderBy(t => t.Tag.NormalizedName).Select(t => t.Tag.Name).ToList(),
                 Favorite = _db.Favorites.Any(f => f.UserId == userId && f.SeriesId == x.Id),
                 WantToRead = _db.WantToRead.Any(f => f.UserId == userId && f.SeriesId == x.Id),
                 BookCount = x.Books.Count(),

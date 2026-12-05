@@ -65,6 +65,7 @@ namespace ComicServer
             services.AddScoped<BookmarkService>();
             services.AddScoped<CollectionService>();
             services.AddScoped<ReadingListService>();
+            services.AddScoped<TagService>();
             services.AddScoped<ThumbnailJob>();
             services.AddScoped<ScanJob>();
             services.AddSingleton<TokenService>();

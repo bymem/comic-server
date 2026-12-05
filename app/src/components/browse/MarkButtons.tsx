@@ -58,7 +58,7 @@ export function MarkButtons({ target, id, favorite = false, wantToRead = false }
 					<Text>Add to list</Text>
 				</Button>
 			)}
-			{picking && <ReadingListPicker bookId={id} onClose={() => setPicking(false)} />}
+			{picking && <ReadingListPicker bookIds={[id]} onClose={() => setPicking(false)} />}
 		</View>
 	)
 }

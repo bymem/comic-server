@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ComicServer.Data;
@@ -56,6 +57,23 @@ public class CollectionService : ContextService
     public async Task ClearAsync<T>(Guid userId, Guid? bookId, Guid? seriesId) where T : UserMark
     {
         await Marks<T>(userId, bookId, seriesId).ExecuteDeleteAsync();
+    }
+
+    /// <summary>Select mode: marks many books; ones already marked (or unknown) are skipped.</summary>
+    public async Task SetManyAsync<T>(Guid userId, List<Guid> bookIds) where T : UserMark, new()
+    {
+        var now = DateTime.UtcNow;
+        var missing = await _db.Books
+            .Where(x => bookIds.Contains(x.Id) && !_db.Set<T>().Any(m => m.UserId == userId && m.BookId == x.Id))
+            .Select(x => x.Id)
+            .ToListAsync();
+        _db.Set<T>().AddRange(missing.Select(id => new T { UserId = userId, BookId = id, CreatedAt = now }));
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task ClearManyAsync<T>(Guid userId, List<Guid> bookIds) where T : UserMark
+    {
+        await _db.Set<T>().Where(x => x.UserId == userId && x.BookId != null && bookIds.Contains(x.BookId.Value)).ExecuteDeleteAsync();
     }
 
     /// <summary>The user's marked series and books, most recently marked first. Hidden books and series are left out.</summary>

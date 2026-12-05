@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native'
 import { type BookDetailDto, BookKind, useBooksGet } from '~/api/generated'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { MarkButtons } from '~/components/browse/MarkButtons'
+import { EditableTags } from '~/components/browse/Tags'
 import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
 import { Button, Icon, Text } from '~/components/ui'
@@ -47,6 +48,7 @@ export default function BookScreen() {
 
 						<ReadButton book={data} />
 						<MarkButtons target="book" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead} />
+						<EditableTags target="book" id={data.id!} tags={data.tags ?? []} />
 
 						{data.summary && <Text className="leading-relaxed">{data.summary}</Text>}
 

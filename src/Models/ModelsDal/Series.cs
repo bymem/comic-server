@@ -23,4 +23,5 @@ public class Series
     public DateTime UpdatedAt { get; set; }
 
     public List<Book> Books { get; set; } = new();
+    public List<SeriesTag> Tags { get; set; } = new();
 }

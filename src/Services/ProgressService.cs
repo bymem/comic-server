@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -144,5 +145,56 @@ public class ProgressService : ContextService
             Finished = session.Status == ReadingStatus.Finished,
             LastReadAt = session.LastReadAt
         };
+    }
+
+    /// <summary>
+    /// Marks books as read: the current read-through is finished, or a finished one is added for books not
+    /// started. Already finished books stay as they are. No reading time is counted.
+    /// </summary>
+    public async Task MarkReadAsync(Guid userId, List<Guid> bookIds)
+    {
+        var now = DateTime.UtcNow;
+        var books = await _db.Books
+            .Where(x => bookIds.Contains(x.Id))
+            .Select(x => new
+            {
+                x.Id,
+                x.Kind,
+                x.PageCount,
+                x.Metadata.Title,
+                Latest = x.ReadingSessions.Where(s => s.UserId == userId).OrderByDescending(s => s.ReadthroughNumber).FirstOrDefault()
+            })
+            .ToListAsync();
+
+        foreach (var book in books.Where(x => x.Latest?.Status != ReadingStatus.Finished))
+        {
+            var session = book.Latest;
+            if (session == null)
+            {
+                session = new ReadingSession { UserId = userId, BookId = book.Id, ReadthroughNumber = 1, StartedAt = now };
+                _db.ReadingSessions.Add(session);
+            }
+
+            session.BookTitle = book.Title;
+            session.Status = ReadingStatus.Finished;
+            // EPUBs keep their Readium position; image books end on the last page
+            session.Page = book.Kind == BookKind.Epub ? Math.Max(session.Page, 1) : Math.Max(1, book.PageCount);
+            session.Percentage = 100;
+            session.LastReadAt = now;
+            session.FinishedAt = now;
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Marks books as unread: the user's read-throughs of them are removed, so they start over.
+    /// Reading time and pages per day (the stats) are kept.
+    /// </summary>
+    public async Task MarkUnreadAsync(Guid userId, List<Guid> bookIds)
+    {
+        await _db.ReadingSessions
+            .Where(x => x.UserId == userId && x.BookId != null && bookIds.Contains(x.BookId.Value))
+            .ExecuteDeleteAsync();
     }
 }

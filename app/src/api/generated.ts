@@ -29,6 +29,15 @@ import type {
 } from '@tanstack/react-query';
 
 import { apiFetch } from './fetcher';
+export interface ApplyTagsRequest {
+  /** @nullable */
+  bookIds: string[] | null;
+  /** @nullable */
+  add?: string[] | null;
+  /** @nullable */
+  remove?: string[] | null;
+}
+
 export interface UserDto {
   id?: string;
   /** @nullable */
@@ -49,6 +58,24 @@ export interface AuthResponse {
   refreshToken?: string | null;
   /** @nullable */
   refreshTokenExpiresAt?: string | null;
+}
+
+export type BookBatchAction = typeof BookBatchAction[keyof typeof BookBatchAction] | null;
+
+
+export const BookBatchAction = {
+  MarkRead: 'MarkRead',
+  MarkUnread: 'MarkUnread',
+  Favorite: 'Favorite',
+  Unfavorite: 'Unfavorite',
+  WantToRead: 'WantToRead',
+  DontWantToRead: 'DontWantToRead',
+} as const;
+
+export interface BookBatchRequest {
+  /** @nullable */
+  bookIds: string[] | null;
+  action: null | BookBatchAction;
 }
 
 export type LibraryType = typeof LibraryType[keyof typeof LibraryType];
@@ -98,6 +125,8 @@ export interface BookDetailDto {
   libraryType?: LibraryType;
   /** @nullable */
   fileName?: string | null;
+  /** @nullable */
+  tags?: string[] | null;
   favorite?: boolean;
   wantToRead?: boolean;
   sizeBytes?: number;
@@ -655,6 +684,14 @@ export interface RefreshRequest {
   refreshToken?: string | null;
 }
 
+export interface RenameTagRequest {
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  name: string | null;
+}
+
 export interface ResetPasswordRequest {
   /**
      * @minLength 6
@@ -702,6 +739,8 @@ export interface SeriesDetailDto {
   libraryName?: string | null;
   /** @nullable */
   summary?: string | null;
+  /** @nullable */
+  tags?: string[] | null;
   favorite?: boolean;
   wantToRead?: boolean;
   id?: string;
@@ -721,8 +760,21 @@ export const SeriesSort = {
   Added: 'Added',
 } as const;
 
+export interface SetTagsRequest {
+  /** @nullable */
+  names: string[] | null;
+}
+
 export interface SetupStatusDto {
   needsSetup?: boolean;
+}
+
+export interface TagDto {
+  id?: string;
+  /** @nullable */
+  name?: string | null;
+  bookCount?: number;
+  seriesCount?: number;
 }
 
 export type ThumbnailSize = typeof ThumbnailSize[keyof typeof ThumbnailSize];
@@ -2626,6 +2678,74 @@ export function useBooksThumbnail<TData = Awaited<ReturnType<typeof booksThumbna
 
 
 
+
+export const getCollectionsBatchUrl = () => {
+
+
+
+
+  return `/api/v1/books/batch`
+}
+
+export const collectionsBatch = async (bookBatchRequest: BookBatchRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getCollectionsBatchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bookBatchRequest)
+  }
+);}
+
+
+
+
+
+export const getCollectionsBatchMutationKey = () => ['collectionsBatch'] as const;
+
+export const getCollectionsBatchMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsBatch>>, TError,CollectionsBatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionsBatch>>, TError,CollectionsBatchMutationVariables, TContext> => {
+
+const mutationKey = getCollectionsBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionsBatch>>, CollectionsBatchMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  collectionsBatch(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectionsBatchMutationResult = NonNullable<Awaited<ReturnType<typeof collectionsBatch>>>
+    export type CollectionsBatchMutationBody = BookBatchRequest
+    export type CollectionsBatchMutationError = unknown
+    export type CollectionsBatchMutationVariables = {data: BookBatchRequest}
+
+    export const useCollectionsBatch = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionsBatch>>, TError,CollectionsBatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof collectionsBatch>>,
+        TError,
+        CollectionsBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCollectionsBatchMutationOptions(options), queryClient);
+    }
 
 export const getCollectionsFavoritesUrl = () => {
 
@@ -6214,6 +6334,443 @@ export function useSeriesGet<TData = Awaited<ReturnType<typeof seriesGet>>, TErr
 
 
 
+
+export const getTagsListUrl = () => {
+
+
+
+
+  return `/api/v1/tags`
+}
+
+export const tagsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<TagDto[]> => {
+
+  return apiFetch<TagDto[]>(getTagsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTagsListQueryKey = () => {
+    return [
+    `/api/v1/tags`
+    ] as const;
+    }
+
+
+export const getTagsListQueryOptions = <TData = Awaited<ReturnType<typeof tagsList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tagsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTagsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tagsList>>> = ({ signal }) => tagsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tagsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TagsListQueryResult = NonNullable<Awaited<ReturnType<typeof tagsList>>>
+export type TagsListQueryError = unknown
+
+
+export function useTagsList<TData = Awaited<ReturnType<typeof tagsList>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tagsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tagsList>>,
+          TError,
+          Awaited<ReturnType<typeof tagsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTagsList<TData = Awaited<ReturnType<typeof tagsList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tagsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tagsList>>,
+          TError,
+          Awaited<ReturnType<typeof tagsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTagsList<TData = Awaited<ReturnType<typeof tagsList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tagsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTagsList<TData = Awaited<ReturnType<typeof tagsList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tagsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTagsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getTagsSetBookTagsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/tags`
+}
+
+export const tagsSetBookTags = async (id: string,
+    setTagsRequest: SetTagsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<string[]> => {
+
+  return apiFetch<string[]>(getTagsSetBookTagsUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setTagsRequest)
+  }
+);}
+
+
+
+
+
+export const getTagsSetBookTagsMutationKey = () => ['tagsSetBookTags'] as const;
+
+export const getTagsSetBookTagsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsSetBookTags>>, TError,TagsSetBookTagsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tagsSetBookTags>>, TError,TagsSetBookTagsMutationVariables, TContext> => {
+
+const mutationKey = getTagsSetBookTagsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tagsSetBookTags>>, TagsSetBookTagsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tagsSetBookTags(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TagsSetBookTagsMutationResult = NonNullable<Awaited<ReturnType<typeof tagsSetBookTags>>>
+    export type TagsSetBookTagsMutationBody = SetTagsRequest
+    export type TagsSetBookTagsMutationError = unknown
+    export type TagsSetBookTagsMutationVariables = {id: string;data: SetTagsRequest}
+
+    export const useTagsSetBookTags = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsSetBookTags>>, TError,TagsSetBookTagsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tagsSetBookTags>>,
+        TError,
+        TagsSetBookTagsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTagsSetBookTagsMutationOptions(options), queryClient);
+    }
+
+export const getTagsSetSeriesTagsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/tags`
+}
+
+export const tagsSetSeriesTags = async (id: string,
+    setTagsRequest: SetTagsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<string[]> => {
+
+  return apiFetch<string[]>(getTagsSetSeriesTagsUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setTagsRequest)
+  }
+);}
+
+
+
+
+
+export const getTagsSetSeriesTagsMutationKey = () => ['tagsSetSeriesTags'] as const;
+
+export const getTagsSetSeriesTagsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsSetSeriesTags>>, TError,TagsSetSeriesTagsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tagsSetSeriesTags>>, TError,TagsSetSeriesTagsMutationVariables, TContext> => {
+
+const mutationKey = getTagsSetSeriesTagsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tagsSetSeriesTags>>, TagsSetSeriesTagsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tagsSetSeriesTags(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TagsSetSeriesTagsMutationResult = NonNullable<Awaited<ReturnType<typeof tagsSetSeriesTags>>>
+    export type TagsSetSeriesTagsMutationBody = SetTagsRequest
+    export type TagsSetSeriesTagsMutationError = unknown
+    export type TagsSetSeriesTagsMutationVariables = {id: string;data: SetTagsRequest}
+
+    export const useTagsSetSeriesTags = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsSetSeriesTags>>, TError,TagsSetSeriesTagsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tagsSetSeriesTags>>,
+        TError,
+        TagsSetSeriesTagsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTagsSetSeriesTagsMutationOptions(options), queryClient);
+    }
+
+export const getTagsApplyUrl = () => {
+
+
+
+
+  return `/api/v1/tags/apply`
+}
+
+export const tagsApply = async (applyTagsRequest: ApplyTagsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getTagsApplyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(applyTagsRequest)
+  }
+);}
+
+
+
+
+
+export const getTagsApplyMutationKey = () => ['tagsApply'] as const;
+
+export const getTagsApplyMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsApply>>, TError,TagsApplyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tagsApply>>, TError,TagsApplyMutationVariables, TContext> => {
+
+const mutationKey = getTagsApplyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tagsApply>>, TagsApplyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  tagsApply(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TagsApplyMutationResult = NonNullable<Awaited<ReturnType<typeof tagsApply>>>
+    export type TagsApplyMutationBody = ApplyTagsRequest
+    export type TagsApplyMutationError = unknown
+    export type TagsApplyMutationVariables = {data: ApplyTagsRequest}
+
+    export const useTagsApply = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsApply>>, TError,TagsApplyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tagsApply>>,
+        TError,
+        TagsApplyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTagsApplyMutationOptions(options), queryClient);
+    }
+
+export const getTagsRenameUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/tags/${id}`
+}
+
+export const tagsRename = async (id: string,
+    renameTagRequest: RenameTagRequest, options?: Parameters<typeof apiFetch>[1]): Promise<TagDto> => {
+
+  return apiFetch<TagDto>(getTagsRenameUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(renameTagRequest)
+  }
+);}
+
+
+
+
+
+export const getTagsRenameMutationKey = () => ['tagsRename'] as const;
+
+export const getTagsRenameMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsRename>>, TError,TagsRenameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tagsRename>>, TError,TagsRenameMutationVariables, TContext> => {
+
+const mutationKey = getTagsRenameMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tagsRename>>, TagsRenameMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tagsRename(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TagsRenameMutationResult = NonNullable<Awaited<ReturnType<typeof tagsRename>>>
+    export type TagsRenameMutationBody = RenameTagRequest
+    export type TagsRenameMutationError = unknown
+    export type TagsRenameMutationVariables = {id: string;data: RenameTagRequest}
+
+    export const useTagsRename = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsRename>>, TError,TagsRenameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tagsRename>>,
+        TError,
+        TagsRenameMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTagsRenameMutationOptions(options), queryClient);
+    }
+
+export const getTagsDeleteUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/tags/${id}`
+}
+
+export const tagsDelete = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getTagsDeleteUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getTagsDeleteMutationKey = () => ['tagsDelete'] as const;
+
+export const getTagsDeleteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsDelete>>, TError,TagsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tagsDelete>>, TError,TagsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getTagsDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tagsDelete>>, TagsDeleteMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  tagsDelete(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TagsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof tagsDelete>>>
+
+    export type TagsDeleteMutationError = unknown
+    export type TagsDeleteMutationVariables = {id: string}
+
+    export const useTagsDelete = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tagsDelete>>, TError,TagsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tagsDelete>>,
+        TError,
+        TagsDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTagsDeleteMutationOptions(options), queryClient);
+    }
 
 export const getUsersListUrl = () => {
 

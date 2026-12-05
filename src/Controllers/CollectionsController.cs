@@ -9,16 +9,39 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ComicServer.Controllers;
 
-/// <summary>The logged-in user's favorites and "want to read" (spec 6.2, 6.3).</summary>
+/// <summary>The logged-in user's favorites and "want to read" (spec 6.2, 6.3), and actions on many books at once.</summary>
 [ApiController]
 [Route("api/v1")]
 public class CollectionsController : ControllerBase
 {
     private readonly CollectionService _collections;
+    private readonly ProgressService _progress;
 
-    public CollectionsController(CollectionService collections)
+    public CollectionsController(CollectionService collections, ProgressService progress)
     {
         _collections = collections;
+        _progress = progress;
+    }
+
+    /// <summary>Select mode and the long-press menu (spec 6.6): one action on many books.</summary>
+    [HttpPost("books/batch")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Batch(BookBatchRequest request)
+    {
+        var userId = User.GetUserId();
+        var ids = request.BookIds;
+        var task = request.Action switch
+        {
+            BookBatchAction.MarkRead => _progress.MarkReadAsync(userId, ids),
+            BookBatchAction.MarkUnread => _progress.MarkUnreadAsync(userId, ids),
+            BookBatchAction.Favorite => _collections.SetManyAsync<Favorite>(userId, ids),
+            BookBatchAction.Unfavorite => _collections.ClearManyAsync<Favorite>(userId, ids),
+            BookBatchAction.WantToRead => _collections.SetManyAsync<WantToRead>(userId, ids),
+            BookBatchAction.DontWantToRead => _collections.ClearManyAsync<WantToRead>(userId, ids),
+            _ => throw ApiException.BadRequest("Unknown action.")
+        };
+        await task;
+        return NoContent();
     }
 
     [HttpGet("favorites")]

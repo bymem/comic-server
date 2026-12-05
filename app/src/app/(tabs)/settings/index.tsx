@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { LibraryBig, LogOut } from 'lucide-react-native'
+import { LibraryBig, LogOut, Tag } from 'lucide-react-native'
 
 import { useLibrariesList } from '~/api/generated'
 import { ListGroup, ListRow } from '~/components/List'
@@ -25,6 +25,7 @@ export default function SettingsScreen() {
 						value={libraries.data ? String(libraries.data.length) : undefined}
 						onPress={() => router.push('/settings/libraries')}
 					/>
+					<ListRow icon={Tag} label="Tags" onPress={() => router.push('/settings/tags')} />
 				</ListGroup>
 			)}
 

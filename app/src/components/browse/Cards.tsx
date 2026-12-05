@@ -1,9 +1,13 @@
 import { router } from 'expo-router'
+import { Check } from 'lucide-react-native'
+import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import type { BookDto, SeriesDto } from '~/api/generated'
+import { BookMenuSheet, SeriesMenuSheet } from '~/components/browse/BookActions'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
-import { Text } from '~/components/ui'
+import { useSelectionContext } from '~/components/browse/Selection'
+import { Icon, Text } from '~/components/ui'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 
@@ -12,18 +16,52 @@ type CardProps = {
 	width?: number
 }
 
-function CardFrame({ width, onPress, children }: CardProps & { onPress: () => void; children: React.ReactNode }) {
+type FrameProps = CardProps & {
+	onPress: () => void
+	/** Opens the card's menu (long press). */
+	onMenu: () => void
+	/** Select mode: a tick on the cover. */
+	selected?: boolean
+	/** The open menu; outside the Pressable, or taps in it would reach the card too (React events pass through portals). */
+	sheet?: React.ReactNode
+	children: React.ReactNode
+}
+
+function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameProps) {
 	return (
-		<Pressable onPress={onPress} style={width ? { width } : undefined} className="gap-1.5 active:opacity-80 web:hover:opacity-90" role="link">
-			{children}
-		</Pressable>
+		<>
+			<Pressable
+				onPress={onPress}
+				onLongPress={onMenu}
+				style={width ? { width } : undefined}
+				className="gap-1.5 active:opacity-80 web:hover:opacity-90"
+				role={selected === undefined ? 'link' : 'checkbox'}
+				aria-checked={selected}
+			>
+				{children}
+				{selected !== undefined && (
+					<View
+						className={`absolute right-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-full border-2 border-white ${selected ? 'bg-fill-brand' : 'bg-black/30'}`}
+					>
+						{selected && <Icon as={Check} size={16} className="text-white" />}
+					</View>
+				)}
+			</Pressable>
+			{sheet}
+		</>
 	)
 }
 
 export function SeriesCard({ series, width }: CardProps & { series: SeriesDto }) {
 	const href = useBrowseHref()
+	const [menu, setMenu] = useState(false)
 	return (
-		<CardFrame width={width} onPress={() => router.push(href.series(series.id!))}>
+		<CardFrame
+			width={width}
+			onPress={() => router.push(href.series(series.id!))}
+			onMenu={() => setMenu(true)}
+			sheet={menu && <SeriesMenuSheet seriesId={series.id!} onClose={() => setMenu(false)} />}
+		>
 			<Cover thumbnail={series.cover} title={series.name ?? ''} />
 			<View>
 				<Text size="sm" className="font-medium" numberOfLines={2}>
@@ -40,11 +78,21 @@ export function SeriesCard({ series, width }: CardProps & { series: SeriesDto })
 /**
  * A book's cover with its title; `subtitle` is e.g. the series name (Home) or the number (in a series).
  * `read` opens the reader straight away (Continue reading) instead of the book page.
+ * Long press opens the book's menu; in select mode a tap selects it.
  */
 export function BookCard({ book, width, subtitle, read }: CardProps & { book: BookDto; subtitle?: string | null; read?: boolean }) {
 	const href = useBrowseHref()
+	const selection = useSelectionContext()
+	const [menu, setMenu] = useState(false)
+	const open = () => router.push(read ? `/read/${book.id}` : href.book(book.id!))
 	return (
-		<CardFrame width={width} onPress={() => router.push(read ? `/read/${book.id}` : href.book(book.id!))}>
+		<CardFrame
+			width={width}
+			onPress={selection.selecting ? () => selection.toggle(book.id!) : open}
+			onMenu={() => (selection.selecting ? selection.toggle(book.id!) : setMenu(true))}
+			selected={selection.selecting ? selection.selected.has(book.id!) : undefined}
+			sheet={menu && <BookMenuSheet bookId={book.id!} onClose={() => setMenu(false)} />}
+		>
 			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} />
 			<View>
 				<Text size="sm" className="font-medium" numberOfLines={2}>

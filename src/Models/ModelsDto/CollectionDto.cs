@@ -55,3 +55,46 @@ public class ReadingListBooksRequest
     [Required]
     public List<Guid> BookIds { get; set; }
 }
+
+public class TagDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; }
+    public int BookCount { get; set; }
+    public int SeriesCount { get; set; }
+}
+
+public class SetTagsRequest
+{
+    /// <summary>The complete set of tag names; new names create tags.</summary>
+    [Required]
+    public List<string> Names { get; set; }
+}
+
+/// <summary>Select mode: add and/or remove tags on many books at once.</summary>
+public class ApplyTagsRequest
+{
+    [Required]
+    public List<Guid> BookIds { get; set; }
+
+    public List<string> Add { get; set; } = new();
+    public List<string> Remove { get; set; } = new();
+}
+
+/// <summary>Admin: rename a tag. A name another tag already has merges this tag into that one.</summary>
+public class RenameTagRequest
+{
+    [Required]
+    [MaxLength(50)]
+    public string Name { get; set; }
+}
+
+/// <summary>Select mode and the long-press menu: one action on many books.</summary>
+public class BookBatchRequest
+{
+    [Required]
+    public List<Guid> BookIds { get; set; }
+
+    [Required]
+    public BookBatchAction? Action { get; set; }
+}
