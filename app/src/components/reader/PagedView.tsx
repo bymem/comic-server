@@ -117,10 +117,14 @@ export function PagedView({ ref, pages, fit, rtl, fromEnd, onNext, onPrevious, o
 		},
 		onDeactivate: (event) => {
 			'worklet'
-			// A sideways swipe turns the page when the page doesn't scroll sideways
+			// A sideways swipe turns the page when the page doesn't scroll sideways, or when it was already at
+			// the edge the swipe pushes against (oversized/zoomed pages: slide across first, then swipe on)
 			const horizontal = Math.abs(event.translationX) > 50 && Math.abs(event.translationX) > Math.abs(event.translationY)
-			if (horizontal && bounds(scale.value).x === 0) {
-				scheduleOnRN(swipe, event.translationX < 0)
+			const limit = bounds(scale.value).x
+			const swipedLeft = event.translationX < 0
+			const atEdge = limit === 0 || (swipedLeft ? from.value.x <= -limit + 1 : from.value.x >= limit - 1)
+			if (horizontal && atEdge) {
+				scheduleOnRN(swipe, swipedLeft)
 			}
 		},
 	})
