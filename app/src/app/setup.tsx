@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { LibrarySource, LibraryType, librariesScan, useAuthSetup, useLibrariesCreate } from '~/api/generated'
+import { librariesScan, useAuthSetup, useLibrariesCreate } from '~/api/generated'
 import { AuthLayout } from '~/components/AuthLayout'
-import { FolderPicker } from '~/components/FolderPicker'
-import { Segmented } from '~/components/Segmented'
-import { Button, FieldLabel, Input, Text } from '~/components/ui'
+import { LibraryForm, type LibraryFormValues, libraryFormError, libraryRequest, newLibraryValues } from '~/components/LibraryForm'
+import { Button, Input, Text } from '~/components/ui'
 import { webDeviceName } from '~/lib/deviceName'
 import { useAuthStore } from '~/stores/auth'
 
@@ -71,24 +70,10 @@ function AdminStep() {
 	)
 }
 
-const typeOptions = [
-	{ value: LibraryType.Comic, label: 'Comics' },
-	{ value: LibraryType.Manga, label: 'Manga' },
-	{ value: LibraryType.Book, label: 'Books' },
-	{ value: LibraryType.Mixed, label: 'Mixed' },
-] as const
-
-const sourceOptions = [
-	{ value: LibrarySource.Files, label: 'Files' },
-	{ value: LibrarySource.ImageFolders, label: 'Image folders' },
-] as const
-
 function AddLibraryStep() {
 	const finishOnboarding = useAuthStore((state) => state.finishOnboarding)
-	const [path, setPath] = useState<string>()
-	const [name, setName] = useState('')
-	const [type, setType] = useState<LibraryType>(LibraryType.Comic)
-	const [source, setSource] = useState<LibrarySource>(LibrarySource.Files)
+	const [values, setValues] = useState<LibraryFormValues>(newLibraryValues)
+	const problem = libraryFormError(values, true)
 
 	const create = useLibrariesCreate({
 		mutation: {
@@ -100,45 +85,24 @@ function AddLibraryStep() {
 		},
 	})
 
-	// The folder name is a good default library name
-	const folderName = path?.split('/').filter(Boolean).pop() ?? ''
-	const libraryName = name || folderName
-
 	const submit = () => {
-		if (path && libraryName && !create.isPending) {
-			create.mutate({ data: { name: libraryName, path, type, source } })
+		if (!problem && !create.isPending) {
+			create.mutate({ data: { ...libraryRequest(values), path: values.path!, source: values.source } })
 		}
 	}
 
 	return (
-		<AuthLayout title="Add your first library" description="Pick the folder with your comics, manga or books. The server finds new files in it on its own schedule.">
-			<View className="gap-1.5">
-				<FieldLabel>Folder</FieldLabel>
-				<FolderPicker path={path} onChange={setPath} />
-			</View>
-
-			<Input label="Name" value={name} onChangeText={setName} placeholder={folderName || 'e.g. Comics'} />
-
-			<View className="gap-1.5">
-				<FieldLabel>Type</FieldLabel>
-				<Segmented options={typeOptions} value={type} onChange={setType} />
-			</View>
-
-			<View className="gap-1.5">
-				<FieldLabel>Books are</FieldLabel>
-				<Segmented options={sourceOptions} value={source} onChange={setSource} />
-				<Text size="sm" className="text-foreground-muted">
-					{source === LibrarySource.Files
-						? 'Each CBZ, CBR, EPUB or PDF file is a book; each folder is a series.'
-						: 'Each folder of images is a book (e.g. a chapter); the folder above it is the series.'}
-				</Text>
-			</View>
+		<AuthLayout
+			title="Add your first library"
+			description="Pick the folder with your comics, manga or books. You can add more libraries later in Settings."
+		>
+			<LibraryForm values={values} onChange={setValues} creating />
 
 			{create.isError && <Text className="text-fill-danger">{errorMessage(create.error)}</Text>}
 
 			<View className="gap-2">
-				<Button variant="brand" onPress={submit} disabled={!path || !libraryName || create.isPending}>
-					<Text>{create.isPending ? 'Adding…' : path ? `Add “${libraryName}” and scan` : 'Choose a folder'}</Text>
+				<Button variant="brand" onPress={submit} disabled={!!problem || create.isPending}>
+					<Text>{create.isPending ? 'Adding…' : (problem ?? 'Add library and scan')}</Text>
 				</Button>
 				<Button variant="ghost" onPress={finishOnboarding}>
 					<Text className="text-foreground-muted">Skip for now</Text>
