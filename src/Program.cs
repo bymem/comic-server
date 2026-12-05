@@ -1,3 +1,4 @@
+using ComicServer.Cli;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 
@@ -5,9 +6,18 @@ namespace ComicServer
 {
     public static class Program
     {
-        public static void Main(string[] args)
+        public static int Main(string[] args)
         {
-            CreateHostBuilder(args).Build().Run();
+            var host = CreateHostBuilder(args).Build();
+
+            // Command-line tools: run and exit without starting the web server
+            if (args.Length > 0 && args[0] == ResetPasswordCommand.Name)
+            {
+                return ResetPasswordCommand.RunAsync(host, args).GetAwaiter().GetResult();
+            }
+
+            host.Run();
+            return 0;
         }
 
         // Public and named CreateHostBuilder so the EF Core tooling (dotnet ef) can find it

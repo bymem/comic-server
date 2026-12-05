@@ -109,6 +109,20 @@ docker compose -f docker-compose.dev.yaml -p comicserver-dev exec web npm run ap
 - `/api/v1/health` — server + database check
 - `/openapi/v1.json` — OpenAPI document (the app's API client is generated from it)
 
+### Forgot a password
+
+There's no email reset. Anyone who can run Docker on the server can set a new password from the command line:
+
+```bash
+# List the users (admins are marked)
+docker exec comicserver dotnet ComicServer.dll reset-password
+
+# New random password for one user, printed once; they're logged out on all devices
+docker exec comicserver dotnet ComicServer.dll reset-password <username>
+```
+
+Log in with it and change it in Settings → Account.
+
 ## Conventions
 
 - DAL models go in `src/Models/ModelsDal`, DTOs in `src/Models/ModelsDto`.
