@@ -1,0 +1,33 @@
+/tmp
+
+# .NET
+bin/
+obj/
+*.user
+
+# Secrets — never committed, use env vars or local overrides
+# Copy src/appsettings.Development.json.example to src/appsettings.Development.json
+src/appsettings.Development.json
+# Copy .env.example to .env
+.env
+
+# Local/prod compose — copy docker-compose.example.yaml to docker-compose.yaml
+docker-compose.yaml
+
+# ClientApp (Angular)
+src/ClientApp/node_modules
+src/ClientApp/.angular
+src/ClientApp/dist
+src/ClientApp/out-tsc
+
+# Generated reports
+*.xlsx
+
+# Editors
+.vscode/
+.idea/
+.vs/
+*.suo
+*.sln.docstates
+*.DotSettings.user
+_ReSharper*/
