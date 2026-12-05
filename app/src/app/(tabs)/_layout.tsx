@@ -1,3 +1,4 @@
+import { type Href, router } from 'expo-router'
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
 import { House, LibraryBig, ListOrdered, type LucideIcon, Search, Settings } from 'lucide-react-native'
 import { type ComponentRef, forwardRef } from 'react'
@@ -9,7 +10,7 @@ import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 
 const tabs = [
-	{ name: 'index', href: '/', label: 'Home', icon: House },
+	{ name: '(home)', href: '/', label: 'Home', icon: House },
 	{ name: 'library', href: '/library', label: 'Library', icon: LibraryBig },
 	{ name: 'search', href: '/search', label: 'Search', icon: Search },
 	{ name: 'lists', href: '/lists', label: 'Lists', icon: ListOrdered },
@@ -42,7 +43,7 @@ export default function TabsLayout() {
 					)}
 					{tabs.map((tab) => (
 						<TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-							<TabButton label={tab.label} icon={tab.icon} desktop={desktop} />
+							<TabButton label={tab.label} icon={tab.icon} desktop={desktop} rootHref={tab.href} />
 						</TabTrigger>
 					))}
 				</View>
@@ -52,12 +53,21 @@ export default function TabsLayout() {
 }
 
 type TabButtonProps = TabTriggerSlotProps & {
+	/** The tab's first page: pressing the tab you're already on goes back to it (like iOS). */
+	rootHref: Href
 	label: string
 	icon: LucideIcon
 	desktop: boolean
 }
 
-const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ label, icon, desktop, isFocused, ...props }, ref) => {
+const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ rootHref, label, icon, desktop, isFocused, onPress, ...props }, ref) => {
+	const press: typeof onPress = (event) => {
+		if (isFocused) {
+			router.dismissTo(rootHref)
+		} else {
+			onPress?.(event)
+		}
+	}
 	const color = isFocused ? 'text-foreground-brand' : 'text-foreground-muted'
 
 	if (desktop) {
@@ -65,6 +75,7 @@ const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ 
 			<Pressable
 				ref={ref}
 				{...props}
+				onPress={press}
 				// TabTrigger passes an inline row/space-between style, which beats classes on web
 				style={{ justifyContent: 'flex-start' }}
 				className={cn(
@@ -84,6 +95,7 @@ const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ 
 		<Pressable
 			ref={ref}
 			{...props}
+			onPress={press}
 			style={{ flexDirection: 'column', justifyContent: 'center' }}
 			className="min-h-12 flex-1 items-center gap-0.5 py-1"
 		>

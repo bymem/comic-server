@@ -1,0 +1,136 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { Pressable, View } from 'react-native'
+
+import { type BookDetailDto, BookKind, useBooksGet } from '~/api/generated'
+import { Cover } from '~/components/browse/Cover'
+import { ListGroup, ListRow } from '~/components/List'
+import { Screen } from '~/components/Screen'
+import { Text } from '~/components/ui'
+import { useBrowseHref } from '~/lib/useBrowseHref'
+
+const kindLabels: Record<BookKind, string> = {
+	Cbz: 'CBZ',
+	Cbr: 'CBR',
+	Epub: 'EPUB',
+	Pdf: 'PDF',
+	ImageFolder: 'Image folder',
+}
+
+/** A book: cover, title, series, and everything the file told us about it. */
+export default function BookScreen() {
+	const { id } = useLocalSearchParams<{ id: string }>()
+	const book = useBooksGet(id)
+	const href = useBrowseHref()
+	const data = book.data
+
+	return (
+		<Screen title="" backTo={data ? href.series(data.seriesId!) : href.root} wide onRefresh={book.refetch} refreshing={book.isRefetching}>
+			{book.isError && <Text className="text-fill-danger">This book isn't available.</Text>}
+			{data && (
+				<View className="gap-6 tablet:flex-row">
+					<View className="w-48 self-center tablet:w-64 tablet:self-start">
+						<Cover thumbnail={data.thumbnail} title={data.title ?? ''} detail />
+					</View>
+
+					<View className="max-w-2xl flex-1 gap-5">
+						<View className="gap-1">
+							<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link" className="self-start">
+								<Text className="font-medium text-foreground-brand">{data.seriesName}</Text>
+							</Pressable>
+							<Text size="2xl" className="font-bold">
+								{data.title}
+							</Text>
+							<Text className="text-foreground-muted">{subtitle(data)}</Text>
+						</View>
+
+						{data.summary && <Text className="leading-relaxed">{data.summary}</Text>}
+
+						{!!data.genres?.length && (
+							<View className="flex-row flex-wrap gap-2">
+								{data.genres.map((genre) => (
+									<View key={genre} className="squircle rounded-full bg-background-surface px-3 py-1">
+										<Text size="sm">{genre}</Text>
+									</View>
+								))}
+							</View>
+						)}
+
+						<Credits book={data} />
+
+						<ListGroup title="File">
+							<ListRow label="Format" value={data.kind ? kindLabels[data.kind] : undefined} />
+							{!!data.pageCount && <ListRow label="Pages" value={String(data.pageCount)} />}
+							<ListRow label="Size" value={fileSize(data.sizeBytes)} />
+							<ListRow label="Added" value={data.createdAt ? new Date(data.createdAt).toLocaleDateString() : undefined} />
+							<ListRow label={data.fileName ?? ''} />
+						</ListGroup>
+					</View>
+				</View>
+			)}
+		</Screen>
+	)
+}
+
+/** People and publishing details; rows only for what the file actually had. */
+function Credits({ book }: { book: BookDetailDto }) {
+	const people: [string, string[] | null | undefined][] = [
+		['Writer', book.writers],
+		['Pencils', book.pencillers],
+		['Inks', book.inkers],
+		['Colors', book.colorists],
+		['Letters', book.letterers],
+		['Cover', book.coverArtists],
+		['Editor', book.editors],
+		['Characters', book.characters],
+		['Teams', book.teams],
+	]
+	const rows = [
+		...people.filter(([, names]) => names?.length).map(([label, names]) => ({ label, value: names!.join(', ') })),
+		...(book.publisher ? [{ label: 'Publisher', value: [book.publisher, book.imprint].filter(Boolean).join(' / ') }] : []),
+		...(book.language ? [{ label: 'Language', value: book.language }] : []),
+		...(book.ageRating ? [{ label: 'Age rating', value: book.ageRating }] : []),
+		...(book.isbn ? [{ label: 'ISBN', value: book.isbn }] : []),
+	]
+	if (rows.length === 0) {
+		return null
+	}
+
+	return (
+		<ListGroup title="Details">
+			{rows.map((row) => (
+				<ListRow key={row.label} label={row.label} description={row.value} descriptionLines={4} />
+			))}
+		</ListGroup>
+	)
+}
+
+/** "#1 · Vol. 2 · March 1987" */
+function subtitle(book: BookDetailDto): string {
+	const parts: string[] = []
+	if (book.number) {
+		parts.push(`#${book.number}`)
+	}
+	if (book.volume) {
+		parts.push(`Vol. ${book.volume}`)
+	}
+	if (book.year) {
+		parts.push(
+			book.month ? new Date(book.year, book.month - 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : String(book.year),
+		)
+	}
+	return parts.join(' · ')
+}
+
+function fileSize(bytes?: number): string {
+	if (!bytes) {
+		return '—'
+	}
+	const units = ['B', 'KB', 'MB', 'GB']
+	let value = bytes
+	let unit = 0
+	while (value >= 1024 && unit < units.length - 1) {
+		value /= 1024
+		unit++
+	}
+	return `${value.toFixed(unit > 1 ? 1 : 0)} ${units[unit]}`
+}
