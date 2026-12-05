@@ -10,10 +10,11 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 # Restore first so the NuGet layer is cached independently of the source
 COPY ["src/ComicServer.csproj", "src/"]
-RUN dotnet restore "src/ComicServer.csproj"
+# linux-x64: only the Linux native libraries (SkiaSharp, PDFium) end up in the image
+RUN dotnet restore "src/ComicServer.csproj" -r linux-x64
 COPY src/ src/
 WORKDIR /src/src
-RUN dotnet publish "ComicServer.csproj" -c Release -o /app/publish --no-restore
+RUN dotnet publish "ComicServer.csproj" -c Release -r linux-x64 --self-contained false -o /app/publish --no-restore
 
 FROM base AS final
 ENV LANG=C.UTF-8

@@ -54,6 +54,8 @@ namespace ComicServer
             services.AddScoped<ScanScheduleService>();
             services.AddScoped<LibraryScanner>();
             services.AddScoped<LibraryIssuesService>();
+            services.AddScoped<ThumbnailService>();
+            services.AddScoped<ThumbnailJob>();
             services.AddScoped<ScanJob>();
             services.AddSingleton<TokenService>();
 
@@ -66,7 +68,8 @@ namespace ComicServer
                 .UseSimpleAssemblyNameTypeSerializer()
                 .UseRecommendedSerializerSettings()
                 .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
-            services.AddHangfireServer();
+            // Queues in priority order: scans first, then thumbnails
+            services.AddHangfireServer(options => options.Queues = ["default", JobService.LowPriorityQueue]);
 
             // Keys for ASP.NET's own encryption, kept in the config volume so they survive container rebuilds
             services.AddDataProtection()

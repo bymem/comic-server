@@ -407,6 +407,9 @@ public class LibraryScanner : ContextService
         book.FileModifiedAt = modifiedAt;
         book.UpdatedAt = DateTime.UtcNow;
 
+        // New or changed content: the thumbnail job makes a new cover
+        book.ThumbnailGeneratedAt = null;
+
         BookMetadata metadata;
         try
         {

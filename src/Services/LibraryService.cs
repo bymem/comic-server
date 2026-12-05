@@ -36,12 +36,14 @@ public class LibraryService : ContextService
 
     private readonly AppDbContext _db;
     private readonly ScanScheduleService _scanSchedule;
+    private readonly ThumbnailService _thumbnails;
     private readonly string _mediaRoot;
 
-    public LibraryService(AppDbContext db, ScanScheduleService scanSchedule, IOptions<StorageSettings> storage)
+    public LibraryService(AppDbContext db, ScanScheduleService scanSchedule, ThumbnailService thumbnails, IOptions<StorageSettings> storage)
     {
         _db = db;
         _scanSchedule = scanSchedule;
+        _thumbnails = thumbnails;
         _mediaRoot = NormalizePath(storage.Value.MediaPath);
     }
 
@@ -119,6 +121,9 @@ public class LibraryService : ContextService
     /// <summary>Removes the library from the server. Files on disk are never touched.</summary>
     public async Task DeleteAsync(Guid id)
     {
+        var bookIds = await _db.Books.IgnoreQueryFilters().Where(x => x.LibraryId == id).Select(x => x.Id).ToListAsync();
+
+        // Series, books and metadata go with it (cascade)
         int deleted = await _db.Libraries.Where(x => x.Id == id).ExecuteDeleteAsync();
         if (deleted == 0)
         {
@@ -126,6 +131,7 @@ public class LibraryService : ContextService
         }
 
         _scanSchedule.Remove(id);
+        _thumbnails.DeleteFiles(bookIds);
     }
 
     /// <summary>

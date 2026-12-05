@@ -16,11 +16,15 @@ public class LibraryIssuesService : ContextService
 {
     private readonly AppDbContext _db;
     private readonly LibraryScanner _scanner;
+    private readonly ThumbnailService _thumbnails;
+    private readonly JobService _jobService;
 
-    public LibraryIssuesService(AppDbContext db, LibraryScanner scanner)
+    public LibraryIssuesService(AppDbContext db, LibraryScanner scanner, ThumbnailService thumbnails, JobService jobService)
     {
         _db = db;
         _scanner = scanner;
+        _thumbnails = thumbnails;
+        _jobService = jobService;
     }
 
     /// <summary>Books with the given status (Missing or Error), ordered by path. Cursor = the last path of the previous page.</summary>
@@ -78,12 +82,14 @@ public class LibraryIssuesService : ContextService
             query = query.Where(x => x.Id == bookId);
         }
 
-        int removed = await query.ExecuteDeleteAsync();
-        if (bookId != null && removed == 0)
+        var ids = await query.Select(x => x.Id).ToListAsync();
+        if (bookId != null && ids.Count == 0)
         {
             throw ApiException.NotFound("Missing book not found.");
         }
 
+        int removed = await query.Where(x => ids.Contains(x.Id)).ExecuteDeleteAsync();
+        _thumbnails.DeleteFiles(ids);
         return removed;
     }
 
@@ -96,6 +102,7 @@ public class LibraryIssuesService : ContextService
         }
 
         await _scanner.RescanBookAsync(bookId, cancellationToken);
+        await _jobService.QueueThumbnailsIfNeededAsync(libraryId);
 
         return await Query(libraryId)
             .Where(x => x.Id == bookId)

@@ -43,5 +43,23 @@ public class Book
 
     public Guid? MarkedForDeletionByUserId { get; set; }
 
+    // ---- Thumbnail (files at a fixed path per book id, see ThumbnailService)
+
+    /// <summary>
+    /// When the thumbnail was last generated (or attempted). Null = new or changed book that still needs one.
+    /// Also the cache version: it goes into the ETag and the image URL.
+    /// </summary>
+    public DateTime? ThumbnailGeneratedAt { get; set; }
+
+    /// <summary>False when no cover could be made (the app shows a placeholder).</summary>
+    public bool HasThumbnail { get; set; }
+
+    /// <summary>Size of the grid thumbnail, so the app can lay out grids before images load.</summary>
+    public int? ThumbWidth { get; set; }
+    public int? ThumbHeight { get; set; }
+
+    /// <summary>Tiny base64 placeholder image (ThumbHash) shown while the real thumbnail loads.</summary>
+    public string Thumbhash { get; set; }
+
     public BookMetadata Metadata { get; set; }
 }

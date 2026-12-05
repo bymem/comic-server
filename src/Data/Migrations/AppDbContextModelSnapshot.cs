@@ -38,6 +38,9 @@ namespace ComicServer.Data.Migrations
                     b.Property<DateTime>("FileModifiedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("HasThumbnail")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -69,6 +72,18 @@ namespace ComicServer.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
+
+                    b.Property<int?>("ThumbHeight")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ThumbWidth")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Thumbhash")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ThumbnailGeneratedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

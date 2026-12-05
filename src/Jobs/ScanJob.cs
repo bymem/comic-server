@@ -25,12 +25,14 @@ public class ScanJob
 {
     private readonly AppDbContext _db;
     private readonly LibraryScanner _scanner;
+    private readonly JobService _jobService;
     private readonly ILogger<ScanJob> _logger;
 
-    public ScanJob(AppDbContext db, LibraryScanner scanner, ILogger<ScanJob> logger)
+    public ScanJob(AppDbContext db, LibraryScanner scanner, JobService jobService, ILogger<ScanJob> logger)
     {
         _db = db;
         _scanner = scanner;
+        _jobService = jobService;
         _logger = logger;
     }
 
@@ -69,6 +71,9 @@ public class ScanJob
                 .SetProperty(l => l.LastScannedAt, DateTime.UtcNow), cancellationToken);
 
             await FinishAsync(jobId, JobStatus.Completed, Describe(summary), summary);
+
+            // Covers for new and changed books, on the low-priority queue
+            await _jobService.QueueThumbnailsIfNeededAsync(library.Id);
         }
         catch (ScanAbortedException e)
         {

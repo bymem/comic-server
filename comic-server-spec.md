@@ -334,7 +334,7 @@ Main columns only; details are refined in the part that owns each area.
 | `Series` | Id, LibraryId, Name, SortName, Path, Summary, CreatedAt, UpdatedAt | Hidden when all its books are flagged for deletion |
 | `Book` | Id, LibraryId, SeriesId, Path (unique), Kind (Cbz/Cbr/Epub/Pdf/ImageFolder), SizeBytes, PageCount, FileModifiedAt, Status (Ready/Missing/Error), CreatedAt (= date added), UpdatedAt | `ImageFolder` = a folder of images treated as one book (Part 3) |
 | `Book` (deletion) | MarkedForDeletionAt, MarkedForDeletionByUserId | Null = visible. See 2.7 |
-| `Book` (thumbnail) | ThumbnailPath, ThumbWidth, ThumbHeight, Thumbhash | Dimensions + thumbhash let the app lay out grids before images load |
+| `Book` (thumbnail) | ThumbnailGeneratedAt, HasThumbnail, ThumbWidth, ThumbHeight, Thumbhash | Files live at a fixed path per book id; ThumbnailGeneratedAt (null = needs one) is also the cache version in the image URL/ETag. Dimensions + thumbhash let the app lay out grids before images load |
 | `BookMetadata` | BookId (1:1), Title, SortTitle, Number, Volume, Summary, Year, Month, Day, Publisher, Imprint, Writers[], Pencillers[], Inkers[], Colorists[], Letterers[], CoverArtists[], Editors[], Characters[], Teams[], Genres[], Language, AgeRating, Isbn | From ComicInfo.xml / EPUB OPF (Part 3) |
 | `RemovedBook` | LibraryId, Path, RemovedAt, RemovedByUserId | "Remove from server only" — scanner skips these paths |
 

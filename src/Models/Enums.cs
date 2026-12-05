@@ -41,7 +41,8 @@ public enum DevicePlatform
 
 public enum JobType
 {
-    Scan
+    Scan,
+    Thumbnails
 }
 
 public enum JobStatus
@@ -72,4 +73,13 @@ public enum BookStatus
 
     /// <summary>The file couldn't be read (corrupt archive, broken EPUB, …). See Book.ErrorMessage.</summary>
     Error
+}
+
+public enum ThumbnailSize
+{
+    /// <summary>Grid/list covers (400 px wide).</summary>
+    Grid,
+
+    /// <summary>Book and series pages (800 px wide).</summary>
+    Detail
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ComicServer.Models;
@@ -64,30 +65,13 @@ public static class BookFileReader
         };
 
         var metadata = new BookMetadata();
-        int pageCount = 0;
-        IArchiveEntry comicInfo = null;
+        int pageCount = ImageEntries(archive).Count();
 
-        foreach (var entry in archive.Entries.Where(x => !x.IsDirectory && x.Key != null))
-        {
-            // Skip anything inside ignored folders (e.g. __MACOSX/) and hidden files
-            string[] parts = entry.Key.Split('/', '\\');
-            if (parts.Any(MediaFormats.IsIgnored))
-            {
-                continue;
-            }
-
-            string name = parts[^1];
-            if (MediaFormats.IsImage(name))
-            {
-                pageCount++;
-            }
-            else if (name.Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase)
-                     && (comicInfo == null || parts.Length == 1))
-            {
-                // Prefer the one in the archive root
-                comicInfo = entry;
-            }
-        }
+        // Prefer the ComicInfo.xml in the archive root
+        var comicInfo = UsableEntries(archive)
+            .Where(x => Path.GetFileName(x.Key).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x.Key.Count(c => c == '/' || c == '\\'))
+            .FirstOrDefault();
 
         // An archive without images can't be read as a comic; it belongs in the Problems list
         if (pageCount == 0)
@@ -109,6 +93,19 @@ public static class BookFileReader
         }
 
         return new BookFileInfo { Kind = kind, PageCount = pageCount, Metadata = metadata };
+    }
+
+    /// <summary>The page images of an archive (unsorted). Shared with the cover extraction.</summary>
+    public static IEnumerable<IArchiveEntry> ImageEntries(IArchive archive)
+    {
+        return UsableEntries(archive).Where(x => MediaFormats.IsImage(x.Key));
+    }
+
+    /// <summary>Files in the archive, without anything inside ignored folders (e.g. __MACOSX/) or hidden files.</summary>
+    private static IEnumerable<IArchiveEntry> UsableEntries(IArchive archive)
+    {
+        return archive.Entries.Where(x => !x.IsDirectory && x.Key != null
+                                          && !x.Key.Split('/', '\\').Any(MediaFormats.IsIgnored));
     }
 
     private static BookFileInfo ReadEpub(string path)

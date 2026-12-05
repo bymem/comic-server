@@ -41,18 +41,38 @@ public class JobService : ContextService
         _backgroundJobs = backgroundJobs;
     }
 
+    /// <summary>Hangfire queue for background work that may wait (thumbnails); scans use "default".</summary>
+    public const string LowPriorityQueue = "low";
+
     /// <summary>
     /// Queues a scan of the library, or returns the scan that is already queued/running for it
     /// (one scan per library at a time). Called by "Scan now" and by the scan schedule.
     /// </summary>
     public async Task<JobDto> QueueScanAsync(Guid libraryId)
     {
+        return await QueueAsync(libraryId, JobType.Scan,
+            jobId => _backgroundJobs.Enqueue<ScanJob>(x => x.RunAsync(jobId, CancellationToken.None)));
+    }
+
+    /// <summary>Queues thumbnail generation for the library when any visible book still needs one.</summary>
+    public async Task QueueThumbnailsIfNeededAsync(Guid libraryId)
+    {
+        if (await _db.Books.AnyAsync(x => x.LibraryId == libraryId && x.ThumbnailGeneratedAt == null))
+        {
+            await QueueAsync(libraryId, JobType.Thumbnails,
+                jobId => _backgroundJobs.Enqueue<ThumbnailJob>(x => x.RunAsync(jobId, CancellationToken.None)));
+        }
+    }
+
+    /// <summary>Creates the Job row and hands it to Hangfire, unless a job of this type is already active for the library.</summary>
+    private async Task<JobDto> QueueAsync(Guid libraryId, JobType type, Action<Guid> enqueue)
+    {
         if (!await _db.Libraries.AnyAsync(x => x.Id == libraryId))
         {
             throw ApiException.NotFound("Library not found.");
         }
 
-        var activeJob = await FindActiveScanAsync(libraryId);
+        var activeJob = await FindActiveAsync(libraryId, type);
         if (activeJob != null)
         {
             return activeJob;
@@ -61,7 +81,7 @@ public class JobService : ContextService
         var job = new Job
         {
             Id = Guid.CreateVersion7(),
-            Type = JobType.Scan,
+            Type = type,
             LibraryId = libraryId,
             Status = JobStatus.Queued,
             Message = "Waiting to start",
@@ -75,11 +95,13 @@ public class JobService : ContextService
         }
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // Another request queued a scan for this library at the same moment — return that one
-            return await FindActiveScanAsync(libraryId);
+            // Another request queued the same job at the same moment — return that one.
+            // Detach the failed insert, or the next SaveChanges in this scope would try it again.
+            _db.Entry(job).State = EntityState.Detached;
+            return await FindActiveAsync(libraryId, type);
         }
 
-        _backgroundJobs.Enqueue<ScanJob>(x => x.RunAsync(job.Id, CancellationToken.None));
+        enqueue(job.Id);
         return await GetAsync(job.Id);
     }
 
@@ -131,10 +153,10 @@ public class JobService : ContextService
         return new PagedResult<JobDto> { Items = items, NextCursor = nextCursor };
     }
 
-    private async Task<JobDto> FindActiveScanAsync(Guid libraryId)
+    private async Task<JobDto> FindActiveAsync(Guid libraryId, JobType type)
     {
         return await _db.Jobs.AsNoTracking()
-            .Where(x => x.LibraryId == libraryId && x.Type == JobType.Scan
+            .Where(x => x.LibraryId == libraryId && x.Type == type
                         && (x.Status == JobStatus.Queued || x.Status == JobStatus.Running))
             .Select(ToDtoExpression)
             .FirstOrDefaultAsync();

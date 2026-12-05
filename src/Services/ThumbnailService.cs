@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using ComicServer.Data;
+using ComicServer.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace ComicServer.Services;
+
+/// <summary>
+/// Where thumbnail files live (config volume: thumbnails/&lt;last 2 chars of id&gt;/&lt;id&gt;-grid.webp)
+/// and finding/removing them. Generating them is done by ThumbnailJob.
+/// </summary>
+public class ThumbnailService : ContextService
+{
+    private readonly AppDbContext _db;
+    private readonly string _root;
+
+    public ThumbnailService(AppDbContext db, IOptions<StorageSettings> storage)
+    {
+        _db = db;
+        _root = Path.Combine(storage.Value.ConfigPath, "thumbnails");
+    }
+
+    public string GetPath(Guid bookId, ThumbnailSize size)
+    {
+        // Sub-folders keep directories small; the end of a v7 id is random, the start is a timestamp
+        string id = bookId.ToString("N");
+        return Path.Combine(_root, id[^2..], $"{id}-{size.ToString().ToLowerInvariant()}.webp");
+    }
+
+    /// <summary>
+    /// The thumbnail file of a visible book with its version (generation time), or null when the book is
+    /// hidden/unknown or has no thumbnail.
+    /// </summary>
+    public async Task<(string Path, DateTime Version)?> FindAsync(Guid bookId, ThumbnailSize size)
+    {
+        var book = await _db.Books.AsNoTracking()
+            .Where(x => x.Id == bookId && x.HasThumbnail && x.ThumbnailGeneratedAt != null)
+            .Select(x => new { x.ThumbnailGeneratedAt })
+            .FirstOrDefaultAsync();
+
+        string path = GetPath(bookId, size);
+        if (book == null || !File.Exists(path))
+        {
+            return null;
+        }
+
+        return (path, book.ThumbnailGeneratedAt.Value);
+    }
+
+    /// <summary>Removes the thumbnail files of books that were removed from the server.</summary>
+    public void DeleteFiles(IEnumerable<Guid> bookIds)
+    {
+        foreach (var id in bookIds)
+        {
+            foreach (var size in Enum.GetValues<ThumbnailSize>())
+            {
+                File.Delete(GetPath(id, size));
+            }
+        }
+    }
+}

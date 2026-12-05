@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -18,27 +19,9 @@ public static class EpubParser
     public static void Parse(string path, BookMetadata metadata)
     {
         using var zip = ZipFile.OpenRead(path);
-
-        // META-INF/container.xml points at the package document
-        var containerEntry = zip.GetEntry("META-INF/container.xml")
-                             ?? throw new InvalidDataException("Not an EPUB: META-INF/container.xml is missing.");
-        string opfPath;
-        using (var stream = containerEntry.Open())
-        {
-            opfPath = XDocument.Load(stream).Descendants(Container + "rootfile")
-                          .Select(x => (string)x.Attribute("full-path"))
-                          .FirstOrDefault()
-                      ?? throw new InvalidDataException("Not an EPUB: no package document in container.xml.");
-        }
-
-        var opfEntry = zip.GetEntry(opfPath)
-                       ?? throw new InvalidDataException($"The EPUB package document '{opfPath}' is missing.");
-        XElement meta;
-        using (var stream = opfEntry.Open())
-        {
-            meta = XDocument.Load(stream).Root?.Element(Opf + "metadata")
+        var (_, package) = ReadPackage(zip);
+        var meta = package.Element(Opf + "metadata")
                    ?? throw new InvalidDataException("The EPUB package has no metadata.");
-        }
 
         string First(XName name) => meta.Elements(name).Select(x => x.Value.Trim()).FirstOrDefault(x => x.Length > 0);
 
@@ -66,6 +49,97 @@ public static class EpubParser
         {
             metadata.Number = number.ToString("0.##", CultureInfo.InvariantCulture);
         }
+    }
+
+    /// <summary>
+    /// The cover image's bytes: the EPUB 3 "cover-image" item, else the EPUB 2 &lt;meta name="cover"&gt;,
+    /// else the first image in the manifest. Null when the book has no images.
+    /// </summary>
+    public static byte[] ReadCover(string path)
+    {
+        using var zip = ZipFile.OpenRead(path);
+        var (opfPath, package) = ReadPackage(zip);
+        var items = package.Element(Opf + "manifest")?.Elements(Opf + "item").ToList() ?? new List<XElement>();
+
+        string coverId = package.Element(Opf + "metadata")?.Elements(Opf + "meta")
+            .Where(x => (string)x.Attribute("name") == "cover")
+            .Select(x => (string)x.Attribute("content"))
+            .FirstOrDefault();
+
+        var cover = items.FirstOrDefault(x => ((string)x.Attribute("properties"))?.Split(' ').Contains("cover-image") == true)
+                    ?? items.FirstOrDefault(x => coverId != null && (string)x.Attribute("id") == coverId && IsImageItem(x))
+                    ?? items.FirstOrDefault(IsImageItem);
+        if (cover == null)
+        {
+            return null;
+        }
+
+        // Manifest hrefs are relative to the package document and URL-encoded
+        string folder = Path.GetDirectoryName(opfPath)?.Replace('\\', '/') ?? "";
+        string href = Uri.UnescapeDataString((string)cover.Attribute("href") ?? "");
+        string entryPath = NormalizeZipPath(folder.Length > 0 ? $"{folder}/{href}" : href);
+
+        var entry = zip.GetEntry(entryPath);
+        if (entry == null)
+        {
+            return null;
+        }
+
+        using var stream = entry.Open();
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
+    /// <summary>Finds the package document through META-INF/container.xml and loads it.</summary>
+    private static (string OpfPath, XElement Package) ReadPackage(ZipArchive zip)
+    {
+        var containerEntry = zip.GetEntry("META-INF/container.xml")
+                             ?? throw new InvalidDataException("Not an EPUB: META-INF/container.xml is missing.");
+        string opfPath;
+        using (var stream = containerEntry.Open())
+        {
+            opfPath = XDocument.Load(stream).Descendants(Container + "rootfile")
+                          .Select(x => (string)x.Attribute("full-path"))
+                          .FirstOrDefault()
+                      ?? throw new InvalidDataException("Not an EPUB: no package document in container.xml.");
+        }
+
+        var opfEntry = zip.GetEntry(opfPath)
+                       ?? throw new InvalidDataException($"The EPUB package document '{opfPath}' is missing.");
+        using (var stream = opfEntry.Open())
+        {
+            var package = XDocument.Load(stream).Root
+                          ?? throw new InvalidDataException("The EPUB package document is empty.");
+            return (opfPath, package);
+        }
+    }
+
+    private static bool IsImageItem(XElement item)
+    {
+        return ((string)item.Attribute("media-type"))?.StartsWith("image/", StringComparison.Ordinal) == true;
+    }
+
+    /// <summary>Resolves "." and ".." segments ("OEBPS/text/../images/c.jpg" → "OEBPS/images/c.jpg").</summary>
+    private static string NormalizeZipPath(string path)
+    {
+        var parts = new List<string>();
+        foreach (string part in path.Split('/'))
+        {
+            if (part == "..")
+            {
+                if (parts.Count > 0)
+                {
+                    parts.RemoveAt(parts.Count - 1);
+                }
+            }
+            else if (part.Length > 0 && part != ".")
+            {
+                parts.Add(part);
+            }
+        }
+
+        return string.Join('/', parts);
     }
 
     private static string FindIsbn(XElement meta)
