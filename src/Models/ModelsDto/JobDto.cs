@@ -1,4 +1,5 @@
 using System;
+using ComicServer.Models.ModelsDal;
 
 namespace ComicServer.Models.ModelsDto;
 
@@ -11,6 +12,10 @@ public class JobDto
     public JobStatus Status { get; set; }
     public int Progress { get; set; }
     public string Message { get; set; }
+
+    /// <summary>Counts for a finished scan.</summary>
+    public ScanSummary ScanSummary { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }

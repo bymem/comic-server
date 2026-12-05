@@ -26,6 +26,7 @@ public class JobService : ContextService
         Status = x.Status,
         Progress = x.Progress,
         Message = x.Message,
+        ScanSummary = x.ScanSummary,
         CreatedAt = x.CreatedAt,
         StartedAt = x.StartedAt,
         FinishedAt = x.FinishedAt

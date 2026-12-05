@@ -1,5 +1,6 @@
 using System;
-using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ComicServer.Data;
@@ -16,14 +17,20 @@ namespace ComicServer.Jobs;
 /// Runs a library scan queued by <see cref="JobService"/>. Progress and the result are written to the
 /// Job row, which the app polls.
 /// </summary>
+/// <remarks>
+/// The Job and Library rows are updated with ExecuteUpdate instead of tracked entities: the scanner
+/// clears the change tracker between batches, which would silently drop tracked changes here.
+/// </remarks>
 public class ScanJob
 {
     private readonly AppDbContext _db;
+    private readonly LibraryScanner _scanner;
     private readonly ILogger<ScanJob> _logger;
 
-    public ScanJob(AppDbContext db, ILogger<ScanJob> logger)
+    public ScanJob(AppDbContext db, LibraryScanner scanner, ILogger<ScanJob> logger)
     {
         _db = db;
+        _scanner = scanner;
         _logger = logger;
     }
 
@@ -31,7 +38,7 @@ public class ScanJob
     [AutomaticRetry(Attempts = 0)]
     public async Task RunAsync(Guid jobId, CancellationToken cancellationToken)
     {
-        var job = await _db.Jobs.Include(x => x.Library).FirstOrDefaultAsync(x => x.Id == jobId, cancellationToken);
+        var job = await _db.Jobs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == jobId, cancellationToken);
         if (job == null)
         {
             return;
@@ -39,31 +46,33 @@ public class ScanJob
 
         try
         {
-            var library = job.Library;
+            var library = job.LibraryId == null
+                ? null
+                : await _db.Libraries.AsNoTracking().FirstOrDefaultAsync(x => x.Id == job.LibraryId, cancellationToken);
             if (library == null)
             {
-                await FinishAsync(job, JobStatus.Failed, "The library was deleted.");
+                await FinishAsync(jobId, JobStatus.Failed, "The library was deleted.", null);
                 return;
             }
 
-            job.Status = JobStatus.Running;
-            job.StartedAt = DateTime.UtcNow;
-            job.Message = "Checking the library folder";
-            await _db.SaveChangesAsync(cancellationToken);
+            await _db.Jobs.Where(x => x.Id == jobId).ExecuteUpdateAsync(x => x
+                .SetProperty(j => j.Status, JobStatus.Running)
+                .SetProperty(j => j.StartedAt, DateTime.UtcNow)
+                .SetProperty(j => j.Progress, 0), cancellationToken);
 
-            // An unreachable root (e.g. NAS offline) aborts the scan instead of marking every book missing
-            if (!Directory.Exists(library.Path))
-            {
-                await FinishAsync(job, JobStatus.Failed, $"The library folder '{library.Path}' can't be reached. Nothing was changed.");
-                return;
-            }
+            var summary = await _scanner.ScanAsync(library, (progress, message) => ReportAsync(jobId, progress, message), cancellationToken);
 
-            library.IsWritable = LibraryService.IsFolderWritable(library.Path);
+            // Writable is re-checked on every scan (spec 9.3): the mount may have changed
+            bool isWritable = LibraryService.IsFolderWritable(library.Path);
+            await _db.Libraries.Where(x => x.Id == library.Id).ExecuteUpdateAsync(x => x
+                .SetProperty(l => l.IsWritable, isWritable)
+                .SetProperty(l => l.LastScannedAt, DateTime.UtcNow), cancellationToken);
 
-            // TODO Phase 1b: the actual scan (series, books, metadata, missing/restored, summary)
-
-            library.LastScannedAt = DateTime.UtcNow;
-            await FinishAsync(job, JobStatus.Completed, "The library folder is reachable.");
+            await FinishAsync(jobId, JobStatus.Completed, Describe(summary), summary);
+        }
+        catch (ScanAbortedException e)
+        {
+            await FinishAsync(jobId, JobStatus.Failed, e.Message, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -73,18 +82,42 @@ public class ScanJob
         catch (Exception e)
         {
             _logger.LogError(e, "Scan job {JobId} failed", jobId);
-            await FinishAsync(job, JobStatus.Failed, $"The scan failed: {e.Message}");
+            await FinishAsync(jobId, JobStatus.Failed, $"The scan failed: {e.Message}", null);
         }
     }
 
-    private async Task FinishAsync(Job job, JobStatus status, string message)
+    private async Task ReportAsync(Guid jobId, int progress, string message)
     {
+        await _db.Jobs.Where(x => x.Id == jobId).ExecuteUpdateAsync(x => x
+            .SetProperty(j => j.Progress, progress)
+            .SetProperty(j => j.Message, message));
+    }
+
+    private async Task FinishAsync(Guid jobId, JobStatus status, string message, ScanSummary summary)
+    {
+        // Loaded and saved as an entity because the summary is a JSON column; not cancellable,
+        // so the result is saved even when the server is shutting down
+        _db.ChangeTracker.Clear();
+        var job = await _db.Jobs.FirstAsync(x => x.Id == jobId, CancellationToken.None);
         job.Status = status;
         job.Progress = 100;
         job.Message = message;
+        job.ScanSummary = summary;
         job.FinishedAt = DateTime.UtcNow;
-
-        // Not cancellable: the result must be saved even when the server is shutting down
         await _db.SaveChangesAsync(CancellationToken.None);
+    }
+
+    /// <summary>One-line result for the job list, e.g. "12 added, 1 missing, 2 errors".</summary>
+    private static string Describe(ScanSummary summary)
+    {
+        var parts = new List<string>();
+        if (summary.Added > 0) { parts.Add($"{summary.Added} added"); }
+        if (summary.Updated > 0) { parts.Add($"{summary.Updated} updated"); }
+        if (summary.Restored > 0) { parts.Add($"{summary.Restored} restored"); }
+        if (summary.Missing > 0) { parts.Add($"{summary.Missing} missing"); }
+        if (summary.Errors > 0) { parts.Add($"{summary.Errors} errors"); }
+        if (summary.SkippedFolders > 0) { parts.Add($"{summary.SkippedFolders} folders skipped"); }
+
+        return parts.Count == 0 ? "No changes" : string.Join(", ", parts);
     }
 }

@@ -51,3 +51,25 @@ public enum JobStatus
     Completed,
     Failed
 }
+
+public enum BookKind
+{
+    Cbz,
+    Cbr,
+    Epub,
+    Pdf,
+
+    /// <summary>A folder of images treated as one book (Image folders libraries).</summary>
+    ImageFolder
+}
+
+public enum BookStatus
+{
+    Ready,
+
+    /// <summary>The file is gone from disk. Kept with its reading data; restored if the file comes back.</summary>
+    Missing,
+
+    /// <summary>The file couldn't be read (corrupt archive, broken EPUB, …). See Book.ErrorMessage.</summary>
+    Error
+}

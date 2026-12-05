@@ -10,6 +10,16 @@ namespace ComicServer.Data;
 /// </summary>
 public class AppDbContext : DbContext
 {
+    /// <summary>
+    /// Names of the global query filters on Book. Every normal query only sees Ready books that aren't
+    /// marked for deletion; admin screens switch a filter off with IgnoreQueryFilters([name]).
+    /// </summary>
+    public static class BookFilters
+    {
+        public const string NotMarkedForDeletion = "NotMarkedForDeletion";
+        public const string Ready = "Ready";
+    }
+
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }
@@ -19,6 +29,10 @@ public class AppDbContext : DbContext
     public DbSet<Library> Libraries => Set<Library>();
     public DbSet<Job> Jobs => Set<Job>();
     public DbSet<ServerSetting> ServerSettings => Set<ServerSetting>();
+    public DbSet<Series> Series => Set<Series>();
+    public DbSet<Book> Books => Set<Book>();
+    public DbSet<BookMetadata> BookMetadata => Set<BookMetadata>();
+    public DbSet<RemovedBook> RemovedBooks => Set<RemovedBook>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -30,6 +44,8 @@ public class AppDbContext : DbContext
         configurationBuilder.Properties<JobType>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<JobStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<DayOfWeek>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<BookKind>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<BookStatus>().HaveConversion<string>().HaveMaxLength(32);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -67,6 +83,46 @@ public class AppDbContext : DbContext
                 .HasDatabaseName("IX_Jobs_OneActivePerLibrary");
 
             entity.HasOne(x => x.Library).WithMany().OnDelete(DeleteBehavior.SetNull);
+            entity.OwnsOne(x => x.ScanSummary, summary => summary.ToJson());
+        });
+
+        // Deleting a library removes its series, books and metadata (never the files on disk)
+        modelBuilder.Entity<Series>(entity =>
+        {
+            entity.Property(x => x.Name).IsRequired();
+            entity.Property(x => x.SortName).IsRequired();
+            entity.Property(x => x.Path).IsRequired();
+            entity.HasIndex(x => x.Path).IsUnique();
+            entity.HasIndex(x => x.LibraryId);
+            entity.HasOne(x => x.Library).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Book>(entity =>
+        {
+            entity.Property(x => x.Path).IsRequired();
+            entity.HasIndex(x => x.Path).IsUnique();
+            entity.HasIndex(x => x.SeriesId);
+            entity.HasIndex(x => new { x.LibraryId, x.Status });
+            entity.HasIndex(x => x.CreatedAt);
+            entity.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Series).WithMany(x => x.Books).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.Metadata).WithOne().HasForeignKey<BookMetadata>(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasQueryFilter(BookFilters.NotMarkedForDeletion, x => x.MarkedForDeletionAt == null);
+            entity.HasQueryFilter(BookFilters.Ready, x => x.Status == BookStatus.Ready);
+        });
+
+        modelBuilder.Entity<BookMetadata>(entity =>
+        {
+            entity.HasKey(x => x.BookId);
+        });
+
+        modelBuilder.Entity<RemovedBook>(entity =>
+        {
+            entity.Property(x => x.Path).IsRequired();
+            entity.HasIndex(x => x.Path).IsUnique();
+            entity.HasIndex(x => x.LibraryId);
+            entity.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ServerSetting>(entity =>

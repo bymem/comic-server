@@ -467,7 +467,7 @@ ignore patterns.
 ### 3.3 What gets ignored
 
 - Hidden files and folders (starting with `.`), `.DS_Store`, `Thumbs.db`,
-  `desktop.ini`, `__MACOSX`.
+  `desktop.ini`, `__MACOSX`, and NAS housekeeping folders (`@eaDir`, `#recycle`).
 - Any file that isn't a supported book file (Files source) or image (Image
   folders source) — e.g. `.txt`, `.docx`, `.nfo`, videos.
 
@@ -504,7 +504,8 @@ Matching is **by path only**:
 | File moved or renamed | Treated as above: old book Missing, new book at the new path |
 
 A library root that is unreachable (e.g. NAS offline) **aborts the scan**
-instead of marking every book missing.
+instead of marking every book missing. So does a root that is **empty while
+the library has books** — that is what an unmounted share looks like.
 
 **Improvement over Stump — Settings → Libraries → Missing books** (admin):
 lists missing books per library with **Remove** per book and **Remove all**.
@@ -513,8 +514,9 @@ in stats (same rule as the deletion flag, Part 2).
 
 ### 3.7 Broken files
 
-- A file that can't be read (corrupt archive, broken EPUB, unreadable PDF) is
-  stored with status **Error** and the error message.
+- A file that can't be read (corrupt archive, broken EPUB, unreadable PDF,
+  or an archive with no images) is stored with status **Error** and the error
+  message.
 - The scan continues; the scan summary shows the count.
 - Admins see them in **Settings → Libraries → Problems**, with the error per
   file and a "rescan this file" action.

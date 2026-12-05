@@ -5,6 +5,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 using ComicServer.Data;
+using ComicServer.Models;
 using ComicServer.Models.ModelsDal;
 using ComicServer.Models.ModelsDto;
 using Microsoft.EntityFrameworkCore;
@@ -44,22 +45,28 @@ public class LibraryService : ContextService
         _mediaRoot = NormalizePath(storage.Value.MediaPath);
     }
 
-    /// <summary>All libraries by name. Not paged: a server has a handful.</summary>
+    /// <summary>All libraries by name, with counts. Not paged: a server has a handful.</summary>
     public async Task<List<LibraryDto>> ListAsync()
     {
-        return await _db.Libraries.AsNoTracking()
+        var libraries = await _db.Libraries.AsNoTracking()
             .OrderBy(x => x.Name)
             .Select(ToDtoExpression)
             .ToListAsync();
+
+        await FillCountsAsync(libraries);
+        return libraries;
     }
 
     public async Task<LibraryDto> GetAsync(Guid id)
     {
-        return await _db.Libraries.AsNoTracking()
-                   .Where(x => x.Id == id)
-                   .Select(ToDtoExpression)
-                   .FirstOrDefaultAsync()
-               ?? throw ApiException.NotFound("Library not found.");
+        var library = await _db.Libraries.AsNoTracking()
+                          .Where(x => x.Id == id)
+                          .Select(ToDtoExpression)
+                          .FirstOrDefaultAsync()
+                      ?? throw ApiException.NotFound("Library not found.");
+
+        await FillCountsAsync([library]);
+        return library;
     }
 
     public async Task<LibraryDto> CreateAsync(CreateLibraryRequest request)
@@ -106,7 +113,7 @@ public class LibraryService : ContextService
         await _db.SaveChangesAsync();
 
         _scanSchedule.Sync(library);
-        return ToDtoCompiled(library);
+        return await GetAsync(id);
     }
 
     /// <summary>Removes the library from the server. Files on disk are never touched.</summary>
@@ -168,6 +175,37 @@ public class LibraryService : ContextService
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+    }
+
+    /// <summary>Series/book counts and missing/error badges, in two grouped queries for all libraries at once.</summary>
+    private async Task FillCountsAsync(List<LibraryDto> libraries)
+    {
+        var ids = libraries.Select(x => x.Id).ToList();
+
+        // Visible books only (the global filters apply)
+        var visible = await _db.Books
+            .Where(x => ids.Contains(x.LibraryId))
+            .GroupBy(x => x.LibraryId)
+            .Select(g => new { LibraryId = g.Key, Books = g.Count(), Series = g.Select(b => b.SeriesId).Distinct().Count() })
+            .ToDictionaryAsync(x => x.LibraryId);
+
+        var issues = await _db.Books.IgnoreQueryFilters([AppDbContext.BookFilters.Ready])
+            .Where(x => ids.Contains(x.LibraryId) && x.Status != BookStatus.Ready)
+            .GroupBy(x => new { x.LibraryId, x.Status })
+            .Select(g => new { g.Key.LibraryId, g.Key.Status, Count = g.Count() })
+            .ToListAsync();
+
+        foreach (var library in libraries)
+        {
+            if (visible.TryGetValue(library.Id, out var counts))
+            {
+                library.BookCount = counts.Books;
+                library.SeriesCount = counts.Series;
+            }
+
+            library.MissingCount = issues.Where(x => x.LibraryId == library.Id && x.Status == BookStatus.Missing).Sum(x => x.Count);
+            library.ErrorCount = issues.Where(x => x.LibraryId == library.Id && x.Status == BookStatus.Error).Sum(x => x.Count);
         }
     }
 

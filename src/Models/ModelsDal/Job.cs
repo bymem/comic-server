@@ -23,6 +23,9 @@ public class Job
     /// <summary>What the job is doing now, or the result / error when finished.</summary>
     public string Message { get; set; }
 
+    /// <summary>Counts for a finished scan (null for other job types). Stored as JSON.</summary>
+    public ScanSummary ScanSummary { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }
