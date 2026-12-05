@@ -88,6 +88,7 @@ namespace ComicServer
                 {
                     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
                     options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+                    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
                 });
 
             // Errors are returned as standard ProblemDetails responses
@@ -99,8 +100,19 @@ namespace ComicServer
             services.ConfigureHttpJsonOptions(options =>
             {
                 options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                // Numbers are only numbers (the web default also accepts "5"), so the document says integer, not integer|string
+                options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
             });
-            services.AddOpenApi();
+            services.AddOpenApi(options =>
+            {
+                // Operation ids name the app's generated hooks: SeriesController.List -> useSeriesList
+                options.AddOperationTransformer((operation, context, _) =>
+                {
+                    var route = context.Description.ActionDescriptor.RouteValues;
+                    operation.OperationId = $"{route["controller"]}{route["action"]}";
+                    return Task.CompletedTask;
+                });
+            });
 
             services.AddCors(o => o.AddPolicy("default", builder =>
             {
@@ -208,8 +220,19 @@ namespace ComicServer
             app.UseStatusCodePages();
 
             // The exported web app (Expo web build) is served from wwwroot
+            // The web app (built into wwwroot). Its bundles have a content hash in the name, so they can be
+            // cached for good; index.html must not be cached or the browser would keep loading old bundles.
+            var webAppFiles = new StaticFileOptions
+            {
+                OnPrepareResponse = context =>
+                {
+                    context.Context.Response.Headers.CacheControl = context.Context.Request.Path.StartsWithSegments("/_expo/static")
+                        ? "public, max-age=31536000, immutable"
+                        : "no-cache";
+                }
+            };
             app.UseDefaultFiles();
-            app.UseStaticFiles();
+            app.UseStaticFiles(webAppFiles);
 
             app.UseMiddleware<RequestMiddleware>();
             app.UseCors("default");
@@ -230,8 +253,8 @@ namespace ComicServer
                     return Task.CompletedTask;
                 }).AllowAnonymous();
 
-                // Everything else is a client-side route of the web app
-                endpoints.MapFallbackToFile("index.html").AllowAnonymous();
+                // Any other path is a web app route (e.g. /library): serve the app and let it route
+                endpoints.MapFallbackToFile("index.html", webAppFiles).AllowAnonymous();
             });
         }
     }

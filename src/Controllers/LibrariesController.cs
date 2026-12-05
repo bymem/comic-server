@@ -37,6 +37,7 @@ public class LibrariesController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = Extensions.RoleAdmin)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<LibraryDto> Create(CreateLibraryRequest request)
     {

@@ -4,8 +4,7 @@ Working name: **Comic Server** (final name TBD).
 
 A self-hosted comics, manga and e-book server with one client app for phone,
 tablet, Apple TV and web. Stump is the stepping stone: we copy what it does
-well, fix what it doesn't, and reuse its MIT-licensed mobile code where it
-saves time.
+well, fix what it doesn't, and reuse its mobile code where it saves time.
 
 The spec is written in parts. Each part is reviewed and agreed before the
 next one starts.
@@ -100,7 +99,8 @@ The only app-only screen is **Settings → Offline storage** (see 1.6).
 Platform-specific *code* (not UI) is allowed where unavoidable, e.g. file
 storage for downloads.
 
-**Reuse from Stump's app (MIT):** theme tokens, `components/ui/*`, list/grid
+**Reuse from Stump's app (GPL-3.0 — so our `app/` is GPL-3.0 too; the rest of
+the Stump repo is MIT):** theme tokens, `components/ui/*`, list/grid
 item components, book menu patterns, and the native Readium module
 (`apps/expo/modules/readium`). We copy and adapt — we do not keep Stump's API
 client, it talks to our new server instead.

@@ -1,30 +1,41 @@
 # Comic Server
 
-Self-hosted comics, manga and e-book server. ASP.NET Core 10 Web API + Postgres.
+Self-hosted comics, manga and e-book server. ASP.NET Core 10 Web API + Postgres, with one Expo client
+app for phone, tablet and web.
 The full specification is in [comic-server-spec.md](comic-server-spec.md).
 
 ## Structure
 
 Everything the server *runs* lives in `src/`. Everything you need to *run it* stays at the root.
-The Expo client app (phone, tablet, web) will live in `app/`.
+The Expo client app (phone, tablet, web) lives in `app/`; its web build is served by the server.
 
 ```
 .
-├── Dockerfile                     # Builds src/ into a runnable image
+├── Dockerfile                     # Builds src/ + the web app into one runnable image
 ├── docker-compose.example.yaml    # Copy to docker-compose.yaml (gitignored)
+├── docker-compose.dev.yaml        # Development stack with live-reloading web app
 ├── .env.example                   # Copy to .env (gitignored), used by compose
 ├── ComicServer.sln                # Points at src/ComicServer.csproj
-└── src/                    # The server
-    ├── ComicServer.csproj
-    ├── Program.cs          # Host bootstrap only
-    ├── Startup.cs          # All service/pipeline configuration
-    ├── Controllers/        # Thin REST controllers, routes under /api/v1
-    ├── Services/           # The actual logic
-    ├── Data/               # AppDbContext, EF configurations, migrations
-    ├── Models/ModelsDal/   # EF Core entities
-    ├── Models/ModelsDto/   # Request/response shapes
-    ├── Authentication/
-    └── Properties/         # launchSettings.json
+├── src/                    # The server
+│   ├── ComicServer.csproj
+│   ├── Program.cs          # Host bootstrap only
+│   ├── Startup.cs          # All service/pipeline configuration
+│   ├── Controllers/        # Thin REST controllers, routes under /api/v1
+│   ├── Services/           # The actual logic
+│   ├── Data/               # AppDbContext, EF configurations, migrations
+│   ├── Models/ModelsDal/   # EF Core entities
+│   ├── Models/ModelsDto/   # Request/response shapes
+│   ├── Authentication/
+│   └── Properties/         # launchSettings.json
+└── app/                    # The client app (Expo, GPL-3.0 — parts come from Stump's app)
+    ├── openapi.json        # Copy of the server's API description
+    ├── orval.config.ts     # Generates src/api/generated.ts from it
+    └── src/
+        ├── app/            # Screens (Expo Router: file = route)
+        ├── api/            # Generated client + the fetch wrapper (login refresh)
+        ├── components/     # components/ui = base components (from Stump)
+        ├── lib/            # Small helpers
+        └── stores/         # Zustand state (login)
 ```
 
 ## Running
@@ -71,6 +82,24 @@ docker run --rm -v "$PWD":/src -w /src \
   -e "ConnectionStrings__DatabaseConnection=Host=localhost;Database=x;Username=x;Password=x" \
   mcr.microsoft.com/dotnet/sdk:10.0 sh -c 'dotnet restore && dotnet tool install --global dotnet-ef --version 10.0.15 \
     && /root/.dotnet/tools/dotnet-ef migrations add <Name> -o Data/Migrations; rm -rf bin obj; chown -R 1000:1000 Data'
+```
+
+### App development
+
+```bash
+docker compose -f docker-compose.dev.yaml -p comicserver-dev up -d --build
+```
+
+Open `http://<this machine>:8095` — on a computer or a phone on the same network. Code changes in `app/`
+reload in the browser. Server changes need `up -d --build server` again. Test data lives in `.dev/`
+(git-ignored); set `DEV_MEDIA_PATH` to try your own comics folder. To start over (first-run setup
+again), stop the stack and delete `.dev/postgres` and `.dev/config`.
+
+After changing the API, regenerate the app's client:
+
+```bash
+curl -s localhost:18081/openapi/v1.json -o app/openapi.json
+docker compose -f docker-compose.dev.yaml -p comicserver-dev exec web npm run api
 ```
 
 ### Useful URLs

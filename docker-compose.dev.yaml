@@ -1,0 +1,53 @@
+# Development stack: Postgres + the server + the Expo web dev server (live reload).
+#   docker compose -f docker-compose.dev.yaml up -d --build
+#   open http://<this machine>:8095
+# The web dev server forwards /api to the server, so login cookies work like in production.
+# Test data lives in ./.dev (git-ignored); point DEV_MEDIA_PATH at any folder of comics to try your own.
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: comicserver
+      POSTGRES_USER: comicserver
+      POSTGRES_PASSWORD: devpw
+    volumes:
+      - ./.dev/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U comicserver -d comicserver"]
+      interval: 2s
+      retries: 30
+
+  server:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:80
+      ApplicationSettings__JWTSecret: dev-secret-that-is-long-enough-1234567890
+      ConnectionStrings__DatabaseConnection: Host=db;Database=comicserver;Username=comicserver;Password=devpw
+    volumes:
+      - ${DEV_MEDIA_PATH:-./.dev/media}:/media
+      - ./.dev/config:/config
+    ports:
+      # API directly, for curl and the OpenAPI document (npm run api)
+      - "127.0.0.1:18081:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: node:22
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    environment:
+      HOME: /tmp
+      API_PROXY: http://server:80
+      EXPO_NO_TELEMETRY: "1"
+    volumes:
+      - ./app:/app
+    command: sh -c "npm install --no-audit --no-fund && npx expo start --port 8095"
+    tty: true
+    ports:
+      - "8095:8095"
+    depends_on:
+      - server

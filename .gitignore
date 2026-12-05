@@ -32,3 +32,6 @@ docker-compose.yaml
 *.sln.docstates
 *.DotSettings.user
 _ReSharper*/
+
+# Local dev stack data (test media, database, config)
+/.dev/

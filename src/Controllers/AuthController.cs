@@ -35,6 +35,7 @@ public class AuthController : ControllerBase
     /// <summary>Creates the admin account on a fresh server and logs in. Fails once any user exists.</summary>
     [HttpPost("setup")]
     [EnableRateLimiting(Startup.AuthRateLimit)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<AuthResponse> Setup(LoginRequest request)
     {
@@ -43,6 +44,7 @@ public class AuthController : ControllerBase
 
     [HttpPost("login")]
     [EnableRateLimiting(Startup.AuthRateLimit)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<AuthResponse> Login(LoginRequest request)
     {
@@ -54,6 +56,7 @@ public class AuthController : ControllerBase
     /// (and gets the new tokens as cookies again).
     /// </summary>
     [HttpPost("refresh")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<AuthResponse> Refresh([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshRequest request)
     {

@@ -1,0 +1,30 @@
+import * as React from 'react'
+import { TextInput, type TextInputProps, View } from 'react-native'
+
+import { Text } from './text'
+import { RawInput } from './raw-input'
+
+export type InputProps = {
+	label?: string
+	errorMessage?: string
+} & TextInputProps
+
+const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(
+	({ label, errorMessage, ...props }, ref) => {
+		return (
+			<View className="gap-1.5 w-full">
+				{label && <FieldLabel>{label}</FieldLabel>}
+				<RawInput {...props} isInvalid={!!errorMessage} ref={ref} />
+				{errorMessage && <Text className="text-sm text-fill-danger">{errorMessage}</Text>}
+			</View>
+		)
+	},
+)
+Input.displayName = 'Input'
+
+/** The label above a form field; also for fields that aren't text inputs (pickers, segmented controls). */
+function FieldLabel({ children }: { children: React.ReactNode }) {
+	return <Text className="text-base font-medium text-foreground-muted">{children}</Text>
+}
+
+export { FieldLabel, Input }

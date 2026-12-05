@@ -5,4 +5,9 @@
 **/obj/
 config/
 postgres/
-app/
+.dev/
+app/node_modules/
+app/.expo/
+app/dist/
+app/ios/
+app/android/
