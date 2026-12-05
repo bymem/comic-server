@@ -1315,7 +1315,42 @@
         }
       }
     },
-    "/api/v1/books/{id}/epub/{version}/{path}": {
+    "/api/v1/books/{id}/epub/{access}/positions.json": {
+      "get": {
+        "tags": [
+          "Epub"
+        ],
+        "operationId": "EpubPositionsWithAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "access",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.readium.position-list+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{id}/epub/{access}/{version}/{path}": {
       "get": {
         "tags": [
           "Epub"
@@ -1329,6 +1364,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "access",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -1366,6 +1409,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FileResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }

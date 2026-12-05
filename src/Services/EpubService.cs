@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using ComicServer.Data;
 using ComicServer.Media;
@@ -7,6 +9,7 @@ using ComicServer.Models;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 namespace ComicServer.Services;
 
@@ -20,12 +23,50 @@ public class EpubService : ContextService
 
     private readonly AppDbContext _db;
     private readonly IMemoryCache _cache;
+    private readonly byte[] _accessKey;
 
-    public EpubService(AppDbContext db, IMemoryCache cache)
+    public EpubService(AppDbContext db, IMemoryCache cache, IConfiguration configuration)
     {
         _db = db;
         _cache = cache;
+        // Own key for reading passes, derived from the server secret (a pass can't be used as a login token)
+        _accessKey = HMACSHA256.HashData(Encoding.UTF8.GetBytes(configuration["ApplicationSettings:JWTSecret"]), "epub-access"u8.ToArray());
     }
+
+    /// <summary>
+    /// A signed pass for one user and one book, put in the book's file URLs ("{days}.{user}.{signature}").
+    /// Needed because Safari doesn't send the login cookie for files the book's pages load (CSS, images).
+    /// Valid until the end of tomorrow (UTC), so the URLs stay the same all day and can be cached.
+    /// </summary>
+    public string CreateAccess(Guid bookId, Guid userId)
+    {
+        long expiresDay = Today() + 1;
+        return $"{expiresDay}.{userId:N}.{Sign(bookId, userId, expiresDay)}";
+    }
+
+    /// <summary>Throws unless the pass was made by this server for this book and hasn't expired.</summary>
+    public void CheckAccess(Guid bookId, string access)
+    {
+        string[] parts = (access ?? "").Split('.');
+        bool valid = parts.Length == 3
+                     && long.TryParse(parts[0], out long expiresDay)
+                     && expiresDay >= Today()
+                     && Guid.TryParseExact(parts[1], "N", out var userId)
+                     && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(parts[2]), Encoding.ASCII.GetBytes(Sign(bookId, userId, expiresDay)));
+        if (!valid)
+        {
+            throw ApiException.Forbidden("This reading link has expired. Open the book again.");
+        }
+    }
+
+    private string Sign(Guid bookId, Guid userId, long expiresDay)
+    {
+        byte[] hash = HMACSHA256.HashData(_accessKey, Encoding.ASCII.GetBytes($"{bookId:N}|{userId:N}|{expiresDay}"));
+        // 128 bits is plenty; URL-safe base64
+        return Convert.ToBase64String(hash, 0, 16).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
+
+    private static long Today() => (DateTime.UtcNow - DateTime.UnixEpoch).Days;
 
     private record EpubFile(Guid Id, string Path, DateTime FileModifiedAt)
     {

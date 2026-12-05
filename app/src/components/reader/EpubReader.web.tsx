@@ -162,9 +162,12 @@ export function EpubReader({ book, startLocator, settings, onSettingsChange, onC
 			if (!manifest) {
 				throw new Error("The book couldn't be opened.")
 			}
-			manifest.setSelfLink(manifestUrl)
-			// The manifest's links are relative to it
-			const publication = new Publication({ manifest, fetcher: new HttpFetcher(authFetch, manifestUrl) })
+			// The manifest's links are relative to it, and are loaded under the reading pass the server sent along:
+			// Safari doesn't send the login cookie for files the book's pages load themselves (CSS, images)
+			const access = response.headers.get('X-Epub-Access') ?? ''
+			const baseUrl = new URL(`/api/v1/books/${book.id}/epub/${encodeURIComponent(access)}/manifest.json`, window.location.origin).href
+			manifest.setSelfLink(baseUrl)
+			const publication = new Publication({ manifest, fetcher: new HttpFetcher(authFetch, baseUrl) })
 			const positions = await publication.positionsFromManifest()
 			if (cancelled) {
 				return
