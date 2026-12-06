@@ -10,6 +10,7 @@ using ComicServer.Jobs;
 using ComicServer.Services;
 using Hangfire;
 using Hangfire.PostgreSql;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -29,6 +30,9 @@ namespace ComicServer
     {
         /// <summary>Rate limit policy for login and setup (per client IP).</summary>
         public const string AuthRateLimit = "auth";
+
+        /// <summary>Picks the login per request: app passwords for /opds, tokens for everything else.</summary>
+        private const string LoginScheme = "Login";
 
         public Startup(IConfiguration configuration)
         {
@@ -62,6 +66,8 @@ namespace ComicServer
             services.AddScoped<SeriesService>();
             services.AddScoped<BookService>();
             services.AddScoped<SearchService>();
+            services.AddScoped<OpdsService>();
+            services.AddScoped<DeletionService>();
             services.AddScoped<ReaderService>();
             services.AddScoped<EpubService>();
             services.AddScoped<ProgressService>();
@@ -166,13 +172,21 @@ namespace ComicServer
             var jwtKey = Encoding.UTF8.GetBytes(jwtSecret);
 
             // Jwt Authentication — the web app sends the token as an httpOnly "token" cookie,
-            // the native app as a normal Authorization: Bearer header (used when there is no cookie)
+            // the native app as a normal Authorization: Bearer header (used when there is no cookie).
+            // OPDS reader apps (everything under /opds) log in with HTTP Basic and an app password instead.
             services.AddAuthentication(x =>
                 {
-                    x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                    x.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-                    x.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+                    x.DefaultAuthenticateScheme = LoginScheme;
+                    x.DefaultChallengeScheme = LoginScheme;
+                    x.DefaultScheme = LoginScheme;
                 })
+                .AddPolicyScheme(LoginScheme, null, x =>
+                {
+                    x.ForwardDefaultSelector = context => context.Request.Path.StartsWithSegments("/opds")
+                        ? OpdsAuthenticationHandler.SchemeName
+                        : JwtBearerDefaults.AuthenticationScheme;
+                })
+                .AddScheme<AuthenticationSchemeOptions, OpdsAuthenticationHandler>(OpdsAuthenticationHandler.SchemeName, null)
                 .AddJwtBearer(x =>
                 {
                     // Keep claim names exactly as TokenService writes them ("sub", "role", …)
@@ -273,12 +287,15 @@ namespace ComicServer
                 endpoints.MapControllers();
                 endpoints.MapOpenApi().AllowAnonymous();
 
-                // Unknown API routes are a 404, never the web app's index.html
-                endpoints.MapFallback("/api/{**path}", context =>
+                // Unknown API and OPDS routes are a 404, never the web app's index.html
+                foreach (string pattern in new[] { "/api/{**path}", "/opds/{**path}" })
                 {
-                    context.Response.StatusCode = StatusCodes.Status404NotFound;
-                    return Task.CompletedTask;
-                }).AllowAnonymous();
+                    endpoints.MapFallback(pattern, context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status404NotFound;
+                        return Task.CompletedTask;
+                    }).AllowAnonymous();
+                }
 
                 // Any other path is a web app route (e.g. /library): serve the app and let it route
                 endpoints.MapFallbackToFile("index.html", webAppFiles).AllowAnonymous();

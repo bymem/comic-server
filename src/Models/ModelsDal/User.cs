@@ -29,6 +29,9 @@ public class User
     /// <summary>With an age limit: also hide books that have no age rating.</summary>
     public bool HideUnrated { get; set; }
 
+    /// <summary>OPDS page streaming moves the reading progress (spec 8.5). Off by default: browsing pages would move it too.</summary>
+    public bool OpdsPageProgress { get; set; }
+
     /// <summary>When the profile picture was last uploaded (the image's cache version); null = initials avatar.</summary>
     public DateTime? AvatarUpdatedAt { get; set; }
 

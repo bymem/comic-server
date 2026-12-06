@@ -26,9 +26,14 @@ public class CollectionsController : ControllerBase
     /// <summary>Select mode and the long-press menu (spec 6.6): one action on many books.</summary>
     [HttpPost("books/batch")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Batch(BookBatchRequest request)
+    public async Task<IActionResult> Batch(BookBatchRequest request, [FromServices] DeletionService deletion)
     {
         var userId = User.GetUserId();
+        if (request.Action == BookBatchAction.MarkForDeletion && !User.IsInRole(Extensions.RoleAdmin))
+        {
+            throw ApiException.Forbidden("Only admins can mark books for deletion.");
+        }
+
         var ids = request.BookIds;
         var task = request.Action switch
         {
@@ -38,6 +43,7 @@ public class CollectionsController : ControllerBase
             BookBatchAction.Unfavorite => _collections.ClearManyAsync<Favorite>(userId, ids),
             BookBatchAction.WantToRead => _collections.SetManyAsync<WantToRead>(userId, ids),
             BookBatchAction.DontWantToRead => _collections.ClearManyAsync<WantToRead>(userId, ids),
+            BookBatchAction.MarkForDeletion => deletion.MarkAsync(userId, ids),
             _ => throw ApiException.BadRequest("Unknown action.")
         };
         await task;

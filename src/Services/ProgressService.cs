@@ -51,7 +51,7 @@ public class ProgressService : ContextService
     /// Saves the user's page (EPUB: position + locator) in a book. Reaching the last page (EPUB: 99 %) finishes
     /// the read-through; reading on in a finished book from before the end starts a new one. Also adds the reading time and pages to today's activity (stats).
     /// </summary>
-    public async Task<ProgressDto> SaveAsync(Guid userId, Guid deviceId, Guid bookId, SaveProgressRequest request)
+    public async Task<ProgressDto> SaveAsync(Guid userId, Guid? deviceId, Guid bookId, SaveProgressRequest request)
     {
         var book = await _db.Books.AsNoTracking()
                        .Where(x => x.Id == bookId)

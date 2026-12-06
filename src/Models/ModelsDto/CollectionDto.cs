@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using ComicServer.Models;
 
 namespace ComicServer.Models.ModelsDto;
 
@@ -97,4 +98,37 @@ public class BookBatchRequest
 
     [Required]
     public BookBatchAction? Action { get; set; }
+}
+
+/// <summary>A book on Settings → Marked for deletion (admin).</summary>
+public class MarkedBookDto
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; }
+    public string SeriesName { get; set; }
+    public string LibraryName { get; set; }
+    public BookKind Kind { get; set; }
+    public string FileName { get; set; }
+
+    /// <summary>The library folder is writable, so "Delete file" is possible.</summary>
+    public bool CanDeleteFile { get; set; }
+
+    public DateTime MarkedAt { get; set; }
+
+    /// <summary>The admin who marked it; null if that account is gone.</summary>
+    public string MarkedBy { get; set; }
+
+    public ThumbnailDto Thumbnail { get; set; }
+}
+
+public class MarkedBooksRequest
+{
+    [Required, MinLength(1)]
+    public List<Guid> BookIds { get; set; }
+}
+
+public class DeleteMarkedBooksRequest : MarkedBooksRequest
+{
+    /// <summary>True: delete the files from disk too. False: remove from the server only (the files stay, scans skip them).</summary>
+    public bool DeleteFiles { get; set; }
 }

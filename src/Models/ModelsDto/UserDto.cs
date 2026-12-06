@@ -27,6 +27,14 @@ public class UserDto
 
     /// <summary>The user has a PIN (one for all devices).</summary>
     public bool HasPin { get; set; }
+
+    /// <summary>Pages fetched by OPDS reader apps count as reading progress.</summary>
+    public bool OpdsPageProgress { get; set; }
+}
+
+public class OpdsSettingsRequest
+{
+    public bool PageProgress { get; set; }
 }
 
 /// <summary>The settings an admin sets for a user, shared by create and update.</summary>

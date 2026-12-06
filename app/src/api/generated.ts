@@ -63,6 +63,7 @@ export interface UserDto {
   /** @nullable */
   avatarUpdatedAt?: string | null;
   hasPin?: boolean;
+  opdsPageProgress?: boolean;
 }
 
 export interface AuthResponse {
@@ -87,6 +88,7 @@ export const BookBatchAction = {
   Unfavorite: 'Unfavorite',
   WantToRead: 'WantToRead',
   DontWantToRead: 'DontWantToRead',
+  MarkForDeletion: 'MarkForDeletion',
 } as const;
 
 export interface BookBatchRequest {
@@ -374,6 +376,15 @@ export interface CreateUserRequest {
   hiddenLibraryIds?: string[] | null;
 }
 
+export interface DeleteMarkedBooksRequest {
+  deleteFiles?: boolean;
+  /**
+     * @minItems 1
+     * @nullable
+     */
+  bookIds: string[] | null;
+}
+
 export type DevicePlatform = typeof DevicePlatform[keyof typeof DevicePlatform];
 
 
@@ -622,6 +633,32 @@ export interface LoginRequest {
   installId?: string | null;
 }
 
+export interface MarkedBookDto {
+  id?: string;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  seriesName?: string | null;
+  /** @nullable */
+  libraryName?: string | null;
+  kind?: BookKind;
+  /** @nullable */
+  fileName?: string | null;
+  canDeleteFile?: boolean;
+  markedAt?: string;
+  /** @nullable */
+  markedBy?: string | null;
+  thumbnail?: ThumbnailDto;
+}
+
+export interface MarkedBooksRequest {
+  /**
+     * @minItems 1
+     * @nullable
+     */
+  bookIds: string[] | null;
+}
+
 export interface SeriesDto {
   id?: string;
   libraryId?: string;
@@ -637,6 +674,10 @@ export interface MarkedItemsDto {
   series?: SeriesDto[] | null;
   /** @nullable */
   books?: BookDto[] | null;
+}
+
+export interface OpdsSettingsRequest {
+  pageProgress?: boolean;
 }
 
 export interface PagedResultOfBookDto {
@@ -1667,6 +1708,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAccountRemovePinMutationOptions(options), queryClient);
+    }
+
+export const getAccountSetOpdsSettingsUrl = () => {
+
+
+
+
+  return `/api/v1/account/opds`
+}
+
+export const accountSetOpdsSettings = async (opdsSettingsRequest: OpdsSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<UserDto> => {
+
+  return apiFetch<UserDto>(getAccountSetOpdsSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(opdsSettingsRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountSetOpdsSettingsMutationKey = () => ['accountSetOpdsSettings'] as const;
+
+export const getAccountSetOpdsSettingsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountSetOpdsSettings>>, TError,AccountSetOpdsSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountSetOpdsSettings>>, TError,AccountSetOpdsSettingsMutationVariables, TContext> => {
+
+const mutationKey = getAccountSetOpdsSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountSetOpdsSettings>>, AccountSetOpdsSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountSetOpdsSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountSetOpdsSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof accountSetOpdsSettings>>>
+    export type AccountSetOpdsSettingsMutationBody = OpdsSettingsRequest
+    export type AccountSetOpdsSettingsMutationError = unknown
+    export type AccountSetOpdsSettingsMutationVariables = {data: OpdsSettingsRequest}
+
+    export const useAccountSetOpdsSettings = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountSetOpdsSettings>>, TError,AccountSetOpdsSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountSetOpdsSettings>>,
+        TError,
+        AccountSetOpdsSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountSetOpdsSettingsMutationOptions(options), queryClient);
     }
 
 export const getAccountListAppPasswordsUrl = () => {
@@ -6329,6 +6438,236 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLibraryIssuesRescanMutationOptions(options), queryClient);
+    }
+
+export const getMarkedForDeletionListUrl = () => {
+
+
+
+
+  return `/api/v1/marked-for-deletion`
+}
+
+export const markedForDeletionList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MarkedBookDto[]> => {
+
+  return apiFetch<MarkedBookDto[]>(getMarkedForDeletionListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkedForDeletionListQueryKey = () => {
+    return [
+    `/api/v1/marked-for-deletion`
+    ] as const;
+    }
+
+
+export const getMarkedForDeletionListQueryOptions = <TData = Awaited<ReturnType<typeof markedForDeletionList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof markedForDeletionList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMarkedForDeletionListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof markedForDeletionList>>> = ({ signal }) => markedForDeletionList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof markedForDeletionList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MarkedForDeletionListQueryResult = NonNullable<Awaited<ReturnType<typeof markedForDeletionList>>>
+export type MarkedForDeletionListQueryError = unknown
+
+
+export function useMarkedForDeletionList<TData = Awaited<ReturnType<typeof markedForDeletionList>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof markedForDeletionList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof markedForDeletionList>>,
+          TError,
+          Awaited<ReturnType<typeof markedForDeletionList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarkedForDeletionList<TData = Awaited<ReturnType<typeof markedForDeletionList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof markedForDeletionList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof markedForDeletionList>>,
+          TError,
+          Awaited<ReturnType<typeof markedForDeletionList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarkedForDeletionList<TData = Awaited<ReturnType<typeof markedForDeletionList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof markedForDeletionList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarkedForDeletionList<TData = Awaited<ReturnType<typeof markedForDeletionList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof markedForDeletionList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMarkedForDeletionListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMarkedForDeletionUnmarkUrl = () => {
+
+
+
+
+  return `/api/v1/marked-for-deletion/unmark`
+}
+
+export const markedForDeletionUnmark = async (markedBooksRequest: MarkedBooksRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getMarkedForDeletionUnmarkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(markedBooksRequest)
+  }
+);}
+
+
+
+
+
+export const getMarkedForDeletionUnmarkMutationKey = () => ['markedForDeletionUnmark'] as const;
+
+export const getMarkedForDeletionUnmarkMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markedForDeletionUnmark>>, TError,MarkedForDeletionUnmarkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markedForDeletionUnmark>>, TError,MarkedForDeletionUnmarkMutationVariables, TContext> => {
+
+const mutationKey = getMarkedForDeletionUnmarkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markedForDeletionUnmark>>, MarkedForDeletionUnmarkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  markedForDeletionUnmark(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkedForDeletionUnmarkMutationResult = NonNullable<Awaited<ReturnType<typeof markedForDeletionUnmark>>>
+    export type MarkedForDeletionUnmarkMutationBody = MarkedBooksRequest
+    export type MarkedForDeletionUnmarkMutationError = unknown
+    export type MarkedForDeletionUnmarkMutationVariables = {data: MarkedBooksRequest}
+
+    export const useMarkedForDeletionUnmark = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markedForDeletionUnmark>>, TError,MarkedForDeletionUnmarkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markedForDeletionUnmark>>,
+        TError,
+        MarkedForDeletionUnmarkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkedForDeletionUnmarkMutationOptions(options), queryClient);
+    }
+
+export const getMarkedForDeletionDeleteUrl = () => {
+
+
+
+
+  return `/api/v1/marked-for-deletion/delete`
+}
+
+export const markedForDeletionDelete = async (deleteMarkedBooksRequest: DeleteMarkedBooksRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getMarkedForDeletionDeleteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(deleteMarkedBooksRequest)
+  }
+);}
+
+
+
+
+
+export const getMarkedForDeletionDeleteMutationKey = () => ['markedForDeletionDelete'] as const;
+
+export const getMarkedForDeletionDeleteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markedForDeletionDelete>>, TError,MarkedForDeletionDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markedForDeletionDelete>>, TError,MarkedForDeletionDeleteMutationVariables, TContext> => {
+
+const mutationKey = getMarkedForDeletionDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markedForDeletionDelete>>, MarkedForDeletionDeleteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  markedForDeletionDelete(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkedForDeletionDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof markedForDeletionDelete>>>
+    export type MarkedForDeletionDeleteMutationBody = DeleteMarkedBooksRequest
+    export type MarkedForDeletionDeleteMutationError = unknown
+    export type MarkedForDeletionDeleteMutationVariables = {data: DeleteMarkedBooksRequest}
+
+    export const useMarkedForDeletionDelete = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markedForDeletionDelete>>, TError,MarkedForDeletionDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markedForDeletionDelete>>,
+        TError,
+        MarkedForDeletionDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkedForDeletionDeleteMutationOptions(options), queryClient);
     }
 
 export const getReaderSettingsGetUrl = (libraryId: string,) => {

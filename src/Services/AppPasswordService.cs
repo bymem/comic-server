@@ -7,10 +7,11 @@ using ComicServer.Data;
 using ComicServer.Models.ModelsDal;
 using ComicServer.Models.ModelsDto;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ComicServer.Services;
 
-/// <summary>App passwords for external (OPDS) readers, spec 5.8. Login with them comes with OPDS (Part 8).</summary>
+/// <summary>App passwords for external (OPDS) readers, spec 5.8; they log in with HTTP Basic (spec 8.2).</summary>
 public class AppPasswordService
 {
     private const int MaxPerUser = 20;
@@ -18,11 +19,52 @@ public class AppPasswordService
     // No 0/o, 1/l/i: the password may be typed by hand on a phone
     private const string Alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
 
-    private readonly AppDbContext _db;
+    // "Last used" is written at most this often: reader apps send the password with every page
+    private static readonly TimeSpan LastUsedResolution = TimeSpan.FromMinutes(10);
 
-    public AppPasswordService(AppDbContext db)
+    // A verified login is remembered this long, so page streaming doesn't hit the database twice per page
+    private static readonly TimeSpan VerifiedFor = TimeSpan.FromMinutes(1);
+
+    private readonly AppDbContext _db;
+    private readonly IMemoryCache _cache;
+
+    public AppPasswordService(AppDbContext db, IMemoryCache cache)
     {
         _db = db;
+        _cache = cache;
+    }
+
+    public record VerifiedUser(Guid UserId, string Username, bool IsAdmin);
+
+    /// <summary>The user for a username + app password, or null. A revoked password stops working within a minute.</summary>
+    public async Task<VerifiedUser> VerifyAsync(string username, string password)
+    {
+        string normalized = AuthService.NormalizeUsername(username);
+        string hash = TokenService.HashRefreshToken(password.Trim().ToLowerInvariant());
+        var key = ("app-password", normalized, hash);
+        if (_cache.TryGetValue(key, out VerifiedUser cached))
+        {
+            return cached;
+        }
+
+        var match = await _db.AppPasswords.AsNoTracking()
+            .Where(x => x.Hash == hash)
+            .Join(_db.Users.Where(u => u.NormalizedUsername == normalized), x => x.UserId, u => u.Id,
+                (x, u) => new { x.Id, x.LastUsedAt, User = new VerifiedUser(u.Id, u.Username, u.IsAdmin) })
+            .FirstOrDefaultAsync();
+        if (match == null)
+        {
+            return null;
+        }
+
+        var now = DateTime.UtcNow;
+        if (match.LastUsedAt == null || now - match.LastUsedAt > LastUsedResolution)
+        {
+            await _db.AppPasswords.Where(x => x.Id == match.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.LastUsedAt, now));
+        }
+
+        _cache.Set(key, match.User, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = VerifiedFor });
+        return match.User;
     }
 
     public async Task<List<AppPasswordDto>> ListAsync(Guid userId)

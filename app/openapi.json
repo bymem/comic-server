@@ -210,6 +210,56 @@
         }
       }
     },
+    "/api/v1/account/opds": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "AccountSetOpdsSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpdsSettingsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpdsSettingsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpdsSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/app-passwords": {
       "get": {
         "tags": [
@@ -2494,6 +2544,111 @@
         }
       }
     },
+    "/api/v1/marked-for-deletion": {
+      "get": {
+        "tags": [
+          "MarkedForDeletion"
+        ],
+        "operationId": "MarkedForDeletionList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarkedBookDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarkedBookDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarkedBookDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marked-for-deletion/unmark": {
+      "post": {
+        "tags": [
+          "MarkedForDeletion"
+        ],
+        "operationId": "MarkedForDeletionUnmark",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkedBooksRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkedBooksRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkedBooksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/marked-for-deletion/delete": {
+      "post": {
+        "tags": [
+          "MarkedForDeletion"
+        ],
+        "operationId": "MarkedForDeletionDelete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMarkedBooksRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMarkedBooksRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMarkedBooksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/libraries/{libraryId}/reader-settings": {
       "get": {
         "tags": [
@@ -4290,6 +4445,7 @@
           "Unfavorite",
           "WantToRead",
           "DontWantToRead",
+          "MarkForDeletion",
           null
         ]
       },
@@ -4870,6 +5026,28 @@
           "Saturday"
         ]
       },
+      "DeleteMarkedBooksRequest": {
+        "required": [
+          "bookIds"
+        ],
+        "type": "object",
+        "properties": {
+          "deleteFiles": {
+            "type": "boolean"
+          },
+          "bookIds": {
+            "minItems": 1,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "DeviceDto": {
         "type": "object",
         "properties": {
@@ -5353,6 +5531,77 @@
           }
         }
       },
+      "MarkedBookDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seriesName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "libraryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BookKind"
+          },
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canDeleteFile": {
+            "type": "boolean"
+          },
+          "markedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "markedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "thumbnail": {
+            "$ref": "#/components/schemas/ThumbnailDto"
+          }
+        }
+      },
+      "MarkedBooksRequest": {
+        "required": [
+          "bookIds"
+        ],
+        "type": "object",
+        "properties": {
+          "bookIds": {
+            "minItems": 1,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "MarkedItemsDto": {
         "type": "object",
         "properties": {
@@ -5373,6 +5622,14 @@
             "items": {
               "$ref": "#/components/schemas/BookDto"
             }
+          }
+        }
+      },
+      "OpdsSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "pageProgress": {
+            "type": "boolean"
           }
         }
       },
@@ -6593,6 +6850,9 @@
           },
           "hasPin": {
             "type": "boolean"
+          },
+          "opdsPageProgress": {
+            "type": "boolean"
           }
         }
       }
@@ -6628,6 +6888,9 @@
     },
     {
       "name": "LibraryIssues"
+    },
+    {
+      "name": "MarkedForDeletion"
     },
     {
       "name": "ReaderSettings"

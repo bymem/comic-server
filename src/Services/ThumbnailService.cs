@@ -36,11 +36,13 @@ public class ThumbnailService : ContextService
 
     /// <summary>
     /// The thumbnail file of a visible book with its version (generation time), or null when the book is
-    /// hidden/unknown or has no thumbnail.
+    /// hidden/unknown or has no thumbnail. <paramref name="includeMarked"/>: also books marked for deletion
+    /// (for the admin's Marked for deletion screen).
     /// </summary>
-    public async Task<(string Path, DateTime Version)?> FindAsync(Guid bookId, ThumbnailSize size)
+    public async Task<(string Path, DateTime Version)?> FindAsync(Guid bookId, ThumbnailSize size, bool includeMarked = false)
     {
-        var book = await _db.Books.AsNoTracking()
+        var books = includeMarked ? _db.Books.IgnoreQueryFilters([AppDbContext.BookFilters.NotMarkedForDeletion]) : _db.Books;
+        var book = await books.AsNoTracking()
             .Where(x => x.Id == bookId && x.HasThumbnail && x.ThumbnailGeneratedAt != null)
             .Select(x => new { x.ThumbnailGeneratedAt })
             .FirstOrDefaultAsync();

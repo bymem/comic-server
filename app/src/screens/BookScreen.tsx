@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { BookOpen } from 'lucide-react-native'
+import { BookOpen, Trash2 } from 'lucide-react-native'
 import { Pressable, View } from 'react-native'
 
 import { type BookDetailDto, BookKind, useBooksGet } from '~/api/generated'
@@ -9,7 +9,9 @@ import { EditableTags } from '~/components/browse/Tags'
 import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
 import { Button, Icon, Text } from '~/components/ui'
+import { useMarkForDeletion } from '~/hooks/useMarkForDeletion'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { useAuthStore } from '~/stores/auth'
 
 const kindLabels: Record<BookKind, string> = {
 	Cbz: 'CBZ',
@@ -24,6 +26,8 @@ export default function BookScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const book = useBooksGet(id)
 	const href = useBrowseHref()
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
+	const markForDeletion = useMarkForDeletion()
 	const data = book.data
 
 	return (
@@ -71,6 +75,17 @@ export default function BookScreen() {
 							<ListRow label="Added" value={data.createdAt ? new Date(data.createdAt).toLocaleDateString() : undefined} />
 							<ListRow label={data.fileName ?? ''} />
 						</ListGroup>
+
+						{isAdmin && (
+							<ListGroup>
+								<ListRow
+									icon={Trash2}
+									label="Mark for deletion"
+									destructive
+									onPress={() => markForDeletion([data.id!]).then((marked) => marked && router.replace(href.series(data.seriesId!)))}
+								/>
+							</ListGroup>
+						)}
 					</View>
 				</View>
 			)}

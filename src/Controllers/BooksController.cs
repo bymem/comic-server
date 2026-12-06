@@ -99,7 +99,7 @@ public class BooksController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Thumbnail(Guid id, [FromQuery] ThumbnailSize size = ThumbnailSize.Grid, [FromQuery] long? v = null)
     {
-        var file = await _thumbnails.FindAsync(id, size);
+        var file = await _thumbnails.FindAsync(id, size, includeMarked: User.IsInRole(Extensions.RoleAdmin));
         if (file == null)
         {
             return NotFound();

@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native'
 
 import { booksSaveProgress } from '~/api/generated'
 import { setLocalEpubPosition, setLocalPage } from '~/lib/localPositions'
+import { queryPath } from '~/lib/queryPath'
 
 /** An e-book's exact spot: the Readium locator as JSON, and how far through the book (0–1). */
 export type EpubProgress = { locator: string; progression: number }
@@ -83,9 +84,8 @@ export function useReadingProgress(bookId: string, page: number, startPage: numb
 		return () => {
 			subscription.remove()
 			save()
-			// Book pages, lists and "Continue reading" show the new progress
-			queryClient.invalidateQueries({ predicate: (query) => String(query.queryKey[0]).startsWith('/api/v1/books') })
-			queryClient.invalidateQueries({ predicate: (query) => String(query.queryKey[0]).startsWith('/api/v1/search') })
+			// Book pages, lists (paged ones too) and "Continue reading" show the new progress
+			queryClient.invalidateQueries({ predicate: (query) => /^\/api\/v1\/(books|search|smart-lists|reading-lists|collections)/.test(queryPath(query)) })
 		}
 	}, [save, queryClient])
 

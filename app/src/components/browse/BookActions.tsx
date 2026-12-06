@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { BookCheck, BookmarkCheck, BookmarkMinus, BookmarkPlus, BookOpen, BookX, Heart, HeartOff, ListPlus, ShieldCheck, Tag } from 'lucide-react-native'
+import { BookCheck, BookmarkCheck, BookmarkMinus, BookmarkPlus, BookOpen, BookX, Heart, HeartOff, ListPlus, ShieldCheck, Tag, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { ActivityIndicator } from 'react-native'
 
@@ -11,6 +11,7 @@ import { Chips } from '~/components/Chips'
 import { ListGroup, ListRow } from '~/components/List'
 import { Sheet } from '~/components/Sheet'
 import { Text } from '~/components/ui'
+import { useMarkForDeletion } from '~/hooks/useMarkForDeletion'
 import { useSetMark } from '~/hooks/useMarks'
 import { ageChoices, ageLabel } from '~/lib/ageRatings'
 import { useAuthStore } from '~/stores/auth'
@@ -21,12 +22,14 @@ function useRefreshAll() {
 	return () => queryClient.invalidateQueries()
 }
 
-/** The long-press menu of a book card (spec 6.2–6.6): read, heart, want to read, reading list, read/unread, tags. */
+/** The long-press menu of a book card (spec 6.2–6.6): read, heart, want to read, reading list, read/unread, tags, mark for deletion (admin). */
 export function BookMenuSheet({ bookId, onClose }: { bookId: string; onClose: () => void }) {
 	const book = useBooksGet(bookId)
 	const setMark = useSetMark()
 	const refreshAll = useRefreshAll()
 	const canEditTags = useCanEditTags()
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
+	const markForDeletion = useMarkForDeletion()
 	const [step, setStep] = useState<'menu' | 'list' | 'tags'>('menu')
 	const data = book.data
 
@@ -67,6 +70,9 @@ export function BookMenuSheet({ bookId, onClose }: { bookId: string; onClose: ()
 						onPress={() => run(() => collectionsBatch({ bookIds: [bookId], action: finished ? 'MarkUnread' : 'MarkRead' }))}
 					/>
 					{canEditTags && <ListRow icon={Tag} label="Edit tags" onPress={() => setStep('tags')} />}
+					{isAdmin && (
+						<ListRow icon={Trash2} label="Mark for deletion" destructive onPress={() => markForDeletion([bookId]).then((marked) => marked && onClose())} />
+					)}
 				</ListGroup>
 			)}
 		</Sheet>
@@ -153,6 +159,8 @@ const batchActions: { action: BookBatchAction; label: string; icon: typeof Heart
 export function BatchActionsSheet({ bookIds, onClose, onDone }: { bookIds: string[]; onClose: () => void; onDone: () => void }) {
 	const refreshAll = useRefreshAll()
 	const canEditTags = useCanEditTags()
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
+	const markForDeletion = useMarkForDeletion()
 	const [step, setStep] = useState<'menu' | 'list' | 'tags'>('menu')
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState<string>()
@@ -184,6 +192,9 @@ export function BatchActionsSheet({ bookIds, onClose, onDone }: { bookIds: strin
 					<ListRow key={item.action} icon={item.icon} label={item.label} onPress={busy ? undefined : () => run(item.action)} />
 				))}
 				{canEditTags && <ListRow icon={Tag} label="Add or remove tags" onPress={() => setStep('tags')} />}
+				{isAdmin && (
+					<ListRow icon={Trash2} label="Mark for deletion" destructive onPress={busy ? undefined : () => markForDeletion(bookIds).then((marked) => marked && onDone())} />
+				)}
 			</ListGroup>
 			{busy && <ActivityIndicator />}
 			{error && <Text className="text-fill-danger">{error}</Text>}

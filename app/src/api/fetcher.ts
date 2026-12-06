@@ -21,6 +21,10 @@ export class ApiError extends Error {
 
 /** Turns any thrown error into a message for the user. */
 export function errorMessage(error: unknown): string {
+	// The login rate limit sends no message of its own
+	if (error instanceof ApiError && error.status === 429) {
+		return 'Too many tries. Wait a minute and try again.'
+	}
 	if (error instanceof ApiError) {
 		return error.message
 	}

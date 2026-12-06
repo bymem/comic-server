@@ -177,7 +177,10 @@ public enum BookBatchAction
     Favorite,
     Unfavorite,
     WantToRead,
-    DontWantToRead
+    DontWantToRead,
+
+    /// <summary>Admin only: hides the books for everyone until they're deleted or unmarked (spec 2.7).</summary>
+    MarkForDeletion
 }
 
 /// <summary>What a smart-list rule looks at (spec 6.4). The field decides which operators and value it takes.</summary>

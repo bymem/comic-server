@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { ArrowLeftRight, KeyRound, LibraryBig, LogOut, Tag, Users } from 'lucide-react-native'
+import { ArrowLeftRight, KeyRound, LibraryBig, LogOut, Tag, Trash2, Users } from 'lucide-react-native'
 
 import { useLibrariesList } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
@@ -35,6 +35,7 @@ export default function SettingsScreen() {
 					/>
 					<ListRow icon={Users} label="Users" onPress={() => router.push('/settings/users')} />
 					<ListRow icon={Tag} label="Tags" onPress={() => router.push('/settings/tags')} />
+					<ListRow icon={Trash2} label="Marked for deletion" onPress={() => router.push('/settings/marked')} />
 				</ListGroup>
 			)}
 

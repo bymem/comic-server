@@ -25,7 +25,8 @@ public class UserService : ContextService
         AgeLimit = x.AgeLimit,
         HideUnrated = x.HideUnrated,
         AvatarUpdatedAt = x.AvatarUpdatedAt,
-        HasPin = x.PinHash != null
+        HasPin = x.PinHash != null,
+        OpdsPageProgress = x.OpdsPageProgress
     };
 
     /// <summary>The admin's view: also which libraries are hidden from the user.</summary>
@@ -41,6 +42,7 @@ public class UserService : ContextService
         HideUnrated = x.HideUnrated,
         AvatarUpdatedAt = x.AvatarUpdatedAt,
         HasPin = x.PinHash != null,
+        OpdsPageProgress = x.OpdsPageProgress,
         HiddenLibraryIds = x.HiddenLibraries.Select(h => h.LibraryId).ToList()
     };
 
@@ -164,6 +166,13 @@ public class UserService : ContextService
         await _db.SaveChangesAsync();
 
         await _db.Devices.Where(x => x.UserId == userId && x.Id != currentDeviceId).ExecuteDeleteAsync();
+    }
+
+    /// <summary>"Count OPDS page views as progress" (spec 8.5).</summary>
+    public async Task<UserDto> SetOpdsSettingsAsync(Guid userId, OpdsSettingsRequest request)
+    {
+        await _db.Users.Where(x => x.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.OpdsPageProgress, request.PageProgress));
+        return await GetAsync(userId);
     }
 
     /// <summary>

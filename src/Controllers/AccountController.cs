@@ -82,6 +82,13 @@ public class AccountController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>OPDS settings: whether pages fetched by reader apps count as progress.</summary>
+    [HttpPut("opds")]
+    public async Task<UserDto> SetOpdsSettings(OpdsSettingsRequest request)
+    {
+        return await _userService.SetOpdsSettingsAsync(User.GetUserId(), request);
+    }
+
     /// <summary>App passwords for external reader apps (OPDS).</summary>
     [HttpGet("app-passwords")]
     public async Task<List<AppPasswordDto>> ListAppPasswords([FromServices] AppPasswordService appPasswords)
