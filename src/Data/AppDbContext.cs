@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDal;
 using Microsoft.EntityFrameworkCore;
@@ -19,14 +20,28 @@ public class AppDbContext : DbContext
     {
         public const string NotMarkedForDeletion = "NotMarkedForDeletion";
         public const string Ready = "Ready";
+
+        /// <summary>The user's hidden libraries and age limit (spec 5.5, 5.6). Also on Series and Library.</summary>
+        public const string Access = "Access";
     }
 
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    private readonly UserAccess _access;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options, UserAccess access) : base(options)
     {
+        _access = access;
     }
+
+    // Read by the Access filters on every query (EF passes them as parameters, so one cached query plan serves all users)
+    private bool AccessRestricted => _access?.Restricted == true;
+    private List<Guid> HiddenLibraryIds => _access?.HiddenLibraryIds ?? new List<Guid>();
+    private int AgeLimit => _access?.AgeLimit ?? int.MaxValue;
+    private bool HideUnrated => _access?.HideUnrated == true;
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Device> Devices => Set<Device>();
+    public DbSet<UserHiddenLibrary> UserHiddenLibraries => Set<UserHiddenLibrary>();
+    public DbSet<AppPassword> AppPasswords => Set<AppPassword>();
     public DbSet<Library> Libraries => Set<Library>();
     public DbSet<Job> Jobs => Set<Job>();
     public DbSet<ServerSetting> ServerSettings => Set<ServerSetting>();
@@ -89,6 +104,8 @@ public class AppDbContext : DbContext
             entity.Property(x => x.RefreshTokenHash).HasMaxLength(64).IsRequired();
             entity.HasIndex(x => x.RefreshTokenHash).IsUnique();
             entity.HasIndex(x => x.UserId);
+            entity.HasIndex(x => x.InstallId);
+            entity.Property(x => x.InstallId).HasMaxLength(64);
             entity.HasOne(x => x.User).WithMany(x => x.Devices).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -97,6 +114,24 @@ public class AppDbContext : DbContext
             entity.Property(x => x.Name).HasMaxLength(128).IsRequired();
             entity.Property(x => x.Path).IsRequired();
             entity.HasIndex(x => x.Path).IsUnique();
+            entity.HasQueryFilter(BookFilters.Access, x => !AccessRestricted || !HiddenLibraryIds.Contains(x.Id));
+        });
+
+        modelBuilder.Entity<AppPassword>(entity =>
+        {
+            entity.Property(x => x.Name).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Hash).HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.Hash).IsUnique();
+            entity.HasIndex(x => x.UserId);
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserHiddenLibrary>(entity =>
+        {
+            entity.HasKey(x => new { x.UserId, x.LibraryId });
+            entity.HasIndex(x => x.LibraryId);
+            entity.HasOne<User>().WithMany(x => x.HiddenLibraries).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Job>(entity =>
@@ -121,6 +156,7 @@ public class AppDbContext : DbContext
             entity.HasIndex(x => new { x.LibraryId, x.SortName });
             entity.HasIndex(x => x.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
             entity.HasOne(x => x.Library).WithMany().OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(BookFilters.Access, x => !AccessRestricted || !HiddenLibraryIds.Contains(x.LibraryId));
         });
 
         modelBuilder.Entity<Book>(entity =>
@@ -136,6 +172,9 @@ public class AppDbContext : DbContext
 
             entity.HasQueryFilter(BookFilters.NotMarkedForDeletion, x => x.MarkedForDeletionAt == null);
             entity.HasQueryFilter(BookFilters.Ready, x => x.Status == BookStatus.Ready);
+            entity.HasQueryFilter(BookFilters.Access, x => !AccessRestricted
+                                                         || (!HiddenLibraryIds.Contains(x.LibraryId)
+                                                             && (x.MinimumAge == null ? !HideUnrated : x.MinimumAge <= AgeLimit)));
         });
 
         modelBuilder.Entity<BookMetadata>(entity =>

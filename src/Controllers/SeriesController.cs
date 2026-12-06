@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
 using ComicServer.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ComicServer.Controllers;
@@ -30,5 +32,15 @@ public class SeriesController : ControllerBase
     public async Task<SeriesDetailDto> Get(Guid id)
     {
         return await _seriesService.GetAsync(User.GetUserId(), id);
+    }
+
+    /// <summary>Sets the series' age rating (wins over the files'); null clears it.</summary>
+    [HttpPut("{id:guid}/age-rating")]
+    [Authorize(Roles = Extensions.RoleAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetAgeRating(Guid id, SetAgeRatingRequest request)
+    {
+        await _seriesService.SetAgeRatingAsync(id, request.MinimumAge);
+        return NoContent();
     }
 }

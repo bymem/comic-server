@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace ComicServer.Models.ModelsDto;
@@ -11,9 +12,36 @@ public class UserDto
     public bool CanDownload { get; set; }
     public bool CanEditMetadata { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Highest age rating shown (minimum age); null = no limit. Not applied to admins.</summary>
+    public int? AgeLimit { get; set; }
+
+    /// <summary>With an age limit: also hide books without a rating.</summary>
+    public bool HideUnrated { get; set; }
+
+    /// <summary>Libraries hidden from this user. Only filled for the admin's user screens.</summary>
+    public List<Guid> HiddenLibraryIds { get; set; }
+
+    /// <summary>The avatar's version (null = no picture, show initials); the image is at /api/v1/users/{id}/avatar?v=.</summary>
+    public DateTime? AvatarUpdatedAt { get; set; }
 }
 
-public class CreateUserRequest
+/// <summary>The settings an admin sets for a user, shared by create and update.</summary>
+public class UserSettings
+{
+    public bool IsAdmin { get; set; }
+    public bool CanDownload { get; set; }
+    public bool CanEditMetadata { get; set; }
+
+    [Range(0, 18)]
+    public int? AgeLimit { get; set; }
+
+    public bool HideUnrated { get; set; }
+
+    public List<Guid> HiddenLibraryIds { get; set; } = new();
+}
+
+public class CreateUserRequest : UserSettings
 {
     [Required, StringLength(64, MinimumLength = 1)]
     [RegularExpression(UsernameRules.Pattern, ErrorMessage = UsernameRules.Message)]
@@ -21,21 +49,13 @@ public class CreateUserRequest
 
     [Required, StringLength(256, MinimumLength = PasswordRules.MinLength)]
     public string Password { get; set; }
-
-    public bool IsAdmin { get; set; }
-    public bool CanDownload { get; set; }
-    public bool CanEditMetadata { get; set; }
 }
 
-public class UpdateUserRequest
+public class UpdateUserRequest : UserSettings
 {
     [Required, StringLength(64, MinimumLength = 1)]
     [RegularExpression(UsernameRules.Pattern, ErrorMessage = UsernameRules.Message)]
     public string Username { get; set; }
-
-    public bool IsAdmin { get; set; }
-    public bool CanDownload { get; set; }
-    public bool CanEditMetadata { get; set; }
 }
 
 /// <summary>Admin sets a new password for a user.</summary>
@@ -65,6 +85,9 @@ public class DeviceDto
 
     /// <summary>The device making this request.</summary>
     public bool IsCurrent { get; set; }
+
+    /// <summary>A PIN is set for this user on this device.</summary>
+    public bool HasPin { get; set; }
 }
 
 public static class UsernameRules
@@ -76,4 +99,26 @@ public static class UsernameRules
 public static class PasswordRules
 {
     public const int MinLength = 6;
+}
+
+public class AppPasswordDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? LastUsedAt { get; set; }
+}
+
+public class CreateAppPasswordRequest
+{
+    /// <summary>What it's for, e.g. "Panels on iPhone".</summary>
+    [Required, StringLength(64, MinimumLength = 1)]
+    public string Name { get; set; }
+}
+
+/// <summary>A new app password. The password itself is only shown this once.</summary>
+public class CreatedAppPasswordDto
+{
+    public AppPasswordDto AppPassword { get; set; }
+    public string Password { get; set; }
 }

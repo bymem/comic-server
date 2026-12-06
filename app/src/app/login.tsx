@@ -5,10 +5,13 @@ import { useAuthLogin } from '~/api/generated'
 import { AuthLayout } from '~/components/AuthLayout'
 import { Button, Input, Text } from '~/components/ui'
 import { webDeviceName } from '~/lib/deviceName'
+import { installId } from '~/lib/installId'
 import { useAuthStore } from '~/stores/auth'
 
 export default function LoginScreen() {
 	const signedIn = useAuthStore((state) => state.signedIn)
+	const hasPins = useAuthStore((state) => state.pinUsers.length > 0)
+	const showChooser = useAuthStore((state) => state.showChooser)
 	const [username, setUsername] = useState('')
 	const [password, setPassword] = useState('')
 
@@ -18,7 +21,7 @@ export default function LoginScreen() {
 
 	const submit = () => {
 		if (username && password && !login.isPending) {
-			login.mutate({ data: { username, password, deviceName: webDeviceName(), platform: 'Web' } })
+			login.mutate({ data: { username, password, deviceName: webDeviceName(), platform: 'Web', installId: installId() } })
 		}
 	}
 
@@ -46,6 +49,11 @@ export default function LoginScreen() {
 			<Button variant="brand" onPress={submit} disabled={!username || !password || login.isPending}>
 				<Text>{login.isPending ? 'Signing in…' : 'Sign in'}</Text>
 			</Button>
+			{hasPins && (
+				<Button variant="ghost" onPress={showChooser}>
+					<Text className="text-foreground-brand">Who's reading?</Text>
+				</Button>
+			)}
 		</AuthLayout>
 	)
 }

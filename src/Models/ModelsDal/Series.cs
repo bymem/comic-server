@@ -19,6 +19,9 @@ public class Series
     public string Path { get; set; }
 
     public string Summary { get; set; }
+
+    /// <summary>Admin's age rating for the whole series (minimum age); wins over the files' ratings. Null = use the files.</summary>
+    public int? AgeRatingOverride { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

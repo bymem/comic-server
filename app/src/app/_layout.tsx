@@ -35,7 +35,7 @@ export default function RootLayout() {
 
   // Never show the previous user's cached data to the next one
   useEffect(() => {
-    if (status === "signedOut") {
+    if (status === "signedOut" || status === "choosing") {
       queryClient.clear();
     }
   }, [status]);
@@ -74,6 +74,9 @@ export default function RootLayout() {
               </Stack.Protected>
               <Stack.Protected guard={status === "needsSetup" || onboarding}>
                 <Stack.Screen name="setup" />
+              </Stack.Protected>
+              <Stack.Protected guard={status === "choosing"}>
+                <Stack.Screen name="who" />
               </Stack.Protected>
               <Stack.Protected guard={status === "signedOut"}>
                 <Stack.Screen name="login" />

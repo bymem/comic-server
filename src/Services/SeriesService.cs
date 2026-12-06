@@ -3,6 +3,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 using ComicServer.Data;
+using ComicServer.Media;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDal;
 using ComicServer.Models.ModelsDto;
@@ -119,6 +120,7 @@ public class SeriesService : ContextService
                 LibraryName = x.Library.Name,
                 Name = x.Name,
                 Summary = x.Summary,
+                AgeRatingOverride = x.AgeRatingOverride,
                 Tags = x.Tags.OrderBy(t => t.Tag.NormalizedName).Select(t => t.Tag.Name).ToList(),
                 Favorite = _db.Favorites.Any(f => f.UserId == userId && f.SeriesId == x.Id),
                 WantToRead = _db.WantToRead.Any(f => f.UserId == userId && f.SeriesId == x.Id),
@@ -144,6 +146,16 @@ public class SeriesService : ContextService
     }
 
     /// <summary>Series with at least one visible book (a series whose books are all hidden is hidden too).</summary>
+    /// <summary>Admin's age rating for a series; its books follow it at once (null = back to the files' ratings).</summary>
+    public async Task SetAgeRatingAsync(Guid id, int? minimumAge)
+    {
+        var series = await _db.Series.FirstOrDefaultAsync(x => x.Id == id)
+                     ?? throw ApiException.NotFound("Series not found.");
+        series.AgeRatingOverride = minimumAge;
+        await _db.SaveChangesAsync();
+        await AgeRatings.ApplyAsync(_db, series.LibraryId, [series.Id]);
+    }
+
     public IQueryable<Series> Visible()
     {
         return _db.Series.AsNoTracking().Where(x => x.Books.Any());

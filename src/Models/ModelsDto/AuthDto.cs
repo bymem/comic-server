@@ -24,6 +24,44 @@ public class LoginRequest
 
     /// <summary>Web gets its tokens as httpOnly cookies; every other platform gets them in the response body.</summary>
     public DevicePlatform Platform { get; set; }
+
+    /// <summary>The install's random id (kept across logins), so PINs set on this device can be found again.</summary>
+    [StringLength(64)]
+    public string InstallId { get; set; }
+}
+
+/// <summary>Someone who set a PIN on this device, for "Who's reading?".</summary>
+public class PinUserDto
+{
+    public Guid Id { get; set; }
+    public string Username { get; set; }
+    public DateTime? AvatarUpdatedAt { get; set; }
+}
+
+public class PinLoginRequest
+{
+    [Required, StringLength(64, MinimumLength = 16)]
+    public string InstallId { get; set; }
+
+    public Guid UserId { get; set; }
+
+    [Required, RegularExpression(PinRules.Pattern, ErrorMessage = PinRules.Message)]
+    public string Pin { get; set; }
+
+    public DevicePlatform Platform { get; set; }
+}
+
+public class SetPinRequest
+{
+    [Required, RegularExpression(PinRules.Pattern, ErrorMessage = PinRules.Message)]
+    public string Pin { get; set; }
+}
+
+public static class PinRules
+{
+    public const string Pattern = @"^\d{4,6}$";
+    public const string Message = "A PIN is 4 to 6 digits.";
+    public const int MaxAttempts = 5;
 }
 
 public class RefreshRequest

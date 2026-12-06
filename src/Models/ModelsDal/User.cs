@@ -19,5 +19,17 @@ public class User
     public bool CanEditMetadata { get; set; }
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>Highest age rating this user sees (e.g. 13 = books rated up to 13+); null = no limit. Ignored for admins.</summary>
+    public int? AgeLimit { get; set; }
+
+    /// <summary>With an age limit: also hide books that have no age rating.</summary>
+    public bool HideUnrated { get; set; }
+
+    /// <summary>When the profile picture was last uploaded (the image's cache version); null = initials avatar.</summary>
+    public DateTime? AvatarUpdatedAt { get; set; }
+
     public List<Device> Devices { get; set; } = new();
+
+    /// <summary>Libraries the admin hid from this user.</summary>
+    public List<UserHiddenLibrary> HiddenLibraries { get; set; } = new();
 }

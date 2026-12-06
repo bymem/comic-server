@@ -20,10 +20,12 @@ namespace ComicServer.Controllers;
 public class EpubController : ControllerBase
 {
     private readonly EpubService _epub;
+    private readonly AccessService _access;
 
-    public EpubController(EpubService epub)
+    public EpubController(EpubService epub, AccessService access)
     {
         _epub = epub;
+        _access = access;
     }
 
     /// <summary>Readium Web Publication Manifest: metadata, reading order, resources, table of contents.</summary>
@@ -52,7 +54,7 @@ public class EpubController : ControllerBase
     [Produces("application/vnd.readium.position-list+json")]
     public async Task<ContentResult> PositionsWithAccess(Guid id, string access)
     {
-        _epub.CheckAccess(id, access);
+        await _access.LoadAsync(_epub.CheckAccess(id, access));
         return Content(await _epub.PositionsAsync(id), "application/vnd.readium.position-list+json");
     }
 
@@ -64,7 +66,8 @@ public class EpubController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Resource(Guid id, string access, long version, string path)
     {
-        _epub.CheckAccess(id, access);
+        // No login on these requests: apply the pass owner's hidden libraries and age limit
+        await _access.LoadAsync(_epub.CheckAccess(id, access));
         var (data, contentType, current) = await _epub.ReadResourceAsync(id, path ?? "");
 
         // Replace the API's default no-cache headers (RequestMiddleware)

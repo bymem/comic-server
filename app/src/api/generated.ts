@@ -38,6 +38,15 @@ export interface ApplyTagsRequest {
   remove?: string[] | null;
 }
 
+export interface AppPasswordDto {
+  id?: string;
+  /** @nullable */
+  name?: string | null;
+  createdAt?: string;
+  /** @nullable */
+  lastUsedAt?: string | null;
+}
+
 export interface UserDto {
   id?: string;
   /** @nullable */
@@ -46,6 +55,13 @@ export interface UserDto {
   canDownload?: boolean;
   canEditMetadata?: boolean;
   createdAt?: string;
+  /** @nullable */
+  ageLimit?: number | null;
+  hideUnrated?: boolean;
+  /** @nullable */
+  hiddenLibraryIds?: string[] | null;
+  /** @nullable */
+  avatarUpdatedAt?: string | null;
 }
 
 export interface AuthResponse {
@@ -248,6 +264,15 @@ export interface ChangePasswordRequest {
   newPassword: string | null;
 }
 
+export interface CreateAppPasswordRequest {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     * @nullable
+     */
+  name: string | null;
+}
+
 export interface CreateBookmarkRequest {
   page?: number;
   /**
@@ -260,6 +285,12 @@ export interface CreateBookmarkRequest {
      * @nullable
      */
   label?: string | null;
+}
+
+export interface CreatedAppPasswordDto {
+  appPassword?: AppPasswordDto;
+  /** @nullable */
+  password?: string | null;
 }
 
 export type LibrarySource = typeof LibrarySource[keyof typeof LibrarySource];
@@ -331,6 +362,15 @@ export interface CreateUserRequest {
   isAdmin?: boolean;
   canDownload?: boolean;
   canEditMetadata?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 18
+     * @nullable
+     */
+  ageLimit?: number | null;
+  hideUnrated?: boolean;
+  /** @nullable */
+  hiddenLibraryIds?: string[] | null;
 }
 
 export type DevicePlatform = typeof DevicePlatform[keyof typeof DevicePlatform];
@@ -352,6 +392,7 @@ export interface DeviceDto {
   createdAt?: string;
   lastSeenAt?: string;
   isCurrent?: boolean;
+  hasPin?: boolean;
 }
 
 export interface StringSegment {
@@ -446,6 +487,8 @@ export interface FolderListDto {
   /** @nullable */
   folders?: FolderDto[] | null;
 }
+
+export type IFormFile = Blob;
 
 export type JobType = typeof JobType[keyof typeof JobType];
 
@@ -551,6 +594,12 @@ export interface LoginRequest {
      */
   deviceName: string | null;
   platform?: DevicePlatform;
+  /**
+     * @minLength 0
+     * @maxLength 64
+     * @nullable
+     */
+  installId?: string | null;
 }
 
 export interface SeriesDto {
@@ -614,6 +663,30 @@ export const PageFit = {
   Width: 'Width',
   Height: 'Height',
 } as const;
+
+export interface PinLoginRequest {
+  /**
+     * @minLength 16
+     * @maxLength 64
+     * @nullable
+     */
+  installId: string | null;
+  userId?: string;
+  /**
+     * @nullable
+     * @pattern ^\d{4,6}$
+     */
+  pin: string | null;
+  platform?: DevicePlatform;
+}
+
+export interface PinUserDto {
+  id?: string;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  avatarUpdatedAt?: string | null;
+}
 
 export interface ProblemDetails {
   /** @nullable */
@@ -878,6 +951,8 @@ export interface SeriesDetailDto {
   /** @nullable */
   summary?: string | null;
   /** @nullable */
+  ageRatingOverride?: number | null;
+  /** @nullable */
   tags?: string[] | null;
   favorite?: boolean;
   wantToRead?: boolean;
@@ -897,6 +972,23 @@ export const SeriesSort = {
   Name: 'Name',
   Added: 'Added',
 } as const;
+
+export interface SetAgeRatingRequest {
+  /**
+     * @minimum 0
+     * @maximum 18
+     * @nullable
+     */
+  minimumAge?: number | null;
+}
+
+export interface SetPinRequest {
+  /**
+     * @nullable
+     * @pattern ^\d{4,6}$
+     */
+  pin: string | null;
+}
 
 export interface SetTagsRequest {
   /** @nullable */
@@ -996,7 +1088,24 @@ export interface UpdateUserRequest {
   isAdmin?: boolean;
   canDownload?: boolean;
   canEditMetadata?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 18
+     * @nullable
+     */
+  ageLimit?: number | null;
+  hideUnrated?: boolean;
+  /** @nullable */
+  hiddenLibraryIds?: string[] | null;
 }
+
+export type AccountSetAvatarBody = {
+  file?: IFormFile;
+};
+
+export type AuthPinUsersParams = {
+  installId?: string;
+};
 
 export type BooksListParams = {
   libraryId?: string;
@@ -1065,6 +1174,10 @@ export type SmartListsPreviewParams = {
 export type SmartListsValuesParams = {
   field?: SmartListField;
   search?: string;
+};
+
+export type UsersAvatarParams = {
+  v?: string;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -1266,6 +1379,512 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAccountChangePasswordMutationOptions(options), queryClient);
+    }
+
+export const getAccountSetAvatarUrl = () => {
+
+
+
+
+  return `/api/v1/account/avatar`
+}
+
+export const accountSetAvatar = async (accountSetAvatarBody: AccountSetAvatarBody, options?: Parameters<typeof apiFetch>[1]): Promise<UserDto> => {
+    const formData = new FormData();
+if(accountSetAvatarBody.file !== undefined) {
+ formData.append(`file`, accountSetAvatarBody.file);
+ }
+
+  return apiFetch<UserDto>(getAccountSetAvatarUrl(),
+  {
+    ...options,
+    method: 'PUT'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getAccountSetAvatarMutationKey = () => ['accountSetAvatar'] as const;
+
+export const getAccountSetAvatarMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountSetAvatar>>, TError,AccountSetAvatarMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountSetAvatar>>, TError,AccountSetAvatarMutationVariables, TContext> => {
+
+const mutationKey = getAccountSetAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountSetAvatar>>, AccountSetAvatarMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountSetAvatar(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountSetAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof accountSetAvatar>>>
+    export type AccountSetAvatarMutationBody = AccountSetAvatarBody
+    export type AccountSetAvatarMutationError = ProblemDetails
+    export type AccountSetAvatarMutationVariables = {data: AccountSetAvatarBody}
+
+    export const useAccountSetAvatar = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountSetAvatar>>, TError,AccountSetAvatarMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountSetAvatar>>,
+        TError,
+        AccountSetAvatarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountSetAvatarMutationOptions(options), queryClient);
+    }
+
+export const getAccountDeleteAvatarUrl = () => {
+
+
+
+
+  return `/api/v1/account/avatar`
+}
+
+export const accountDeleteAvatar = async ( options?: Parameters<typeof apiFetch>[1]): Promise<UserDto> => {
+
+  return apiFetch<UserDto>(getAccountDeleteAvatarUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountDeleteAvatarMutationKey = () => ['accountDeleteAvatar'] as const;
+
+export const getAccountDeleteAvatarMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDeleteAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountDeleteAvatar>>, TError,void, TContext> => {
+
+const mutationKey = getAccountDeleteAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountDeleteAvatar>>, void> = () => {
+
+
+          return  accountDeleteAvatar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountDeleteAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof accountDeleteAvatar>>>
+
+    export type AccountDeleteAvatarMutationError = unknown
+
+
+    export const useAccountDeleteAvatar = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDeleteAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountDeleteAvatar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAccountDeleteAvatarMutationOptions(options), queryClient);
+    }
+
+export const getAccountSetPinUrl = () => {
+
+
+
+
+  return `/api/v1/account/pin`
+}
+
+export const accountSetPin = async (setPinRequest: SetPinRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAccountSetPinUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setPinRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountSetPinMutationKey = () => ['accountSetPin'] as const;
+
+export const getAccountSetPinMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountSetPin>>, TError,AccountSetPinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountSetPin>>, TError,AccountSetPinMutationVariables, TContext> => {
+
+const mutationKey = getAccountSetPinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountSetPin>>, AccountSetPinMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountSetPin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountSetPinMutationResult = NonNullable<Awaited<ReturnType<typeof accountSetPin>>>
+    export type AccountSetPinMutationBody = SetPinRequest
+    export type AccountSetPinMutationError = unknown
+    export type AccountSetPinMutationVariables = {data: SetPinRequest}
+
+    export const useAccountSetPin = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountSetPin>>, TError,AccountSetPinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountSetPin>>,
+        TError,
+        AccountSetPinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountSetPinMutationOptions(options), queryClient);
+    }
+
+export const getAccountRemovePinUrl = () => {
+
+
+
+
+  return `/api/v1/account/pin`
+}
+
+export const accountRemovePin = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAccountRemovePinUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountRemovePinMutationKey = () => ['accountRemovePin'] as const;
+
+export const getAccountRemovePinMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountRemovePin>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountRemovePin>>, TError,void, TContext> => {
+
+const mutationKey = getAccountRemovePinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountRemovePin>>, void> = () => {
+
+
+          return  accountRemovePin(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountRemovePinMutationResult = NonNullable<Awaited<ReturnType<typeof accountRemovePin>>>
+
+    export type AccountRemovePinMutationError = unknown
+
+
+    export const useAccountRemovePin = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountRemovePin>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountRemovePin>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAccountRemovePinMutationOptions(options), queryClient);
+    }
+
+export const getAccountListAppPasswordsUrl = () => {
+
+
+
+
+  return `/api/v1/account/app-passwords`
+}
+
+export const accountListAppPasswords = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AppPasswordDto[]> => {
+
+  return apiFetch<AppPasswordDto[]>(getAccountListAppPasswordsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountListAppPasswordsQueryKey = () => {
+    return [
+    `/api/v1/account/app-passwords`
+    ] as const;
+    }
+
+
+export const getAccountListAppPasswordsQueryOptions = <TData = Awaited<ReturnType<typeof accountListAppPasswords>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountListAppPasswords>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountListAppPasswordsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountListAppPasswords>>> = ({ signal }) => accountListAppPasswords({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountListAppPasswords>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountListAppPasswordsQueryResult = NonNullable<Awaited<ReturnType<typeof accountListAppPasswords>>>
+export type AccountListAppPasswordsQueryError = unknown
+
+
+export function useAccountListAppPasswords<TData = Awaited<ReturnType<typeof accountListAppPasswords>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountListAppPasswords>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountListAppPasswords>>,
+          TError,
+          Awaited<ReturnType<typeof accountListAppPasswords>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountListAppPasswords<TData = Awaited<ReturnType<typeof accountListAppPasswords>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountListAppPasswords>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountListAppPasswords>>,
+          TError,
+          Awaited<ReturnType<typeof accountListAppPasswords>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountListAppPasswords<TData = Awaited<ReturnType<typeof accountListAppPasswords>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountListAppPasswords>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountListAppPasswords<TData = Awaited<ReturnType<typeof accountListAppPasswords>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountListAppPasswords>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountListAppPasswordsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAccountCreateAppPasswordUrl = () => {
+
+
+
+
+  return `/api/v1/account/app-passwords`
+}
+
+export const accountCreateAppPassword = async (createAppPasswordRequest: CreateAppPasswordRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CreatedAppPasswordDto> => {
+
+  return apiFetch<CreatedAppPasswordDto>(getAccountCreateAppPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createAppPasswordRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountCreateAppPasswordMutationKey = () => ['accountCreateAppPassword'] as const;
+
+export const getAccountCreateAppPasswordMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountCreateAppPassword>>, TError,AccountCreateAppPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountCreateAppPassword>>, TError,AccountCreateAppPasswordMutationVariables, TContext> => {
+
+const mutationKey = getAccountCreateAppPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountCreateAppPassword>>, AccountCreateAppPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountCreateAppPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountCreateAppPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof accountCreateAppPassword>>>
+    export type AccountCreateAppPasswordMutationBody = CreateAppPasswordRequest
+    export type AccountCreateAppPasswordMutationError = unknown
+    export type AccountCreateAppPasswordMutationVariables = {data: CreateAppPasswordRequest}
+
+    export const useAccountCreateAppPassword = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountCreateAppPassword>>, TError,AccountCreateAppPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountCreateAppPassword>>,
+        TError,
+        AccountCreateAppPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountCreateAppPasswordMutationOptions(options), queryClient);
+    }
+
+export const getAccountDeleteAppPasswordUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/account/app-passwords/${id}`
+}
+
+export const accountDeleteAppPassword = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAccountDeleteAppPasswordUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountDeleteAppPasswordMutationKey = () => ['accountDeleteAppPassword'] as const;
+
+export const getAccountDeleteAppPasswordMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDeleteAppPassword>>, TError,AccountDeleteAppPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountDeleteAppPassword>>, TError,AccountDeleteAppPasswordMutationVariables, TContext> => {
+
+const mutationKey = getAccountDeleteAppPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountDeleteAppPassword>>, AccountDeleteAppPasswordMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  accountDeleteAppPassword(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountDeleteAppPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof accountDeleteAppPassword>>>
+
+    export type AccountDeleteAppPasswordMutationError = unknown
+    export type AccountDeleteAppPasswordMutationVariables = {id: string}
+
+    export const useAccountDeleteAppPassword = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDeleteAppPassword>>, TError,AccountDeleteAppPasswordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountDeleteAppPassword>>,
+        TError,
+        AccountDeleteAppPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountDeleteAppPasswordMutationOptions(options), queryClient);
     }
 
 export const getAccountListDevicesUrl = () => {
@@ -1658,6 +2277,243 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAuthLoginMutationOptions(options), queryClient);
+    }
+
+export const getAuthPinUsersUrl = (params?: AuthPinUsersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/auth/pin-users?${stringifiedParams}` : `/api/v1/auth/pin-users`
+}
+
+export const authPinUsers = async (params?: AuthPinUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<PinUserDto[]> => {
+
+  return apiFetch<PinUserDto[]>(getAuthPinUsersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthPinUsersQueryKey = (params?: AuthPinUsersParams,) => {
+    return [
+    `/api/v1/auth/pin-users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAuthPinUsersQueryOptions = <TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAuthPinUsersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof authPinUsers>>> = ({ signal }) => authPinUsers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AuthPinUsersQueryResult = NonNullable<Awaited<ReturnType<typeof authPinUsers>>>
+export type AuthPinUsersQueryError = unknown
+
+
+export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
+ params: undefined |  AuthPinUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authPinUsers>>,
+          TError,
+          Awaited<ReturnType<typeof authPinUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
+ params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authPinUsers>>,
+          TError,
+          Awaited<ReturnType<typeof authPinUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
+ params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
+ params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAuthPinUsersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAuthPinLoginUrl = () => {
+
+
+
+
+  return `/api/v1/auth/pin-login`
+}
+
+export const authPinLogin = async (pinLoginRequest: PinLoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AuthResponse> => {
+
+  return apiFetch<AuthResponse>(getAuthPinLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pinLoginRequest)
+  }
+);}
+
+
+
+
+
+export const getAuthPinLoginMutationKey = () => ['authPinLogin'] as const;
+
+export const getAuthPinLoginMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPinLogin>>, TError,AuthPinLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authPinLogin>>, TError,AuthPinLoginMutationVariables, TContext> => {
+
+const mutationKey = getAuthPinLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authPinLogin>>, AuthPinLoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authPinLogin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthPinLoginMutationResult = NonNullable<Awaited<ReturnType<typeof authPinLogin>>>
+    export type AuthPinLoginMutationBody = PinLoginRequest
+    export type AuthPinLoginMutationError = ProblemDetails
+    export type AuthPinLoginMutationVariables = {data: PinLoginRequest}
+
+    export const useAuthPinLogin = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPinLogin>>, TError,AuthPinLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authPinLogin>>,
+        TError,
+        AuthPinLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthPinLoginMutationOptions(options), queryClient);
+    }
+
+export const getAuthLeaveUrl = () => {
+
+
+
+
+  return `/api/v1/auth/leave`
+}
+
+export const authLeave = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAuthLeaveUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthLeaveMutationKey = () => ['authLeave'] as const;
+
+export const getAuthLeaveMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLeave>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authLeave>>, TError,void, TContext> => {
+
+const mutationKey = getAuthLeaveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authLeave>>, void> = () => {
+
+
+          return  authLeave(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthLeaveMutationResult = NonNullable<Awaited<ReturnType<typeof authLeave>>>
+
+    export type AuthLeaveMutationError = unknown
+
+
+    export const useAuthLeave = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLeave>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authLeave>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAuthLeaveMutationOptions(options), queryClient);
     }
 
 export const getAuthRefreshUrl = () => {
@@ -6531,6 +7387,75 @@ export function useSeriesGet<TData = Awaited<ReturnType<typeof seriesGet>>, TErr
 
 
 
+export const getSeriesSetAgeRatingUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/age-rating`
+}
+
+export const seriesSetAgeRating = async (id: string,
+    setAgeRatingRequest: SetAgeRatingRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSeriesSetAgeRatingUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setAgeRatingRequest)
+  }
+);}
+
+
+
+
+
+export const getSeriesSetAgeRatingMutationKey = () => ['seriesSetAgeRating'] as const;
+
+export const getSeriesSetAgeRatingMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesSetAgeRating>>, TError,SeriesSetAgeRatingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof seriesSetAgeRating>>, TError,SeriesSetAgeRatingMutationVariables, TContext> => {
+
+const mutationKey = getSeriesSetAgeRatingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof seriesSetAgeRating>>, SeriesSetAgeRatingMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  seriesSetAgeRating(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SeriesSetAgeRatingMutationResult = NonNullable<Awaited<ReturnType<typeof seriesSetAgeRating>>>
+    export type SeriesSetAgeRatingMutationBody = SetAgeRatingRequest
+    export type SeriesSetAgeRatingMutationError = unknown
+    export type SeriesSetAgeRatingMutationVariables = {id: string;data: SetAgeRatingRequest}
+
+    export const useSeriesSetAgeRating = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesSetAgeRating>>, TError,SeriesSetAgeRatingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof seriesSetAgeRating>>,
+        TError,
+        SeriesSetAgeRatingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSeriesSetAgeRatingMutationOptions(options), queryClient);
+    }
+
 export const getSmartListsListUrl = () => {
 
 
@@ -8182,6 +9107,115 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUsersDeleteMutationOptions(options), queryClient);
     }
+
+export const getUsersAvatarUrl = (id: string,
+    params?: UsersAvatarParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/users/${id}/avatar?${stringifiedParams}` : `/api/v1/users/${id}/avatar`
+}
+
+export const usersAvatar = async (id: string,
+    params?: UsersAvatarParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getUsersAvatarUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getUsersAvatarQueryKey = (id: string,
+    params?: UsersAvatarParams,) => {
+    return [
+    `/api/v1/users/${id}/avatar`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getUsersAvatarQueryOptions = <TData = Awaited<ReturnType<typeof usersAvatar>>, TError = ProblemDetails>(id: string,
+    params?: UsersAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersAvatar>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUsersAvatarQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersAvatar>>> = ({ signal }) => usersAvatar(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usersAvatar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UsersAvatarQueryResult = NonNullable<Awaited<ReturnType<typeof usersAvatar>>>
+export type UsersAvatarQueryError = ProblemDetails
+
+
+export function useUsersAvatar<TData = Awaited<ReturnType<typeof usersAvatar>>, TError = ProblemDetails>(
+ id: string,
+    params: undefined |  UsersAvatarParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersAvatar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersAvatar>>,
+          TError,
+          Awaited<ReturnType<typeof usersAvatar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUsersAvatar<TData = Awaited<ReturnType<typeof usersAvatar>>, TError = ProblemDetails>(
+ id: string,
+    params?: UsersAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersAvatar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersAvatar>>,
+          TError,
+          Awaited<ReturnType<typeof usersAvatar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUsersAvatar<TData = Awaited<ReturnType<typeof usersAvatar>>, TError = ProblemDetails>(
+ id: string,
+    params?: UsersAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersAvatar>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUsersAvatar<TData = Awaited<ReturnType<typeof usersAvatar>>, TError = ProblemDetails>(
+ id: string,
+    params?: UsersAvatarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersAvatar>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUsersAvatarQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getUsersResetPasswordUrl = (id: string,) => {
 

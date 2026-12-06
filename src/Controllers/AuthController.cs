@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using ComicServer.Authentication;
 using ComicServer.Models;
@@ -49,6 +50,35 @@ public class AuthController : ControllerBase
     public async Task<AuthResponse> Login(LoginRequest request)
     {
         return Respond(await _authService.LoginAsync(request), request.Platform == DevicePlatform.Web);
+    }
+
+    /// <summary>"Who's reading?": the people who set a PIN on this device (install).</summary>
+    [HttpGet("pin-users")]
+    public async Task<List<PinUserDto>> PinUsers([FromQuery] string installId)
+    {
+        return await _authService.PinUsersAsync(installId);
+    }
+
+    /// <summary>Logs in with a device PIN. 5 wrong PINs turn it off.</summary>
+    [HttpPost("pin-login")]
+    [EnableRateLimiting(Startup.AuthRateLimit)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<AuthResponse> PinLogin(PinLoginRequest request)
+    {
+        return Respond(await _authService.PinLoginAsync(request), request.Platform == DevicePlatform.Web);
+    }
+
+    /// <summary>
+    /// Web "Switch user": forgets the login in this browser without logging the device out, so the
+    /// user's PIN keeps working here. (The app does the same by dropping its stored tokens.)
+    /// </summary>
+    [HttpPost("leave")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public IActionResult Leave()
+    {
+        AuthCookies.Clear(HttpContext);
+        return NoContent();
     }
 
     /// <summary>

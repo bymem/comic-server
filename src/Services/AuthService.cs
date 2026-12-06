@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -60,7 +61,7 @@ public class AuthService : ContextService
             user.PasswordHash = HashPassword(user, request.Password);
 
             _db.Users.Add(user);
-            return await StartSessionAsync(user, request.DeviceName, request.Platform);
+            return await StartSessionAsync(user, request);
         }
         finally
         {
@@ -91,7 +92,77 @@ public class AuthService : ContextService
             user.PasswordHash = HashPassword(user, request.Password);
         }
 
-        return await StartSessionAsync(user, request.DeviceName, request.Platform);
+        return await StartSessionAsync(user, request);
+    }
+
+    // ---------------------------------------------------------------- PIN login (spec 5.3)
+
+    /// <summary>"Who's reading?": everyone with a PIN on this install whose session is still valid.</summary>
+    public async Task<List<PinUserDto>> PinUsersAsync(string installId)
+    {
+        if (string.IsNullOrEmpty(installId))
+        {
+            return new List<PinUserDto>();
+        }
+
+        return await _db.Devices.AsNoTracking()
+            .Where(x => x.InstallId == installId && x.PinHash != null && x.RefreshTokenExpiresAt > DateTime.UtcNow)
+            .OrderBy(x => x.User.NormalizedUsername)
+            .Select(x => new PinUserDto { Id = x.UserId, Username = x.User.Username, AvatarUpdatedAt = x.User.AvatarUpdatedAt })
+            .ToListAsync();
+    }
+
+    /// <summary>Logs in with a PIN. It only works on the device (install) it was set on; the 5th wrong PIN removes it.</summary>
+    public async Task<AuthResponse> PinLoginAsync(PinLoginRequest request)
+    {
+        var device = await _db.Devices.Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.InstallId == request.InstallId && x.UserId == request.UserId && x.PinHash != null);
+
+        if (device == null || device.RefreshTokenExpiresAt < DateTime.UtcNow)
+        {
+            throw ApiException.Unauthorized("No PIN is set for this user on this device. Log in with the password.");
+        }
+
+        var result = PasswordHasher.VerifyHashedPassword(device.User, device.PinHash, request.Pin);
+        if (result == PasswordVerificationResult.Failed)
+        {
+            device.FailedPinAttempts++;
+            bool locked = device.FailedPinAttempts >= PinRules.MaxAttempts;
+            if (locked)
+            {
+                device.PinHash = null;
+                device.FailedPinAttempts = 0;
+            }
+
+            await _db.SaveChangesAsync();
+            throw ApiException.Unauthorized(locked
+                ? "Too many wrong PINs. The PIN is turned off; log in with the password."
+                : $"Wrong PIN. {PinRules.MaxAttempts - device.FailedPinAttempts} tries left.");
+        }
+
+        device.FailedPinAttempts = 0;
+        device.Platform = request.Platform;
+        return await IssueTokensAsync(device.User, device);
+    }
+
+    public async Task SetPinAsync(Guid userId, Guid deviceId, string pin)
+    {
+        var device = await _db.Devices.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == deviceId && x.UserId == userId)
+                     ?? throw ApiException.NotFound("Device not found.");
+        if (device.InstallId == null)
+        {
+            throw ApiException.BadRequest("Log out and in again on this device to set a PIN.");
+        }
+
+        device.PinHash = PasswordHasher.HashPassword(device.User, pin);
+        device.FailedPinAttempts = 0;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task RemovePinAsync(Guid userId, Guid deviceId)
+    {
+        await _db.Devices.Where(x => x.Id == deviceId && x.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PinHash, (string)null).SetProperty(x => x.FailedPinAttempts, 0));
     }
 
     /// <summary>Exchanges a valid refresh token for a new access + refresh token pair (the old refresh token stops working).</summary>
@@ -146,17 +217,28 @@ public class AuthService : ContextService
         return PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed;
     }
 
-    private async Task<AuthResponse> StartSessionAsync(User user, string deviceName, DevicePlatform platform)
+    private async Task<AuthResponse> StartSessionAsync(User user, LoginRequest request)
     {
-        var device = new Device
+        // Logging in again on the same install continues that device (and keeps its PIN) instead of adding another
+        var device = string.IsNullOrEmpty(request.InstallId)
+            ? null
+            : await _db.Devices.FirstOrDefaultAsync(x => x.UserId == user.Id && x.InstallId == request.InstallId);
+
+        if (device == null)
         {
-            Id = Guid.CreateVersion7(),
-            UserId = user.Id,
-            Name = deviceName.Trim(),
-            Platform = platform,
-            CreatedAt = DateTime.UtcNow
-        };
-        _db.Devices.Add(device);
+            device = new Device
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = user.Id,
+                CreatedAt = DateTime.UtcNow,
+                InstallId = string.IsNullOrEmpty(request.InstallId) ? null : request.InstallId
+            };
+            _db.Devices.Add(device);
+        }
+
+        device.Name = request.DeviceName.Trim();
+        device.Platform = request.Platform;
+        device.FailedPinAttempts = 0;
 
         return await IssueTokensAsync(user, device);
     }

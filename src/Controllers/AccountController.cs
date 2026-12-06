@@ -14,10 +14,12 @@ namespace ComicServer.Controllers;
 public class AccountController : ControllerBase
 {
     private readonly UserService _userService;
+    private readonly AvatarService _avatars;
 
-    public AccountController(UserService userService)
+    public AccountController(UserService userService, AvatarService avatars)
     {
         _userService = userService;
+        _avatars = avatars;
     }
 
     [HttpGet]
@@ -32,6 +34,74 @@ public class AccountController : ControllerBase
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
     {
         await _userService.ChangeOwnPasswordAsync(User.GetUserId(), User.GetDeviceId(), request);
+        return NoContent();
+    }
+
+    /// <summary>Uploads a profile picture (cropped square, 256 px WebP).</summary>
+    [HttpPut("avatar")]
+    [RequestSizeLimit(20_000_000)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<UserDto> SetAvatar(IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            throw ApiException.BadRequest("Choose a picture.");
+        }
+
+        await using (var stream = file.OpenReadStream())
+        {
+            await _avatars.SaveAsync(User.GetUserId(), stream);
+        }
+
+        return await _userService.GetAsync(User.GetUserId());
+    }
+
+    /// <summary>Removes the profile picture (back to the initials).</summary>
+    [HttpDelete("avatar")]
+    public async Task<UserDto> DeleteAvatar()
+    {
+        await _avatars.DeleteAsync(User.GetUserId());
+        return await _userService.GetAsync(User.GetUserId());
+    }
+
+    /// <summary>Sets (or changes) the user's PIN for this device.</summary>
+    [HttpPut("pin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetPin(SetPinRequest request, [FromServices] AuthService auth)
+    {
+        await auth.SetPinAsync(User.GetUserId(), User.GetDeviceId(), request.Pin);
+        return NoContent();
+    }
+
+    [HttpDelete("pin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemovePin([FromServices] AuthService auth)
+    {
+        await auth.RemovePinAsync(User.GetUserId(), User.GetDeviceId());
+        return NoContent();
+    }
+
+    /// <summary>App passwords for external reader apps (OPDS).</summary>
+    [HttpGet("app-passwords")]
+    public async Task<List<AppPasswordDto>> ListAppPasswords([FromServices] AppPasswordService appPasswords)
+    {
+        return await appPasswords.ListAsync(User.GetUserId());
+    }
+
+    /// <summary>Makes a new app password; the password is only in this response.</summary>
+    [HttpPost("app-passwords")]
+    public async Task<CreatedAppPasswordDto> CreateAppPassword(CreateAppPasswordRequest request, [FromServices] AppPasswordService appPasswords)
+    {
+        return await appPasswords.CreateAsync(User.GetUserId(), request.Name);
+    }
+
+    /// <summary>Revokes an app password: the reader app that used it can no longer log in.</summary>
+    [HttpDelete("app-passwords/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeleteAppPassword(Guid id, [FromServices] AppPasswordService appPasswords)
+    {
+        await appPasswords.DeleteAsync(User.GetUserId(), id);
         return NoContent();
     }
 

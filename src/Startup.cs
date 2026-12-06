@@ -47,6 +47,10 @@ namespace ComicServer
             var storage = storageSection.Get<StorageSettings>() ?? new StorageSettings();
 
             // Scoped Services
+            services.AddScoped<UserAccess>();
+            services.AddScoped<AccessService>();
+            services.AddScoped<AvatarService>();
+            services.AddScoped<AppPasswordService>();
             services.AddScoped<AuthService>();
             services.AddScoped<UserService>();
             services.AddScoped<LibraryService>();
@@ -251,6 +255,17 @@ namespace ComicServer
             app.UseRouting();
             app.UseRateLimiter();
             app.UseAuthentication();
+
+            // The logged-in user's hidden libraries and age limit, for the database's global filters
+            app.Use(async (context, next) =>
+            {
+                if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    await context.RequestServices.GetRequiredService<AccessService>().LoadAsync(context.User.GetUserId());
+                }
+
+                await next();
+            });
             app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>

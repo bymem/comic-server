@@ -1,6 +1,6 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native'
 import { Children, type ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, Switch, View } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
@@ -51,12 +51,15 @@ type RowProps = {
 	right?: ReactNode
 	/** Lines of description before it's cut off. */
 	descriptionLines?: number
+	/** Shown before the label instead of an icon (e.g. an avatar). */
+	leading?: ReactNode
 }
 
 /** One row in a ListGroup; pressable rows get a chevron. */
-export function ListRow({ label, description, value, icon, destructive, onPress, right, descriptionLines = 2 }: RowProps) {
+export function ListRow({ label, description, value, icon, destructive, onPress, right, descriptionLines = 2, leading }: RowProps) {
 	const content = (
 		<>
+			{leading}
 			{icon && <Icon as={icon} size={20} className={destructive ? 'text-fill-danger' : 'text-foreground-muted'} />}
 			<View className="flex-1 gap-0.5">
 				<Text className={cn(destructive && 'text-fill-danger')}>{label}</Text>
@@ -83,6 +86,33 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 			className={cn(className, 'active:bg-background-surface-hover web:hover:bg-background-surface-hover')}
 		>
 			{content}
+		</Pressable>
+	)
+}
+
+/** A row with an on/off switch; the whole row toggles it. */
+export function SwitchRow({ label, description, value, onChange, disabled }: { label: string; description?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+	return (
+		<Pressable
+			onPress={() => !disabled && onChange(!value)}
+			role="switch"
+			aria-checked={value}
+			aria-label={label}
+			aria-disabled={disabled}
+			className={cn('min-h-12 flex-row items-center gap-3 px-4 py-3', disabled && 'opacity-50')}
+		>
+			<View className="flex-1 gap-0.5">
+				<Text>{label}</Text>
+				{description && (
+					<Text size="sm" className="text-foreground-muted">
+						{description}
+					</Text>
+				)}
+			</View>
+			{/* Display only: the row handles the press, so screen readers see one control */}
+			<View pointerEvents="none" aria-hidden>
+				<Switch value={value} disabled={disabled} />
+			</View>
 		</Pressable>
 	)
 }

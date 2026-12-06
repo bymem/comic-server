@@ -1,16 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { BookCheck, BookmarkCheck, BookmarkMinus, BookmarkPlus, BookOpen, BookX, Heart, HeartOff, ListPlus, Tag } from 'lucide-react-native'
+import { BookCheck, BookmarkCheck, BookmarkMinus, BookmarkPlus, BookOpen, BookX, Heart, HeartOff, ListPlus, ShieldCheck, Tag } from 'lucide-react-native'
 import { useState } from 'react'
 import { ActivityIndicator } from 'react-native'
 
-import { type BookBatchAction, collectionsBatch, tagsSetBookTags, tagsSetSeriesTags, useBooksGet, useSeriesGet } from '~/api/generated'
+import { type BookBatchAction, collectionsBatch, seriesSetAgeRating, tagsSetBookTags, tagsSetSeriesTags, useBooksGet, useSeriesGet } from '~/api/generated'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
 import { ApplyTagsSheet, TagEditorSheet, useCanEditTags } from '~/components/browse/Tags'
+import { Chips } from '~/components/Chips'
 import { ListGroup, ListRow } from '~/components/List'
 import { Sheet } from '~/components/Sheet'
 import { Text } from '~/components/ui'
 import { useSetMark } from '~/hooks/useMarks'
+import { ageChoices, ageLabel } from '~/lib/ageRatings'
+import { useAuthStore } from '~/stores/auth'
 
 /** After an action on books: everything that shows books, marks or progress is refreshed. */
 function useRefreshAll() {
@@ -76,11 +79,30 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 	const setMark = useSetMark()
 	const refreshAll = useRefreshAll()
 	const canEditTags = useCanEditTags()
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const [editingTags, setEditingTags] = useState(false)
+	const [rating, setRating] = useState(false)
 	const data = series.data
 
 	if (editingTags && data) {
 		return <TagEditorSheet title="Tags" initial={data.tags ?? []} onSave={(names) => tagsSetSeriesTags(seriesId, { names }).then(refreshAll)} onClose={onClose} />
+	}
+	if (rating && data) {
+		return (
+			<Sheet title="Age rating" onClose={onClose} doneLabel="Cancel">
+				<Text className="text-foreground-muted">Wins over the ratings inside the files, for every book in “{data.name}”.</Text>
+				<Chips
+					options={[{ value: -1, label: 'From the files' }, ...ageChoices.map((age) => ({ value: age, label: ageLabel(age) }))]}
+					selected={[data.ageRatingOverride ?? -1]}
+					onToggle={async (value) => {
+						await seriesSetAgeRating(seriesId, { minimumAge: value === -1 ? null : value })
+						await refreshAll()
+						onClose()
+					}}
+					label="Age rating"
+				/>
+			</Sheet>
+		)
 	}
 
 	const run = async (action: () => Promise<unknown>) => {
@@ -104,6 +126,14 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 						onPress={() => run(() => setMark('wantToRead', 'series', seriesId, !data.wantToRead))}
 					/>
 					{canEditTags && <ListRow icon={Tag} label="Edit tags" onPress={() => setEditingTags(true)} />}
+					{isAdmin && (
+						<ListRow
+							icon={ShieldCheck}
+							label="Age rating"
+							value={data.ageRatingOverride != null ? ageLabel(data.ageRatingOverride) : 'From the files'}
+							onPress={() => setRating(true)}
+						/>
+					)}
 				</ListGroup>
 			)}
 		</Sheet>

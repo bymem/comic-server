@@ -6,6 +6,7 @@ using ComicServer.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace ComicServer.Controllers;
 
@@ -31,7 +32,32 @@ public class UsersController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<UserDto> Get(Guid id)
     {
-        return await _userService.GetAsync(id);
+        return await _userService.GetAsync(id, forAdmin: true);
+    }
+
+    /// <summary>
+    /// A user's profile picture (WebP). Open to everyone: "Who's reading?" shows it before anyone logs in.
+    /// With ?v= (the user's avatarUpdatedAt) it is cached for a year.
+    /// </summary>
+    [HttpGet("{id:guid}/avatar")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "image/webp")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Avatar(Guid id, [FromServices] AvatarService avatars, [FromQuery] string v = null)
+    {
+        var file = await avatars.FindAsync(id);
+        if (file == null)
+        {
+            return NotFound();
+        }
+
+        // Replace the API's default no-cache headers (RequestMiddleware)
+        Response.Headers.Remove(HeaderNames.Pragma);
+        Response.Headers.Remove(HeaderNames.Expires);
+        Response.Headers.CacheControl = v != null ? "public, max-age=31536000, immutable" : "no-cache";
+
+        var (path, version) = file.Value;
+        return PhysicalFile(path, "image/webp", new DateTimeOffset(version), new EntityTagHeaderValue($"\"{version.Ticks:x}\""));
     }
 
     [HttpPost]

@@ -25,6 +25,41 @@ namespace ComicServer.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.AppPassword", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Hash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AppPasswords");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Book", b =>
                 {
                     b.Property<Guid>("Id")
@@ -36,6 +71,9 @@ namespace ComicServer.Data.Migrations
 
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("text");
+
+                    b.Property<int?>("FileMinimumAge")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("FileModifiedAt")
                         .HasColumnType("timestamp with time zone");
@@ -56,6 +94,9 @@ namespace ComicServer.Data.Migrations
 
                     b.Property<Guid?>("MarkedForDeletionByUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("MinimumAge")
+                        .HasColumnType("integer");
 
                     b.Property<int>("PageCount")
                         .HasColumnType("integer");
@@ -254,6 +295,13 @@ namespace ComicServer.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("FailedPinAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("InstallId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -261,6 +309,9 @@ namespace ComicServer.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<string>("PinHash")
+                        .HasColumnType("text");
 
                     b.Property<string>("Platform")
                         .IsRequired()
@@ -279,6 +330,8 @@ namespace ComicServer.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InstallId");
 
                     b.HasIndex("RefreshTokenHash")
                         .IsUnique();
@@ -629,6 +682,9 @@ namespace ComicServer.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("AgeRatingOverride")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -794,6 +850,12 @@ namespace ComicServer.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("AgeLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("AvatarUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("CanDownload")
                         .HasColumnType("boolean");
 
@@ -802,6 +864,9 @@ namespace ComicServer.Data.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("HideUnrated")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("boolean");
@@ -826,6 +891,21 @@ namespace ComicServer.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.UserHiddenLibrary", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LibraryId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "LibraryId");
+
+                    b.HasIndex("LibraryId");
+
+                    b.ToTable("UserHiddenLibraries");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.WantToRead", b =>
@@ -866,6 +946,15 @@ namespace ComicServer.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_WantToRead_OneTarget", "(\"BookId\" IS NULL) <> (\"SeriesId\" IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.AppPassword", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Book", b =>
@@ -1128,6 +1217,21 @@ namespace ComicServer.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.UserHiddenLibrary", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.Library", null)
+                        .WithMany()
+                        .HasForeignKey("LibraryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany("HiddenLibraries")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.WantToRead", b =>
                 {
                     b.HasOne("ComicServer.Models.ModelsDal.Book", null)
@@ -1171,6 +1275,8 @@ namespace ComicServer.Data.Migrations
             modelBuilder.Entity("ComicServer.Models.ModelsDal.User", b =>
                 {
                     b.Navigation("Devices");
+
+                    b.Navigation("HiddenLibraries");
                 });
 #pragma warning restore 612, 618
         }

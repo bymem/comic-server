@@ -45,18 +45,22 @@ public class EpubService : ContextService
     }
 
     /// <summary>Throws unless the pass was made by this server for this book and hasn't expired.</summary>
-    public void CheckAccess(Guid bookId, string access)
+    /// <summary>Checks a reading pass and returns the user it was made for.</summary>
+    public Guid CheckAccess(Guid bookId, string access)
     {
         string[] parts = (access ?? "").Split('.');
+        var userId = Guid.Empty;
         bool valid = parts.Length == 3
                      && long.TryParse(parts[0], out long expiresDay)
                      && expiresDay >= Today()
-                     && Guid.TryParseExact(parts[1], "N", out var userId)
+                     && Guid.TryParseExact(parts[1], "N", out userId)
                      && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(parts[2]), Encoding.ASCII.GetBytes(Sign(bookId, userId, expiresDay)));
         if (!valid)
         {
             throw ApiException.Forbidden("This reading link has expired. Open the book again.");
         }
+
+        return userId;
     }
 
     private string Sign(Guid bookId, Guid userId, long expiresDay)

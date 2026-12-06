@@ -21,16 +21,38 @@ public class UserService : ContextService
         IsAdmin = x.IsAdmin,
         CanDownload = x.CanDownload,
         CanEditMetadata = x.CanEditMetadata,
-        CreatedAt = x.CreatedAt
+        CreatedAt = x.CreatedAt,
+        AgeLimit = x.AgeLimit,
+        HideUnrated = x.HideUnrated,
+        AvatarUpdatedAt = x.AvatarUpdatedAt
+    };
+
+    /// <summary>The admin's view: also which libraries are hidden from the user.</summary>
+    private static readonly Expression<Func<User, UserDto>> ToAdminDtoExpression = x => new UserDto
+    {
+        Id = x.Id,
+        Username = x.Username,
+        IsAdmin = x.IsAdmin,
+        CanDownload = x.CanDownload,
+        CanEditMetadata = x.CanEditMetadata,
+        CreatedAt = x.CreatedAt,
+        AgeLimit = x.AgeLimit,
+        HideUnrated = x.HideUnrated,
+        AvatarUpdatedAt = x.AvatarUpdatedAt,
+        HiddenLibraryIds = x.HiddenLibraries.Select(h => h.LibraryId).ToList()
     };
 
     private static readonly Func<User, UserDto> ToDtoCompiled = ToDtoExpression.Compile();
 
     private readonly AppDbContext _db;
+    private readonly AccessService _access;
+    private readonly AvatarService _avatars;
 
-    public UserService(AppDbContext db)
+    public UserService(AppDbContext db, AccessService access, AvatarService avatars)
     {
         _db = db;
+        _access = access;
+        _avatars = avatars;
     }
 
     public static UserDto ToDto(User user)
@@ -45,15 +67,16 @@ public class UserService : ContextService
     {
         return await _db.Users.AsNoTracking()
             .OrderBy(x => x.NormalizedUsername)
-            .Select(ToDtoExpression)
+            .Select(ToAdminDtoExpression)
             .ToListAsync();
     }
 
-    public async Task<UserDto> GetAsync(Guid id)
+    /// <summary>One user; <paramref name="forAdmin"/> adds the hidden libraries.</summary>
+    public async Task<UserDto> GetAsync(Guid id, bool forAdmin = false)
     {
         return await _db.Users.AsNoTracking()
                    .Where(x => x.Id == id)
-                   .Select(ToDtoExpression)
+                   .Select(forAdmin ? ToAdminDtoExpression : ToDtoExpression)
                    .FirstOrDefaultAsync()
                ?? throw ApiException.NotFound("User not found.");
     }
@@ -68,21 +91,20 @@ public class UserService : ContextService
             Id = Guid.CreateVersion7(),
             Username = request.Username.Trim(),
             NormalizedUsername = normalized,
-            IsAdmin = request.IsAdmin,
-            CanDownload = request.CanDownload,
-            CanEditMetadata = request.CanEditMetadata,
             CreatedAt = DateTime.UtcNow
         };
         user.PasswordHash = AuthService.HashPassword(user, request.Password);
+        await ApplySettingsAsync(user, request);
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        return ToDto(user);
+        return await GetAsync(user.Id, forAdmin: true);
     }
 
     public async Task<UserDto> UpdateAsync(Guid id, UpdateUserRequest request)
     {
-        var user = await FindAsync(id);
+        var user = await _db.Users.Include(x => x.HiddenLibraries).FirstOrDefaultAsync(x => x.Id == id)
+                   ?? throw ApiException.NotFound("User not found.");
         string normalized = AuthService.NormalizeUsername(request.Username);
         await EnsureUsernameFreeAsync(normalized, id);
 
@@ -93,12 +115,11 @@ public class UserService : ContextService
 
         user.Username = request.Username.Trim();
         user.NormalizedUsername = normalized;
-        user.IsAdmin = request.IsAdmin;
-        user.CanDownload = request.CanDownload;
-        user.CanEditMetadata = request.CanEditMetadata;
+        await ApplySettingsAsync(user, request);
 
         await _db.SaveChangesAsync();
-        return ToDto(user);
+        _access.Forget(id);
+        return await GetAsync(id, forAdmin: true);
     }
 
     public async Task DeleteAsync(Guid id)
@@ -112,6 +133,8 @@ public class UserService : ContextService
         // Devices are removed by the cascade, which logs the user out everywhere
         _db.Users.Remove(user);
         await _db.SaveChangesAsync();
+        _access.Forget(id);
+        _avatars.DeleteFile(id);
     }
 
     /// <summary>Admin sets a new password; the user is logged out on all devices.</summary>
@@ -154,7 +177,8 @@ public class UserService : ContextService
                 Platform = x.Platform,
                 CreatedAt = x.CreatedAt,
                 LastSeenAt = x.LastSeenAt,
-                IsCurrent = x.Id == currentDeviceId
+                IsCurrent = x.Id == currentDeviceId,
+                HasPin = x.PinHash != null
             })
             .ToListAsync();
     }
@@ -170,6 +194,27 @@ public class UserService : ContextService
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    /// <summary>Role, toggles and restrictions from the admin's form. Restrictions are kept for admins but not applied.</summary>
+    private async Task ApplySettingsAsync(User user, UserSettings settings)
+    {
+        user.IsAdmin = settings.IsAdmin;
+        user.CanDownload = settings.CanDownload;
+        user.CanEditMetadata = settings.CanEditMetadata;
+        user.AgeLimit = settings.AgeLimit;
+        user.HideUnrated = settings.HideUnrated;
+
+        var wanted = (settings.HiddenLibraryIds ?? new List<Guid>()).Distinct().ToList();
+        var known = await _db.Libraries.IgnoreQueryFilters().Where(x => wanted.Contains(x.Id)).Select(x => x.Id).ToListAsync();
+        if (known.Count != wanted.Count)
+        {
+            throw ApiException.BadRequest("One of the hidden libraries doesn't exist.");
+        }
+
+        user.HiddenLibraries.RemoveAll(x => !known.Contains(x.LibraryId));
+        user.HiddenLibraries.AddRange(known.Where(id => user.HiddenLibraries.All(x => x.LibraryId != id))
+            .Select(id => new UserHiddenLibrary { UserId = user.Id, LibraryId = id }));
+    }
 
     private async Task<User> FindAsync(Guid id)
     {

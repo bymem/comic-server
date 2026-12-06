@@ -7,6 +7,7 @@ import { AuthLayout } from '~/components/AuthLayout'
 import { LibraryForm, type LibraryFormValues, libraryFormError, libraryRequest, newLibraryValues } from '~/components/LibraryForm'
 import { Button, Input, Text } from '~/components/ui'
 import { webDeviceName } from '~/lib/deviceName'
+import { installId } from '~/lib/installId'
 import { useAuthStore } from '~/stores/auth'
 
 /** First run: create the admin account, then add the first library and start its scan. */
@@ -31,7 +32,7 @@ function AdminStep() {
 
 	const submit = () => {
 		if (canSubmit) {
-			setup.mutate({ data: { username, password, deviceName: webDeviceName(), platform: 'Web' } })
+			setup.mutate({ data: { username, password, deviceName: webDeviceName(), platform: 'Web', installId: installId() } })
 		}
 	}
 

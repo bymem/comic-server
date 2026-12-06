@@ -44,6 +44,14 @@ public class Book
 
     public Guid? MarkedForDeletionByUserId { get; set; }
 
+    // ---- Age rating as a minimum age (see AgeRatings), null = unrated
+
+    /// <summary>From the file's own rating (ComicInfo AgeRating).</summary>
+    public int? FileMinimumAge { get; set; }
+
+    /// <summary>What age limits compare against: the series' override when it has one, else the file's rating.</summary>
+    public int? MinimumAge { get; set; }
+
     // ---- Thumbnail (files at a fixed path per book id, see ThumbnailService)
 
     /// <summary>

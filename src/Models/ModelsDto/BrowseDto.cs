@@ -45,6 +45,9 @@ public class SeriesDetailDto : SeriesDto
     public string LibraryName { get; set; }
     public string Summary { get; set; }
 
+    /// <summary>The admin's age rating for the series (minimum age); null = the files' own ratings.</summary>
+    public int? AgeRatingOverride { get; set; }
+
     public List<string> Tags { get; set; }
 
     /// <summary>The logged-in user's heart and "want to read" on this series.</summary>
@@ -124,4 +127,11 @@ public class SearchResultDto
 {
     public List<SeriesDto> Series { get; set; }
     public List<BookDto> Books { get; set; }
+}
+
+/// <summary>Admin sets (or clears with null) a series' age rating, as a minimum age.</summary>
+public class SetAgeRatingRequest
+{
+    [System.ComponentModel.DataAnnotations.Range(0, 18)]
+    public int? MinimumAge { get; set; }
 }

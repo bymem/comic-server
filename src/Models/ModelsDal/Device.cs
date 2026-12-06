@@ -23,4 +23,16 @@ public class Device
     public string RefreshTokenHash { get; set; }
 
     public DateTime RefreshTokenExpiresAt { get; set; }
+
+    /// <summary>
+    /// Random id the browser/app install keeps across logins (spec 5.3). Every user logged in on the same
+    /// install shares it, which is how "Who's reading?" finds the PINs of this device. Null for old logins.
+    /// </summary>
+    public string InstallId { get; set; }
+
+    /// <summary>Hash of this user's PIN on this device; null = no PIN.</summary>
+    public string PinHash { get; set; }
+
+    /// <summary>Wrong PINs in a row; the 5th removes the PIN.</summary>
+    public int FailedPinAttempts { get; set; }
 }

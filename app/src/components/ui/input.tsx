@@ -14,7 +14,8 @@ const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(
 		return (
 			<View className="gap-1.5 w-full">
 				{label && <FieldLabel>{label}</FieldLabel>}
-				<RawInput {...props} isInvalid={!!errorMessage} ref={ref} />
+				{/* The visible label names the field for screen readers too */}
+				<RawInput aria-label={label} {...props} isInvalid={!!errorMessage} ref={ref} />
 				{errorMessage && <Text className="text-sm text-fill-danger">{errorMessage}</Text>}
 			</View>
 		)

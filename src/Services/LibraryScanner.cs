@@ -37,6 +37,9 @@ public class LibraryScanner : ContextService
     private readonly AppDbContext _db;
     private readonly ILogger<LibraryScanner> _logger;
 
+    /// <summary>Admin age ratings of the library's series (series id → minimum age), read before books are.</summary>
+    private Dictionary<Guid, int> _seriesAges = new();
+
     public LibraryScanner(AppDbContext db, ILogger<LibraryScanner> logger)
     {
         _db = db;
@@ -94,6 +97,7 @@ public class LibraryScanner : ContextService
             .ToHashSet();
 
         var seriesIds = await EnsureSeriesAsync(library, found, cancellationToken);
+        await LoadSeriesAgesAsync(library.Id, cancellationToken);
 
         var toRead = new List<(FoundBook Book, Guid? ExistingId)>();
         foreach (var book in found.Where(x => !removedPaths.Contains(x.Path)))
@@ -167,6 +171,9 @@ public class LibraryScanner : ContextService
             .Where(x => x.LibraryId == library.Id && !x.Books.Any())
             .ExecuteDeleteAsync(cancellationToken);
 
+        // Safety net for overrides changed while the scan ran
+        await AgeRatings.ApplyAsync(_db, library.Id, null, cancellationToken);
+
         summary.DurationSeconds = Math.Round(stopwatch.Elapsed.TotalSeconds, 1);
         return summary;
     }
@@ -176,6 +183,7 @@ public class LibraryScanner : ContextService
     {
         var book = await LoadForUpdateAsync(bookId, cancellationToken)
                    ?? throw ApiException.NotFound("Book not found.");
+        await LoadSeriesAgesAsync(book.LibraryId, cancellationToken);
 
         if (book.Kind == BookKind.ImageFolder)
         {
@@ -206,6 +214,13 @@ public class LibraryScanner : ContextService
 
         book.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task LoadSeriesAgesAsync(Guid libraryId, CancellationToken cancellationToken)
+    {
+        _seriesAges = await _db.Series.IgnoreQueryFilters()
+            .Where(x => x.LibraryId == libraryId && x.AgeRatingOverride != null)
+            .ToDictionaryAsync(x => x.Id, x => x.AgeRatingOverride.Value, cancellationToken);
     }
 
     // ---------------------------------------------------------------- Disk
@@ -440,6 +455,10 @@ public class LibraryScanner : ContextService
             book.ErrorMessage = e.Message;
             metadata = BookFileReader.FromName(book.Path, kind);
         }
+
+        // The series' admin rating wins over the file's
+        book.FileMinimumAge = AgeRatings.ToAge(metadata.AgeRating);
+        book.MinimumAge = _seriesAges.TryGetValue(book.SeriesId, out int seriesAge) ? seriesAge : book.FileMinimumAge;
 
         // Replace the old metadata row by copying the new values into it (same primary key)
         if (book.Metadata == null)
