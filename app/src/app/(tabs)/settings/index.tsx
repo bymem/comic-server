@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, LogOut, ScrollText, Tag, Trash2, Users } from 'lucide-react-native'
+import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, LogOut, ScrollText, Server, Tag, Trash2, Users } from 'lucide-react-native'
 import { View } from 'react-native'
 
 import { useLibrariesList } from '~/api/generated'
@@ -47,6 +47,7 @@ export default function SettingsScreen() {
 
 			{user?.isAdmin && (
 				<ListGroup title="Server">
+					<ListRow icon={Server} label="Server" description="Storage, version and public address" onPress={() => router.push('/settings/server')} />
 					<ListRow
 						icon={LibraryBig}
 						label="Libraries"

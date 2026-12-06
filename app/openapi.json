@@ -3431,6 +3431,114 @@
         }
       }
     },
+    "/api/v1/server/info": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "operationId": "ServerInfo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/server/settings": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "operationId": "ServerSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Server"
+        ],
+        "operationId": "ServerUpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServerSettingsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServerSettingsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServerSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/smart-lists": {
       "get": {
         "tags": [
@@ -6573,6 +6681,90 @@
           "Added"
         ]
       },
+      "ServerInfoDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dotnetVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postgresVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "libraries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "books": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "users": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "databaseBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "thumbnailBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageCacheBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avatarBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "configBytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ServerSettingsDto": {
+        "type": "object",
+        "properties": {
+          "publicUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SetAgeRatingRequest": {
         "type": "object",
         "properties": {
@@ -7133,6 +7325,19 @@
           }
         }
       },
+      "UpdateServerSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "publicUrl": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UpdateUserRequest": {
         "required": [
           "username"
@@ -7292,6 +7497,9 @@
     },
     {
       "name": "Series"
+    },
+    {
+      "name": "Server"
     },
     {
       "name": "SmartLists"

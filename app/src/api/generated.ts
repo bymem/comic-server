@@ -1106,6 +1106,33 @@ export const SeriesSort = {
   Added: 'Added',
 } as const;
 
+export interface ServerInfoDto {
+  /** @nullable */
+  version?: string | null;
+  startedAt?: string;
+  /** @nullable */
+  dotnetVersion?: string | null;
+  /** @nullable */
+  postgresVersion?: string | null;
+  /** @nullable */
+  timeZone?: string | null;
+  libraries?: number;
+  series?: number;
+  books?: number;
+  users?: number;
+  bookBytes?: number;
+  databaseBytes?: number;
+  thumbnailBytes?: number;
+  pageCacheBytes?: number;
+  avatarBytes?: number;
+  configBytes?: number;
+}
+
+export interface ServerSettingsDto {
+  /** @nullable */
+  publicUrl?: string | null;
+}
+
 export interface SetAgeRatingRequest {
   /**
      * @minimum 0
@@ -1208,6 +1235,15 @@ export interface UpdateLibraryRequest {
   scanIntervalHours?: number;
   scanTimeOfDay?: string;
   scanDayOfWeek?: DayOfWeek;
+}
+
+export interface UpdateServerSettingsRequest {
+  /**
+     * @minLength 0
+     * @maxLength 512
+     * @nullable
+     */
+  publicUrl?: string | null;
 }
 
 export interface UpdateUserRequest {
@@ -8304,6 +8340,262 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSeriesSetAgeRatingMutationOptions(options), queryClient);
+    }
+
+export const getServerInfoUrl = () => {
+
+
+
+
+  return `/api/v1/server/info`
+}
+
+export const serverInfo = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ServerInfoDto> => {
+
+  return apiFetch<ServerInfoDto>(getServerInfoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getServerInfoQueryKey = () => {
+    return [
+    `/api/v1/server/info`
+    ] as const;
+    }
+
+
+export const getServerInfoQueryOptions = <TData = Awaited<ReturnType<typeof serverInfo>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverInfo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getServerInfoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof serverInfo>>> = ({ signal }) => serverInfo({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof serverInfo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ServerInfoQueryResult = NonNullable<Awaited<ReturnType<typeof serverInfo>>>
+export type ServerInfoQueryError = unknown
+
+
+export function useServerInfo<TData = Awaited<ReturnType<typeof serverInfo>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverInfo>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof serverInfo>>,
+          TError,
+          Awaited<ReturnType<typeof serverInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerInfo<TData = Awaited<ReturnType<typeof serverInfo>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverInfo>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof serverInfo>>,
+          TError,
+          Awaited<ReturnType<typeof serverInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerInfo<TData = Awaited<ReturnType<typeof serverInfo>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverInfo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerInfo<TData = Awaited<ReturnType<typeof serverInfo>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverInfo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getServerInfoQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getServerSettingsUrl = () => {
+
+
+
+
+  return `/api/v1/server/settings`
+}
+
+export const serverSettings = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ServerSettingsDto> => {
+
+  return apiFetch<ServerSettingsDto>(getServerSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getServerSettingsQueryKey = () => {
+    return [
+    `/api/v1/server/settings`
+    ] as const;
+    }
+
+
+export const getServerSettingsQueryOptions = <TData = Awaited<ReturnType<typeof serverSettings>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getServerSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof serverSettings>>> = ({ signal }) => serverSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof serverSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ServerSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof serverSettings>>>
+export type ServerSettingsQueryError = unknown
+
+
+export function useServerSettings<TData = Awaited<ReturnType<typeof serverSettings>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof serverSettings>>,
+          TError,
+          Awaited<ReturnType<typeof serverSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerSettings<TData = Awaited<ReturnType<typeof serverSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof serverSettings>>,
+          TError,
+          Awaited<ReturnType<typeof serverSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerSettings<TData = Awaited<ReturnType<typeof serverSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerSettings<TData = Awaited<ReturnType<typeof serverSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getServerSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getServerUpdateSettingsUrl = () => {
+
+
+
+
+  return `/api/v1/server/settings`
+}
+
+export const serverUpdateSettings = async (updateServerSettingsRequest: UpdateServerSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ServerSettingsDto> => {
+
+  return apiFetch<ServerSettingsDto>(getServerUpdateSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateServerSettingsRequest)
+  }
+);}
+
+
+
+
+
+export const getServerUpdateSettingsMutationKey = () => ['serverUpdateSettings'] as const;
+
+export const getServerUpdateSettingsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof serverUpdateSettings>>, TError,ServerUpdateSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof serverUpdateSettings>>, TError,ServerUpdateSettingsMutationVariables, TContext> => {
+
+const mutationKey = getServerUpdateSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof serverUpdateSettings>>, ServerUpdateSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  serverUpdateSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ServerUpdateSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof serverUpdateSettings>>>
+    export type ServerUpdateSettingsMutationBody = UpdateServerSettingsRequest
+    export type ServerUpdateSettingsMutationError = unknown
+    export type ServerUpdateSettingsMutationVariables = {data: UpdateServerSettingsRequest}
+
+    export const useServerUpdateSettings = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof serverUpdateSettings>>, TError,ServerUpdateSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof serverUpdateSettings>>,
+        TError,
+        ServerUpdateSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getServerUpdateSettingsMutationOptions(options), queryClient);
     }
 
 export const getSmartListsListUrl = () => {

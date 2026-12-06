@@ -4,6 +4,8 @@
         <TargetFramework>net10.0</TargetFramework>
         <IsPackable>false</IsPackable>
         <RootNamespace>ComicServer</RootNamespace>
+        <!-- Shown in Settings → Server -->
+        <Version>0.1.0</Version>
     </PropertyGroup>
 
     <ItemGroup>

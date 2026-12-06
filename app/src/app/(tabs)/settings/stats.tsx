@@ -9,6 +9,7 @@ import { Cover } from '~/components/browse/Cover'
 import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
+import { StatTile } from '~/components/StatTile'
 import { Icon, Text } from '~/components/ui'
 import { count, localDate, readingTime } from '~/lib/format'
 import { cn } from '~/lib/utils'
@@ -36,29 +37,16 @@ export default function StatsScreen() {
 			{data && (
 				<>
 					<View className="flex-row flex-wrap gap-3">
-						<Tile label="Time read" value={readingTime(data.seconds)} />
-						<Tile label="Pages read" value={(data.pagesRead ?? 0).toLocaleString()} />
-						<Tile label="Books finished" value={(data.booksFinished ?? 0).toLocaleString()} />
-						<Tile label="Days read" value={(data.activeDays ?? 0).toLocaleString()} />
+						<StatTile label="Time read" value={readingTime(data.seconds)} />
+						<StatTile label="Pages read" value={(data.pagesRead ?? 0).toLocaleString()} />
+						<StatTile label="Books finished" value={(data.booksFinished ?? 0).toLocaleString()} />
+						<StatTile label="Days read" value={(data.activeDays ?? 0).toLocaleString()} />
 					</View>
 					<Chart stats={data} />
 					<BookHistory stats={data} />
 				</>
 			)}
 		</Screen>
-	)
-}
-
-function Tile({ label, value }: { label: string; value: string }) {
-	return (
-		<View className="squircle flex-1 gap-1 rounded-2xl bg-background-surface p-4" style={{ minWidth: 140 }}>
-			<Text size="sm" className="text-foreground-muted">
-				{label}
-			</Text>
-			<Text size="2xl" className="font-bold">
-				{value}
-			</Text>
-		</View>
 	)
 }
 

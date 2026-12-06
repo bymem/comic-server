@@ -71,6 +71,7 @@ namespace ComicServer
             services.AddScoped<OpdsService>();
             services.AddScoped<DeletionService>();
             services.AddScoped<StatsService>();
+            services.AddScoped<ServerService>();
             services.AddScoped<ReaderService>();
             services.AddScoped<EpubService>();
             services.AddScoped<ProgressService>();

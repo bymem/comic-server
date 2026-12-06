@@ -42,3 +42,15 @@ export function localDate(value: string): Date {
 	const [year, month, day] = value.split('-').map(Number)
 	return new Date(year, month - 1, day)
 }
+
+/** 1536 -> "1.5 KB", 0 -> "0 B" (1024-based, like file managers). */
+export function bytes(value: number | undefined): string {
+	let size = value ?? 0
+	const units = ['B', 'KB', 'MB', 'GB', 'TB']
+	let unit = 0
+	while (size >= 1024 && unit < units.length - 1) {
+		size /= 1024
+		unit++
+	}
+	return `${unit === 0 ? size : size.toFixed(size < 10 ? 1 : 0)} ${units[unit]}`
+}

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { type AppPasswordDto, accountCreateAppPassword, accountDeleteAppPassword, accountSetOpdsSettings, useAccountListAppPasswords } from '~/api/generated'
+import { type AppPasswordDto, accountCreateAppPassword, accountDeleteAppPassword, accountSetOpdsSettings, useAccountListAppPasswords, useServerSettings } from '~/api/generated'
+import { CopyButton } from '~/components/CopyButton'
 import { ListGroup, ListRow, SwitchRow } from '~/components/List'
 import { QrCode } from '~/components/QrCode'
 import { Screen } from '~/components/Screen'
@@ -11,31 +12,8 @@ import { confirm } from '~/lib/confirm'
 import { timeAgo } from '~/lib/format'
 import { useAuthStore } from '~/stores/auth'
 
-/** The OPDS catalogue's address on this server (spec 8.6). */
-const opdsAddress = () => `${window.location.origin}/opds/v1.2/catalog`
-
-/** Copy button; browsers only allow the clipboard on https (and localhost). */
-function CopyButton({ text, label }: { text: string; label: string }) {
-	const [copied, setCopied] = useState(false)
-	if (typeof navigator === 'undefined' || !navigator.clipboard) {
-		return null
-	}
-	return (
-		<Button
-			variant="outline"
-			size="sm"
-			aria-label={label}
-			onPress={() =>
-				navigator.clipboard.writeText(text).then(() => {
-					setCopied(true)
-					setTimeout(() => setCopied(false), 1500)
-				})
-			}
-		>
-			<Text>{copied ? 'Copied' : 'Copy'}</Text>
-		</Button>
-	)
-}
+/** The OPDS catalogue's address (spec 8.6): the server's public address when the admin set one, else this browser's. */
+const opdsAddress = (publicUrl?: string | null) => `${publicUrl || window.location.origin}/opds/v1.2/catalog`
 
 /**
  * Settings → App passwords (spec 5.8): one password per external reader app (OPDS), so the main
@@ -43,6 +21,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
  */
 export default function AppPasswordsScreen() {
 	const list = useAccountListAppPasswords()
+	const publicUrl = useServerSettings().data?.publicUrl
 	const user = useAuthStore((state) => state.user)
 	const updateUser = useAuthStore((state) => state.updateUser)
 	const [name, setName] = useState('')
@@ -87,10 +66,10 @@ export default function AppPasswordsScreen() {
 					<Text className="text-foreground-muted">In your reader: Add catalogue → OPDS → paste the address → log in with your username and this password.</Text>
 					<View className="flex-row flex-wrap items-start gap-4">
 						<View className="squircle overflow-hidden rounded-xl">
-							<QrCode value={opdsAddress()} label="QR code of the OPDS address" />
+							<QrCode value={opdsAddress(publicUrl)} label="QR code of the OPDS address" />
 						</View>
 						<View className="flex-1 gap-3" style={{ minWidth: 240 }}>
-							<Field label="Address" value={opdsAddress()} copyLabel="Copy address" />
+							<Field label="Address" value={opdsAddress(publicUrl)} copyLabel="Copy address" />
 							<Field label="Username" value={user?.username ?? ''} />
 							<Field label="Password" value={created.password} copyLabel="Copy password" large />
 						</View>
