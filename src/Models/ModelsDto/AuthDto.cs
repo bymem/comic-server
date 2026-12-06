@@ -71,8 +71,8 @@ public class SetPinRequest
 
 public static class PinRules
 {
-    public const string Pattern = @"^\d{4,6}$";
-    public const string Message = "A PIN is 4 to 6 digits.";
+    public const string Pattern = @"^\d{4}$";
+    public const string Message = "A PIN is 4 digits.";
     public const int MaxAttempts = 5;
 }
 

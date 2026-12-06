@@ -3,7 +3,8 @@ import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { accountSetPin } from '~/api/generated'
-import { Button, Input, Text } from '~/components/ui'
+import { PinBoxes } from '~/components/PinBoxes'
+import { Button, Text } from '~/components/ui'
 
 type Props = {
 	onSaved: () => void
@@ -11,19 +12,26 @@ type Props = {
 	cancelLabel?: string
 }
 
-/** New PIN twice, then saves it (one PIN for every device that remembers the user). */
+/** A new 4-digit PIN, then the same again; saves on its own when they match (one PIN for every device). */
 export function PinForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: Props) {
-	const [pin, setPin] = useState('')
+	const [first, setFirst] = useState('')
 	const [repeat, setRepeat] = useState('')
+	const [confirming, setConfirming] = useState(false)
 	const [error, setError] = useState<string>()
+	const [shake, setShake] = useState(0)
 	const [busy, setBusy] = useState(false)
 
-	const digits = (text: string) => text.replace(/\D/g, '').slice(0, 6)
-	const problem = pin && !/^\d{4,6}$/.test(pin) ? '4 to 6 digits.' : repeat && repeat !== pin ? "The PINs don't match." : undefined
-	const ready = !problem && pin.length >= 4 && pin === repeat && !busy
+	const startOver = (message: string) => {
+		setFirst('')
+		setRepeat('')
+		setConfirming(false)
+		setError(message)
+		setShake((count) => count + 1)
+	}
 
-	const save = async () => {
-		if (!ready) {
+	const save = async (pin: string) => {
+		if (pin !== first) {
+			startOver("The PINs don't match. Try again.")
 			return
 		}
 		setBusy(true)
@@ -31,7 +39,7 @@ export function PinForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: Props) {
 			await accountSetPin({ pin })
 			onSaved()
 		} catch (e) {
-			setError(errorMessage(e))
+			startOver(errorMessage(e))
 		} finally {
 			setBusy(false)
 		}
@@ -39,27 +47,27 @@ export function PinForm({ onSaved, onCancel, cancelLabel = 'Cancel' }: Props) {
 
 	return (
 		<View className="gap-3">
-			<Input label="New PIN" value={pin} onChangeText={(text) => setPin(digits(text))} secureTextEntry keyboardType="number-pad" inputMode="numeric" maxLength={6} />
-			<Input
-				label="PIN again"
-				value={repeat}
-				onChangeText={(text) => setRepeat(digits(text))}
-				onSubmitEditing={save}
-				secureTextEntry
-				keyboardType="number-pad"
-				inputMode="numeric"
-				maxLength={6}
-				errorMessage={problem}
-			/>
-			{error && <Text className="text-fill-danger">{error}</Text>}
-			<View className="flex-row gap-2">
-				<Button variant="brand" onPress={save} disabled={!ready}>
-					<Text>Save PIN</Text>
-				</Button>
-				<Button variant="ghost" onPress={onCancel}>
-					<Text>{cancelLabel}</Text>
-				</Button>
-			</View>
+			<Text className="text-center font-medium text-foreground-muted">{confirming ? 'Enter it again' : 'Choose a 4-digit PIN'}</Text>
+			{confirming ? (
+				<PinBoxes key="repeat" label="PIN again" value={repeat} onChange={setRepeat} onComplete={save} autoFocus disabled={busy} />
+			) : (
+				<PinBoxes
+					key="first"
+					label="New PIN"
+					value={first}
+					onChange={(pin) => {
+						setFirst(pin)
+						setError(undefined)
+					}}
+					onComplete={() => setConfirming(true)}
+					shake={shake}
+					autoFocus
+				/>
+			)}
+			{error && <Text className="text-center text-fill-danger">{error}</Text>}
+			<Button variant="ghost" onPress={onCancel}>
+				<Text>{cancelLabel}</Text>
+			</Button>
 		</View>
 	)
 }

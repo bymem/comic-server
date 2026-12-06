@@ -6,7 +6,8 @@ import { errorMessage } from '~/api/fetcher'
 import { authPinLogin, type DeviceUserDto } from '~/api/generated'
 import { AuthLayout } from '~/components/AuthLayout'
 import { Avatar } from '~/components/Avatar'
-import { Button, Icon, RawInput, Text } from '~/components/ui'
+import { PinBoxes } from '~/components/PinBoxes'
+import { Button, Icon, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { installId } from '~/lib/installId'
 import { useAuthStore } from '~/stores/auth'
@@ -84,20 +85,23 @@ function PinEntry({ user, onBack }: { user: DeviceUserDto; onBack: () => void })
 	const showLogin = useAuthStore((state) => state.showLogin)
 	const [pin, setPin] = useState('')
 	const [error, setError] = useState<string>()
+	const [shake, setShake] = useState(0)
 	const [busy, setBusy] = useState(false)
 
-	const submit = async () => {
-		if (pin.length < 4 || busy) {
+	// The last digit unlocks; no button needed
+	const submit = async (entered: string) => {
+		if (busy) {
 			return
 		}
 		setBusy(true)
 		setError(undefined)
 		try {
-			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin, platform: 'Web' })
+			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin: entered, platform: 'Web' })
 			signedIn(response.user!)
 		} catch (e) {
 			setPin('')
 			setError(errorMessage(e))
+			setShake((count) => count + 1)
 			// The 5th wrong PIN blocked it here: this person needs the password now
 			await loadDeviceUsers()
 			if (!useAuthStore.getState().deviceUsers.some((item) => item.id === user.id && item.hasPin)) {
@@ -113,24 +117,8 @@ function PinEntry({ user, onBack }: { user: DeviceUserDto; onBack: () => void })
 			<View className="items-center">
 				<Avatar user={user} size={80} />
 			</View>
-			<RawInput
-				value={pin}
-				onChangeText={(text) => setPin(text.replace(/\D/g, '').slice(0, 6))}
-				onSubmitEditing={submit}
-				secureTextEntry
-				keyboardType="number-pad"
-				inputMode="numeric"
-				autoComplete="off"
-				maxLength={6}
-				autoFocus
-				placeholder="PIN"
-				aria-label="PIN"
-				className="text-center text-2xl tracking-[8px]"
-			/>
+			<PinBoxes label="PIN" value={pin} onChange={setPin} onComplete={submit} shake={shake} autoFocus disabled={busy} />
 			{error && <Text className="text-center text-fill-danger">{error}</Text>}
-			<Button variant="brand" onPress={submit} disabled={pin.length < 4 || busy}>
-				<Text>Unlock</Text>
-			</Button>
 			<Button variant="ghost" onPress={() => showLogin(user.username ?? undefined)}>
 				<Text className="text-foreground-brand">Use password</Text>
 			</Button>

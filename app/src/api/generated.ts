@@ -694,7 +694,7 @@ export interface PinLoginRequest {
   userId?: string;
   /**
      * @nullable
-     * @pattern ^\d{4,6}$
+     * @pattern ^\d{4}$
      */
   pin: string | null;
   platform?: DevicePlatform;
@@ -997,7 +997,7 @@ export interface SetAgeRatingRequest {
 export interface SetPinRequest {
   /**
      * @nullable
-     * @pattern ^\d{4,6}$
+     * @pattern ^\d{4}$
      */
   pin: string | null;
 }

@@ -150,7 +150,7 @@ function Pin() {
 			<Text className="px-1 text-foreground-muted">
 				{hasPin
 					? 'You log in from “Who’s reading?” with your PIN on every device where you’ve logged in with your password. 5 wrong tries on a device need the password there once.'
-					: 'Set a 4–6 digit PIN to log in quickly from “Who’s reading?” — handy on a shared iPad.'}
+					: 'Set a 4-digit PIN to log in quickly from “Who’s reading?” — handy on a shared iPad.'}
 			</Text>
 			{editing ? (
 				<PinForm onSaved={() => changed(true)} onCancel={() => setEditing(false)} />
