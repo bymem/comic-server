@@ -11,6 +11,7 @@ import { Screen } from '~/components/Screen'
 import { Button, Icon, Text } from '~/components/ui'
 import { useMarkForDeletion } from '~/hooks/useMarkForDeletion'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
 const kindLabels: Record<BookKind, string> = {
@@ -39,7 +40,7 @@ export default function BookScreen() {
 						<Cover thumbnail={data.thumbnail} title={data.title ?? ''} detail progress={readingPercentage(data.progress)} />
 					</View>
 
-					<View className="max-w-2xl flex-1 gap-5">
+					<View className="max-w-4xl flex-1 gap-5">
 						<View className="gap-1">
 							<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link" className="self-start">
 								<Text className="font-medium text-foreground-brand">{data.seriesName}</Text>
@@ -68,13 +69,16 @@ export default function BookScreen() {
 
 						<Credits book={data} />
 
-						<ListGroup title="File">
-							<ListRow label="Format" value={data.kind ? kindLabels[data.kind] : undefined} />
-							{!!data.pageCount && <ListRow label="Pages" value={String(data.pageCount)} />}
-							<ListRow label="Size" value={fileSize(data.sizeBytes)} />
-							<ListRow label="Added" value={data.createdAt ? new Date(data.createdAt).toLocaleDateString() : undefined} />
-							<ListRow label={data.fileName ?? ''} />
-						</ListGroup>
+						<DetailGrid
+							title="File"
+							rows={[
+								{ label: 'Format', value: data.kind ? kindLabels[data.kind] : '—' },
+								...(data.pageCount ? [{ label: 'Pages', value: String(data.pageCount) }] : []),
+								{ label: 'Size', value: fileSize(data.sizeBytes) },
+								{ label: 'Added', value: data.createdAt ? new Date(data.createdAt).toLocaleDateString() : '—' },
+								{ label: 'File', value: data.fileName ?? '', wide: true },
+							]}
+						/>
 
 						{isAdmin && (
 							<ListGroup>
@@ -145,12 +149,31 @@ function Credits({ book }: { book: BookDetailDto }) {
 		return null
 	}
 
+	return <DetailGrid title="Details" rows={rows} />
+}
+
+type DetailRow = { label: string; value: string; /** Takes the full width (long values like the file name). */ wide?: boolean }
+
+/** Label/value pairs in a card: two columns on wider screens, one on phones. */
+function DetailGrid({ title, rows }: { title: string; rows: DetailRow[] }) {
 	return (
-		<ListGroup title="Details">
-			{rows.map((row) => (
-				<ListRow key={row.label} label={row.label} description={row.value} descriptionLines={4} />
-			))}
-		</ListGroup>
+		<View className="gap-2">
+			<Text size="sm" className="px-1 font-semibold uppercase text-foreground-muted">
+				{title}
+			</Text>
+			<View className="squircle flex-row flex-wrap rounded-xl bg-background-surface px-4 py-2">
+				{rows.map((row) => (
+					<View key={row.label} className={cn('w-full gap-0.5 py-2', !row.wide && 'tablet:w-1/2 tablet:pr-4')}>
+						<Text size="xs" className="text-foreground-muted">
+							{row.label}
+						</Text>
+						<Text size="sm" selectable>
+							{row.value}
+						</Text>
+					</View>
+				))}
+			</View>
+		</View>
 	)
 }
 

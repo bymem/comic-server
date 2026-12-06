@@ -23,19 +23,27 @@ export function TagList({ tags, onEdit }: { tags: string[]; onEdit?: () => void 
 		return null
 	}
 
+	// No tags yet: just a small "Add tags" link for those who may edit
+	if (tags.length === 0) {
+		return (
+			<Pressable onPress={onEdit} className="min-h-8 flex-row items-center gap-1.5 self-start web:hover:opacity-80" role="button" aria-label="Edit tags">
+				<Icon as={TagIcon} size={14} className="text-foreground-muted" />
+				<Text size="sm" className="text-foreground-muted">
+					Add tags
+				</Text>
+			</Pressable>
+		)
+	}
+
 	return (
 		<View className="flex-row flex-wrap items-center gap-2">
 			<Icon as={TagIcon} size={16} className="text-foreground-muted" />
 			{tags.map((tag) => (
 				<Chip key={tag} label={tag} />
 			))}
-			{tags.length === 0 && <Text className="text-foreground-muted">No tags</Text>}
 			{onEdit && (
-				<Pressable onPress={onEdit} className="min-h-8 flex-row items-center gap-1 px-1" role="button" aria-label="Edit tags">
-					<Icon as={Pencil} size={14} className="text-foreground-brand" />
-					<Text size="sm" className="text-foreground-brand">
-						Edit
-					</Text>
+				<Pressable onPress={onEdit} className="h-8 w-8 items-center justify-center rounded-full web:hover:bg-background-surface" role="button" aria-label="Edit tags">
+					<Icon as={Pencil} size={14} className="text-foreground-muted" />
 				</Pressable>
 			)}
 		</View>

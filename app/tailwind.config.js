@@ -36,6 +36,7 @@ module.exports = {
 					},
 					opaque: 'var(--background-opaque)',
 				},
+				sidebar: 'var(--sidebar)',
 				edge: {
 					DEFAULT: 'var(--edge)',
 					brand: 'var(--edge-brand)',

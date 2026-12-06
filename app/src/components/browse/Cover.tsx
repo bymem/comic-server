@@ -1,5 +1,6 @@
 import { Image } from 'expo-image'
 import { BookOpen } from 'lucide-react-native'
+import { createContext, useContext } from 'react'
 import { View } from 'react-native'
 
 import type { ThumbnailDto } from '~/api/generated'
@@ -17,39 +18,51 @@ type Props = {
 	className?: string
 }
 
+/** True while the pointer is over the card that holds a cover (web): the cover then gets a brand-coloured edge. */
+export const CoverHoverContext = createContext(false)
+
+// A soft drop shadow, so covers stand off the background (dark covers in dark mode especially)
+const shadow = { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.12)' }
+
 /**
- * A book/series cover in a fixed 2:3 frame. The thumbhash fills the frame instantly; the image fades in.
+ * A book/series cover in a fixed 2:3 frame, with a thin edge, rounded corners and a shadow. The thumbhash fills the frame instantly; the image fades in.
  * Thumbnail URLs carry a version, so images are cached for good (spec 1.8).
  */
 export function Cover({ thumbnail, title, detail, progress, className }: Props) {
+	const hovered = useContext(CoverHoverContext)
 	return (
-		<View
-			className={cn('squircle aspect-[2/3] w-full overflow-hidden rounded-lg bg-background-surface', className)}
-			aria-label={title}
-			role="img"
-		>
-			{thumbnail?.url ? (
-				<Image
-					source={{ uri: detail ? `${thumbnail.url}&size=Detail` : thumbnail.url }}
-					placeholder={thumbnail.thumbhash ? { thumbhash: thumbnail.thumbhash } : undefined}
-					contentFit="cover"
-					transition={150}
-					recyclingKey={thumbnail.url}
-					style={{ width: '100%', height: '100%' }}
-				/>
-			) : (
-				<View className="flex-1 items-center justify-center gap-2 p-2">
-					<Icon as={BookOpen} size={24} className="text-foreground-muted" />
-					<Text size="xs" className="text-center text-foreground-muted" numberOfLines={3}>
-						{title}
-					</Text>
-				</View>
-			)}
-			{progress !== undefined && (
-				<View className="absolute inset-x-0 bottom-0 h-1 bg-black/40">
-					<View className="h-full bg-fill-brand" style={{ width: `${Math.max(3, progress)}%` }} />
-				</View>
-			)}
+		<View className={cn('squircle aspect-[2/3] w-full rounded-lg', className)} style={shadow}>
+			<View
+				className={cn(
+					'squircle flex-1 overflow-hidden rounded-lg border bg-background-surface',
+					hovered ? 'border-edge-brand' : 'border-edge',
+				)}
+				aria-label={title}
+				role="img"
+			>
+				{thumbnail?.url ? (
+					<Image
+						source={{ uri: detail ? `${thumbnail.url}&size=Detail` : thumbnail.url }}
+						placeholder={thumbnail.thumbhash ? { thumbhash: thumbnail.thumbhash } : undefined}
+						contentFit="cover"
+						transition={150}
+						recyclingKey={thumbnail.url}
+						style={{ width: '100%', height: '100%' }}
+					/>
+				) : (
+					<View className="flex-1 items-center justify-center gap-2 p-2">
+						<Icon as={BookOpen} size={24} className="text-foreground-muted" />
+						<Text size="xs" className="text-center text-foreground-muted" numberOfLines={3}>
+							{title}
+						</Text>
+					</View>
+				)}
+				{progress !== undefined && (
+					<View className="absolute inset-x-0 bottom-0 h-1 bg-black/40">
+						<View className="h-full bg-fill-brand" style={{ width: `${Math.max(3, progress)}%` }} />
+					</View>
+				)}
+			</View>
 		</View>
 	)
 }

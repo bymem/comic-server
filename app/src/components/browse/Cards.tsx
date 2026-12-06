@@ -5,7 +5,7 @@ import { Platform, Pressable, View } from 'react-native'
 
 import type { BookDto, SeriesDto } from '~/api/generated'
 import { BookMenuSheet, SeriesMenuSheet } from '~/components/browse/BookActions'
-import { Cover, readingPercentage } from '~/components/browse/Cover'
+import { Cover, CoverHoverContext, readingPercentage } from '~/components/browse/Cover'
 import { useSelectionContext } from '~/components/browse/Selection'
 import { Icon, Text } from '~/components/ui'
 import { count } from '~/lib/format'
@@ -28,6 +28,8 @@ type FrameProps = CardProps & {
 }
 
 function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameProps) {
+	// Web: the cover's edge turns brand-coloured under the pointer
+	const [hovered, setHovered] = useState(false)
 	// Web: right-click opens the same menu as a long press (react-native-web passes onContextMenu to the element)
 	const contextMenu =
 		Platform.OS === 'web'
@@ -45,12 +47,14 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 				{...contextMenu}
 				onPress={onPress}
 				onLongPress={onMenu}
+				onHoverIn={() => setHovered(true)}
+				onHoverOut={() => setHovered(false)}
 				style={width ? { width } : undefined}
-				className="gap-1.5 active:opacity-80 web:hover:opacity-90"
+				className="gap-2 active:opacity-80"
 				role={selected === undefined ? 'link' : 'checkbox'}
 				aria-checked={selected}
 			>
-				{children}
+				<CoverHoverContext.Provider value={hovered}>{children}</CoverHoverContext.Provider>
 				{selected !== undefined && (
 					<View
 						className={`absolute right-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-full border-2 border-white ${selected ? 'bg-fill-brand' : 'bg-black/30'}`}
@@ -61,6 +65,15 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 			</Pressable>
 			{sheet}
 		</>
+	)
+}
+
+/** A card's title: always two lines high (one-line titles too), so the cards in a row line up. */
+function CardTitle({ children }: { children?: string | null }) {
+	return (
+		<Text size="sm" className="font-medium" style={{ fontSize: 14, lineHeight: 20, height: 40 }} numberOfLines={2}>
+			{children}
+		</Text>
 	)
 }
 
@@ -76,9 +89,7 @@ export function SeriesCard({ series, width }: CardProps & { series: SeriesDto })
 		>
 			<Cover thumbnail={series.cover} title={series.name ?? ''} />
 			<View>
-				<Text size="sm" className="font-medium" numberOfLines={2}>
-					{series.name}
-				</Text>
+				<CardTitle>{series.name}</CardTitle>
 				<Text size="xs" className="text-foreground-muted">
 					{count(series.bookCount, 'book')}
 				</Text>
@@ -107,9 +118,7 @@ export function BookCard({ book, width, subtitle, read }: CardProps & { book: Bo
 		>
 			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} />
 			<View>
-				<Text size="sm" className="font-medium" numberOfLines={2}>
-					{book.title}
-				</Text>
+				<CardTitle>{book.title}</CardTitle>
 				{subtitle && (
 					<Text size="xs" className="text-foreground-muted" numberOfLines={1}>
 						{subtitle}

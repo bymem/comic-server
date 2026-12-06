@@ -82,6 +82,7 @@ export default function HomeScreen() {
 			/>
 			<CoverRow
 				title="Want to read"
+				onTitlePress={() => router.push('/lists/want-to-read')}
 				items={wanted}
 				keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
 				renderItem={(item, width) =>

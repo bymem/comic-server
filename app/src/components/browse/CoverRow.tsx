@@ -1,48 +1,95 @@
-import { ChevronRight } from 'lucide-react-native'
-import type { ReactElement } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { type ReactElement, useRef, useState } from 'react'
 import { FlatList, Pressable, View } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
+import { cn } from '~/lib/utils'
 
 type Props<T> = {
 	title: string
-	/** Makes the title a link to the whole list. */
+	/** Opens the whole list: shows a "See all" link. */
 	onTitlePress?: () => void
 	items: T[]
 	keyOf: (item: T) => string
 	renderItem: (item: T, width: number) => ReactElement
 }
 
-/** A titled, horizontally scrolling row of covers (Home, Search). Covers are the grid's size. */
+/**
+ * A titled, horizontally scrolling row of covers (Home, Search). Covers are the grid's size.
+ * With a mouse there's no swipe, so arrows by the title scroll it a screen at a time.
+ */
 export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: Props<T>) {
 	const { coverWidth, gap } = useGrid()
+	const desktop = useDesktopLayout()
+	const list = useRef<FlatList<T>>(null)
+	const [scroll, setScroll] = useState({ offset: 0, visible: 0, content: 0 })
 	if (items.length === 0) {
 		return null
 	}
 
+	const canBack = scroll.offset > 1
+	const canForward = scroll.offset + scroll.visible < scroll.content - 1
+	const page = (direction: 1 | -1) => {
+		// A screen's width minus one cover, so the last cover stays in view as a reference
+		const step = Math.max(coverWidth + gap, scroll.visible - coverWidth - gap)
+		list.current?.scrollToOffset({ offset: Math.max(0, scroll.offset + direction * step), animated: true })
+	}
+
 	return (
 		<View className="gap-2">
-			{onTitlePress ? (
-				<Pressable onPress={onTitlePress} className="flex-row items-center gap-1 self-start" role="link">
-					<Text size="lg" className="font-semibold">
-						{title}
-					</Text>
-					<Icon as={ChevronRight} size={18} className="text-foreground-muted" />
-				</Pressable>
-			) : (
-				<Text size="lg" className="font-semibold">
+			<View className="flex-row items-center gap-3">
+				<Text size="lg" className="flex-1 font-semibold" numberOfLines={1}>
 					{title}
 				</Text>
-			)}
+				{onTitlePress && (
+					<Pressable onPress={onTitlePress} role="link" aria-label={`See all ${title}`} className="flex-row items-center gap-0.5 web:hover:opacity-80">
+						<Text size="sm" className="text-foreground-brand">
+							See all
+						</Text>
+						<Icon as={ChevronRight} size={16} className="text-foreground-brand" />
+					</Pressable>
+				)}
+				{desktop && (canBack || canForward) && (
+					<View className="flex-row gap-1">
+						<ArrowButton icon={ChevronLeft} label={`Scroll ${title} back`} disabled={!canBack} onPress={() => page(-1)} />
+						<ArrowButton icon={ChevronRight} label={`Scroll ${title} forward`} disabled={!canForward} onPress={() => page(1)} />
+					</View>
+				)}
+			</View>
 			<FlatList
+				ref={list}
 				horizontal
 				data={items}
 				keyExtractor={keyOf}
 				renderItem={({ item }) => renderItem(item, coverWidth)}
 				ItemSeparatorComponent={() => <View style={{ width: gap }} />}
 				showsHorizontalScrollIndicator={false}
+				onScroll={(event) => {
+					const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent
+					setScroll({ offset: contentOffset.x, visible: layoutMeasurement.width, content: contentSize.width })
+				}}
+				onLayout={(event) => {
+					const visible = event.nativeEvent.layout.width
+					setScroll((current) => ({ ...current, visible }))
+				}}
+				onContentSizeChange={(content) => setScroll((current) => ({ ...current, content }))}
+				scrollEventThrottle={100}
 			/>
 		</View>
+	)
+}
+
+function ArrowButton({ icon, label, disabled, onPress }: { icon: typeof ChevronLeft; label: string; disabled: boolean; onPress: () => void }) {
+	return (
+		<Pressable
+			onPress={onPress}
+			disabled={disabled}
+			aria-label={label}
+			className={cn('squircle h-8 w-8 items-center justify-center rounded-full border border-edge', disabled ? 'opacity-30' : 'web:hover:bg-background-surface')}
+		>
+			<Icon as={icon} size={16} className="text-foreground" />
+		</Pressable>
 	)
 }
