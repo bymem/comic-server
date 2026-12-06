@@ -26,3 +26,19 @@ export function count(value: number | undefined, singular: string, plural = `${s
 	const n = value ?? 0
 	return `${n.toLocaleString()} ${n === 1 ? singular : plural}`
 }
+
+/** Reading time: "0 min", "23 min", "1 h 5 min", "120 h". */
+export function readingTime(seconds: number | undefined): string {
+	const minutes = Math.floor((seconds ?? 0) / 60)
+	if (minutes < 60) {
+		return `${minutes} min`
+	}
+	const hours = Math.floor(minutes / 60)
+	return hours >= 10 || minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`
+}
+
+/** A server date ("2026-12-06", no time) as a local Date. */
+export function localDate(value: string): Date {
+	const [year, month, day] = value.split('-').map(Number)
+	return new Date(year, month - 1, day)
+}

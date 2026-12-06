@@ -605,6 +605,30 @@ export interface LibraryIssueDto {
   updatedAt?: string;
 }
 
+export type LogLevel = typeof LogLevel[keyof typeof LogLevel];
+
+
+export const LogLevel = {
+  Trace: 'Trace',
+  Debug: 'Debug',
+  Information: 'Information',
+  Warning: 'Warning',
+  Error: 'Error',
+  Critical: 'Critical',
+  None: 'None',
+} as const;
+
+export interface LogEntryDto {
+  time?: string;
+  level?: LogLevel;
+  /** @nullable */
+  category?: string | null;
+  /** @nullable */
+  message?: string | null;
+  /** @nullable */
+  exception?: string | null;
+}
+
 export interface LoginRequest {
   /**
      * @minLength 1
@@ -803,6 +827,51 @@ export interface ReadingListDto {
   /** @nullable */
   containsBook?: boolean | null;
   updatedAt?: string;
+}
+
+export type StatsPeriod = typeof StatsPeriod[keyof typeof StatsPeriod];
+
+
+export const StatsPeriod = {
+  Week: 'Week',
+  Month: 'Month',
+  Year: 'Year',
+  All: 'All',
+} as const;
+
+export interface StatsBarDto {
+  date?: string;
+  seconds?: number;
+  pagesRead?: number;
+}
+
+export interface StatsBookDto {
+  /** @nullable */
+  bookId?: string | null;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  seriesName?: string | null;
+  thumbnail?: ThumbnailDto;
+  seconds?: number;
+  pagesRead?: number;
+  lastReadOn?: string;
+  finished?: boolean;
+}
+
+export interface ReadingStatsDto {
+  period?: StatsPeriod;
+  from?: string;
+  to?: string;
+  seconds?: number;
+  pagesRead?: number;
+  booksFinished?: number;
+  activeDays?: number;
+  byMonth?: boolean;
+  /** @nullable */
+  bars?: StatsBarDto[] | null;
+  /** @nullable */
+  books?: StatsBookDto[] | null;
 }
 
 export interface RefreshRequest {
@@ -1198,6 +1267,11 @@ export type LibraryIssuesListParams = {
   limit?: number;
 };
 
+export type LogsListParams = {
+  level?: LogLevel;
+  limit?: number;
+};
+
 export type ReadingListsListParams = {
   bookId?: string;
 };
@@ -1227,6 +1301,10 @@ export type SmartListsPreviewParams = {
 export type SmartListsValuesParams = {
   field?: SmartListField;
   search?: string;
+};
+
+export type StatsGetParams = {
+  period?: StatsPeriod;
 };
 
 export type UsersAvatarParams = {
@@ -6440,6 +6518,107 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getLibraryIssuesRescanMutationOptions(options), queryClient);
     }
 
+export const getLogsListUrl = (params?: LogsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/logs?${stringifiedParams}` : `/api/v1/logs`
+}
+
+export const logsList = async (params?: LogsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<LogEntryDto[]> => {
+
+  return apiFetch<LogEntryDto[]>(getLogsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLogsListQueryKey = (params?: LogsListParams,) => {
+    return [
+    `/api/v1/logs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLogsListQueryOptions = <TData = Awaited<ReturnType<typeof logsList>>, TError = unknown>(params?: LogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLogsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof logsList>>> = ({ signal }) => logsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LogsListQueryResult = NonNullable<Awaited<ReturnType<typeof logsList>>>
+export type LogsListQueryError = unknown
+
+
+export function useLogsList<TData = Awaited<ReturnType<typeof logsList>>, TError = unknown>(
+ params: undefined |  LogsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof logsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof logsList>>,
+          TError,
+          Awaited<ReturnType<typeof logsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLogsList<TData = Awaited<ReturnType<typeof logsList>>, TError = unknown>(
+ params?: LogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof logsList>>,
+          TError,
+          Awaited<ReturnType<typeof logsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLogsList<TData = Awaited<ReturnType<typeof logsList>>, TError = unknown>(
+ params?: LogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLogsList<TData = Awaited<ReturnType<typeof logsList>>, TError = unknown>(
+ params?: LogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLogsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getMarkedForDeletionListUrl = () => {
 
 
@@ -8685,6 +8864,107 @@ export function useSmartListsValues<TData = Awaited<ReturnType<typeof smartLists
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSmartListsValuesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStatsGetUrl = (params?: StatsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/stats?${stringifiedParams}` : `/api/v1/stats`
+}
+
+export const statsGet = async (params?: StatsGetParams, options?: Parameters<typeof apiFetch>[1]): Promise<ReadingStatsDto> => {
+
+  return apiFetch<ReadingStatsDto>(getStatsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStatsGetQueryKey = (params?: StatsGetParams,) => {
+    return [
+    `/api/v1/stats`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getStatsGetQueryOptions = <TData = Awaited<ReturnType<typeof statsGet>>, TError = unknown>(params?: StatsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof statsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStatsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof statsGet>>> = ({ signal }) => statsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof statsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StatsGetQueryResult = NonNullable<Awaited<ReturnType<typeof statsGet>>>
+export type StatsGetQueryError = unknown
+
+
+export function useStatsGet<TData = Awaited<ReturnType<typeof statsGet>>, TError = unknown>(
+ params: undefined |  StatsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof statsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof statsGet>>,
+          TError,
+          Awaited<ReturnType<typeof statsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStatsGet<TData = Awaited<ReturnType<typeof statsGet>>, TError = unknown>(
+ params?: StatsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof statsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof statsGet>>,
+          TError,
+          Awaited<ReturnType<typeof statsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStatsGet<TData = Awaited<ReturnType<typeof statsGet>>, TError = unknown>(
+ params?: StatsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof statsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStatsGet<TData = Awaited<ReturnType<typeof statsGet>>, TError = unknown>(
+ params?: StatsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof statsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStatsGetQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using ComicServer.Authentication;
 using ComicServer.Data;
 using ComicServer.Jobs;
+using ComicServer.Logging;
 using ComicServer.Services;
 using Hangfire;
 using Hangfire.PostgreSql;
@@ -22,6 +23,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ComicServer
@@ -68,6 +70,7 @@ namespace ComicServer
             services.AddScoped<SearchService>();
             services.AddScoped<OpdsService>();
             services.AddScoped<DeletionService>();
+            services.AddScoped<StatsService>();
             services.AddScoped<ReaderService>();
             services.AddScoped<EpubService>();
             services.AddScoped<ProgressService>();
@@ -99,6 +102,10 @@ namespace ComicServer
             // Keys for ASP.NET's own encryption, kept in the config volume so they survive container rebuilds
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(storage.ConfigPath, "keys")));
+
+            // Newest log lines in memory for Settings → Logs, next to the console output
+            services.AddSingleton<LogBuffer>();
+            services.AddSingleton<ILoggerProvider, MemoryLoggerProvider>();
 
             //Access header
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();

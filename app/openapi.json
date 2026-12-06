@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://server/"
+      "url": "http://127.0.0.1:18081/"
     }
   ],
   "paths": {
@@ -1777,7 +1777,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/webpub+json": {}
+              "application/webpub+json": { }
             }
           }
         }
@@ -1804,7 +1804,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.readium.position-list+json": {}
+              "application/vnd.readium.position-list+json": { }
             }
           }
         }
@@ -1839,7 +1839,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.readium.position-list+json": {}
+              "application/vnd.readium.position-list+json": { }
             }
           }
         }
@@ -2537,6 +2537,64 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LibraryIssueDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logs": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "operationId": "LogsList",
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "default": "Warning",
+              "$ref": "#/components/schemas/LogLevel"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogEntryDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogEntryDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LogEntryDto"
+                  }
                 }
               }
             }
@@ -3685,6 +3743,46 @@
                   "items": {
                     "type": "string"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "tags": [
+          "Stats"
+        ],
+        "operationId": "StatsGet",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Week",
+              "$ref": "#/components/schemas/StatsPeriod"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingStatsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingStatsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingStatsDto"
                 }
               }
             }
@@ -5486,6 +5584,36 @@
           "Mixed"
         ]
       },
+      "LogEntryDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LogLevel"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "exception": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LoginRequest": {
         "required": [
           "username",
@@ -5530,6 +5658,17 @@
             ]
           }
         }
+      },
+      "LogLevel": {
+        "enum": [
+          "Trace",
+          "Debug",
+          "Information",
+          "Warning",
+          "Error",
+          "Critical",
+          "None"
+        ]
       },
       "MarkedBookDto": {
         "type": "object",
@@ -5956,6 +6095,59 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ReadingStatsDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/StatsPeriod"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pagesRead": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "booksFinished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "byMonth": {
+            "type": "boolean"
+          },
+          "bars": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StatsBarDto"
+            }
+          },
+          "books": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StatsBookDto"
+            }
           }
         }
       },
@@ -6630,6 +6822,73 @@
           "PageCount"
         ]
       },
+      "StatsBarDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pagesRead": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StatsBookDto": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seriesName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "thumbnail": {
+            "$ref": "#/components/schemas/ThumbnailDto"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pagesRead": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastReadOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "finished": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StatsPeriod": {
+        "enum": [
+          "Week",
+          "Month",
+          "Year",
+          "All"
+        ]
+      },
       "StringSegment": {
         "type": "object",
         "properties": {
@@ -6890,6 +7149,9 @@
       "name": "LibraryIssues"
     },
     {
+      "name": "Logs"
+    },
+    {
       "name": "MarkedForDeletion"
     },
     {
@@ -6906,6 +7168,9 @@
     },
     {
       "name": "SmartLists"
+    },
+    {
+      "name": "Stats"
     },
     {
       "name": "Tags"

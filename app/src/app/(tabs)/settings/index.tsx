@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { ArrowLeftRight, KeyRound, LibraryBig, LogOut, Tag, Trash2, Users } from 'lucide-react-native'
+import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, LogOut, ScrollText, Tag, Trash2, Users } from 'lucide-react-native'
 
 import { useLibrariesList } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
@@ -22,6 +22,7 @@ export default function SettingsScreen() {
 					value={user?.isAdmin ? 'Admin' : 'Reader'}
 					onPress={() => router.push('/settings/account')}
 				/>
+				<ListRow icon={ChartColumn} label="Reading stats" description="Time read, pages and finished books" onPress={() => router.push('/settings/stats')} />
 				<ListRow icon={KeyRound} label="App passwords" description="For reader apps like Panels or Chunky" onPress={() => router.push('/settings/app-passwords')} />
 			</ListGroup>
 
@@ -36,6 +37,8 @@ export default function SettingsScreen() {
 					<ListRow icon={Users} label="Users" onPress={() => router.push('/settings/users')} />
 					<ListRow icon={Tag} label="Tags" onPress={() => router.push('/settings/tags')} />
 					<ListRow icon={Trash2} label="Marked for deletion" onPress={() => router.push('/settings/marked')} />
+					<ListRow icon={Activity} label="Jobs" description="Scans and covers, running and past" onPress={() => router.push('/settings/jobs')} />
+					<ListRow icon={ScrollText} label="Logs" description="Server warnings and errors" onPress={() => router.push('/settings/logs')} />
 				</ListGroup>
 			)}
 

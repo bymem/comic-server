@@ -280,3 +280,19 @@ public enum ReadingState
     Reading,
     Finished
 }
+
+/// <summary>The time span of Settings → Reading stats, counted back from today.</summary>
+public enum StatsPeriod
+{
+    /// <summary>The last 7 days, a bar per day.</summary>
+    Week,
+
+    /// <summary>The last 30 days, a bar per day.</summary>
+    Month,
+
+    /// <summary>The last 12 months, a bar per month.</summary>
+    Year,
+
+    /// <summary>Everything, a bar per month.</summary>
+    All
+}
