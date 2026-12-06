@@ -45,6 +45,13 @@ public class BooksController : ControllerBase
         return await _bookService.ContinueReadingAsync(User.GetUserId(), limit);
     }
 
+    /// <summary>Home's "On deck": the next unread book in series the user is reading, most recently read series first.</summary>
+    [HttpGet("on-deck")]
+    public async Task<List<BookDto>> OnDeck([FromQuery] int limit = 20)
+    {
+        return await _bookService.OnDeckAsync(User.GetUserId(), limit);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<BookDetailDto> Get(Guid id)
     {

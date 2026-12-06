@@ -153,6 +153,68 @@ public class BookService : ContextService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// "On deck" (spec 1.4): for each series the user has finished a book in, the first unfinished book after the
+    /// last finished one (reading order). Series with a book in progress are left out (that's in Continue reading),
+    /// and so are series the user has caught up with.
+    /// </summary>
+    public async Task<List<BookDto>> OnDeckAsync(Guid userId, int limit)
+    {
+        limit = Math.Clamp(limit, 1, 50);
+
+        // The user's read-throughs of books they can still see (one user: small enough to sort out here)
+        var sessions = await _db.ReadingSessions.AsNoTracking()
+            .Where(x => x.UserId == userId && x.Book != null)
+            .Select(x => new { BookId = x.BookId.Value, x.Book.SeriesId, x.ReadthroughNumber, x.Status, x.LastReadAt })
+            .ToListAsync();
+        var latest = sessions.GroupBy(x => x.BookId).Select(g => g.MaxBy(x => x.ReadthroughNumber)).ToList();
+
+        // A few spare series, as some turn out to be caught up
+        var seriesIds = latest
+            .GroupBy(x => x.SeriesId)
+            .Where(g => g.Any(x => x.Status == ReadingStatus.Finished) && g.All(x => x.Status != ReadingStatus.Reading))
+            .OrderByDescending(g => g.Max(x => x.LastReadAt))
+            .Select(g => g.Key)
+            .Take(limit * 2)
+            .ToList();
+        if (seriesIds.Count == 0)
+        {
+            return [];
+        }
+
+        var finished = latest.Where(x => x.Status == ReadingStatus.Finished).Select(x => x.BookId).ToHashSet();
+        var books = await _db.Books.AsNoTracking()
+            .Where(x => seriesIds.Contains(x.SeriesId))
+            .OrderBy(x => x.Metadata.NumberSort ?? NoNumber).ThenBy(x => x.Metadata.SortTitle).ThenBy(x => x.Id)
+            .Select(x => new { x.Id, x.SeriesId })
+            .ToListAsync();
+        var bySeries = books.GroupBy(x => x.SeriesId).ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
+
+        var nextIds = new List<Guid>();
+        foreach (var seriesId in seriesIds)
+        {
+            var ordered = bySeries.GetValueOrDefault(seriesId) ?? [];
+            int lastFinished = ordered.FindLastIndex(finished.Contains);
+            var next = ordered.Skip(lastFinished + 1).Where(id => !finished.Contains(id)).Select(id => (Guid?)id).FirstOrDefault();
+            if (next != null)
+            {
+                nextIds.Add(next.Value);
+            }
+
+            if (nextIds.Count == limit)
+            {
+                break;
+            }
+        }
+
+        var dtos = await _db.Books.AsNoTracking()
+            .Where(x => nextIds.Contains(x.Id))
+            .Select(ToRow(userId))
+            .Select(x => x.Dto)
+            .ToDictionaryAsync(x => x.Id);
+        return nextIds.Where(dtos.ContainsKey).Select(id => dtos[id]).ToList();
+    }
+
     /// <summary>The previous and next book in the series' reading order (number, then title) — for "next book" in the reader.</summary>
     public async Task<BookNeighborsDto> NeighborsAsync(Guid userId, Guid id)
     {

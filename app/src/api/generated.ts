@@ -1253,6 +1253,10 @@ export type BooksContinueReadingParams = {
   limit?: number;
 };
 
+export type BooksOnDeckParams = {
+  limit?: number;
+};
+
 export type BooksPageParams = {
   v?: number;
 };
@@ -3420,6 +3424,107 @@ export function useBooksContinueReading<TData = Awaited<ReturnType<typeof booksC
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBooksContinueReadingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBooksOnDeckUrl = (params?: BooksOnDeckParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/books/on-deck?${stringifiedParams}` : `/api/v1/books/on-deck`
+}
+
+export const booksOnDeck = async (params?: BooksOnDeckParams, options?: Parameters<typeof apiFetch>[1]): Promise<BookDto[]> => {
+
+  return apiFetch<BookDto[]>(getBooksOnDeckUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBooksOnDeckQueryKey = (params?: BooksOnDeckParams,) => {
+    return [
+    `/api/v1/books/on-deck`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBooksOnDeckQueryOptions = <TData = Awaited<ReturnType<typeof booksOnDeck>>, TError = unknown>(params?: BooksOnDeckParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksOnDeck>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBooksOnDeckQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof booksOnDeck>>> = ({ signal }) => booksOnDeck(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof booksOnDeck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BooksOnDeckQueryResult = NonNullable<Awaited<ReturnType<typeof booksOnDeck>>>
+export type BooksOnDeckQueryError = unknown
+
+
+export function useBooksOnDeck<TData = Awaited<ReturnType<typeof booksOnDeck>>, TError = unknown>(
+ params: undefined |  BooksOnDeckParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksOnDeck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksOnDeck>>,
+          TError,
+          Awaited<ReturnType<typeof booksOnDeck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksOnDeck<TData = Awaited<ReturnType<typeof booksOnDeck>>, TError = unknown>(
+ params?: BooksOnDeckParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksOnDeck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksOnDeck>>,
+          TError,
+          Awaited<ReturnType<typeof booksOnDeck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksOnDeck<TData = Awaited<ReturnType<typeof booksOnDeck>>, TError = unknown>(
+ params?: BooksOnDeckParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksOnDeck>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksOnDeck<TData = Awaited<ReturnType<typeof booksOnDeck>>, TError = unknown>(
+ params?: BooksOnDeckParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksOnDeck>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBooksOnDeckQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

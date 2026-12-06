@@ -6,6 +6,7 @@ import {
 	type SeriesDto,
 	type SmartListDto,
 	useBooksContinueReading,
+	useBooksOnDeck,
 	useBooksList,
 	useCollectionsWantToRead,
 	useLibrariesList,
@@ -19,11 +20,12 @@ import { Button, Text } from '~/components/ui'
 import { useSmartListPins } from '~/hooks/useSmartListPins'
 import { useAuthStore } from '~/stores/auth'
 
-/** Home: Continue reading, Want to read, pinned smart lists (spec 6.7), and what's new. */
+/** Home: Continue reading, On deck, Want to read, pinned smart lists (spec 6.7), and what's new. */
 export default function HomeScreen() {
 	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const libraries = useLibrariesList()
 	const reading = useBooksContinueReading({ limit: 20 })
+	const onDeck = useBooksOnDeck({ limit: 20 })
 	const books = useBooksList({ sort: 'Added', descending: true, limit: 20 })
 	const series = useSeriesList({ sort: 'Added', descending: true, limit: 20 })
 	const wantToRead = useCollectionsWantToRead()
@@ -33,9 +35,10 @@ export default function HomeScreen() {
 		...(wantToRead.data?.books ?? []).map((book) => ({ book })),
 	]
 
-	const refreshing = books.isRefetching || series.isRefetching || reading.isRefetching || wantToRead.isRefetching
+	const refreshing = books.isRefetching || series.isRefetching || reading.isRefetching || onDeck.isRefetching || wantToRead.isRefetching
 	const refresh = () => {
 		reading.refetch()
+		onDeck.refetch()
 		wantToRead.refetch()
 		books.refetch()
 		series.refetch()
@@ -67,6 +70,14 @@ export default function HomeScreen() {
 				keyOf={(book) => book.id!}
 				renderItem={(book, width) => (
 					<BookCard book={book} width={width} subtitle={book.progress ? `Page ${book.progress.page} of ${book.pageCount}` : book.seriesName} read />
+				)}
+			/>
+			<CoverRow
+				title="On deck"
+				items={onDeck.data ?? []}
+				keyOf={(book) => book.id!}
+				renderItem={(book, width) => (
+					<BookCard book={book} width={width} subtitle={[book.seriesName, book.number && `#${book.number}`].filter(Boolean).join(' · ')} />
 				)}
 			/>
 			<CoverRow
