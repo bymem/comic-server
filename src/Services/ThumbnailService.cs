@@ -63,7 +63,12 @@ public class ThumbnailService : ContextService
         {
             foreach (var size in Enum.GetValues<ThumbnailSize>())
             {
-                File.Delete(GetPath(id, size));
+                // File.Delete throws when the folder is missing (a book that never got a cover may be the first in its folder)
+                string path = GetPath(id, size);
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
             }
 
             string pages = ReaderService.PageCacheFolder(_pageCacheRoot, id);

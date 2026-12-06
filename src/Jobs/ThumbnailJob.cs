@@ -120,8 +120,13 @@ public class ThumbnailJob
                     .SetProperty(j => j.Message, $"Making thumbnails ({done} of {total})"), cancellationToken);
             }
 
-            string message = failed == 0 ? $"{created} thumbnails made" : $"{created} thumbnails made, {failed} books without a usable cover";
+            string made = created == 1 ? "1 thumbnail made" : $"{created} thumbnails made";
+            string message = failed == 0 ? made : $"{made}, {failed} {(failed == 1 ? "book" : "books")} without a usable cover";
             await FinishAsync(jobId, JobStatus.Completed, message);
+
+            // Books added in the moment between the last round and finishing would otherwise wait for the next scan.
+            // Only after a success: a failing job queued again at once would fail again in a loop.
+            await _jobService.QueueThumbnailsIfNeededAsync(libraryId);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -133,9 +138,6 @@ public class ThumbnailJob
             _logger.LogError(e, "Thumbnail job {JobId} failed", jobId);
             await FinishAsync(jobId, JobStatus.Failed, $"Making thumbnails failed: {e.Message}");
         }
-
-        // Books added in the moment between the last round and finishing would otherwise wait for the next scan
-        await _jobService.QueueThumbnailsIfNeededAsync(libraryId);
     }
 
     /// <summary>Visible books of the library that still need a thumbnail.</summary>
