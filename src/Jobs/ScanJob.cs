@@ -46,6 +46,12 @@ public class ScanJob
             return;
         }
 
+        // Only a job that's still waiting runs: one marked failed by a restart (or finished) stays as it is
+        if (job.Status != JobStatus.Queued)
+        {
+            return;
+        }
+
         try
         {
             var library = job.LibraryId == null

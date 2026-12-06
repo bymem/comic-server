@@ -48,6 +48,12 @@ public class ThumbnailJob
             return;
         }
 
+        // Only a job that's still waiting runs: one marked failed by a restart (or finished) stays as it is
+        if (job.Status != JobStatus.Queued)
+        {
+            return;
+        }
+
         Guid libraryId = job.LibraryId.Value;
         int created = 0, failed = 0;
 

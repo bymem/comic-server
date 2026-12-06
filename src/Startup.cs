@@ -241,6 +241,14 @@ namespace ComicServer
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 db.Database.Migrate();
                 scope.ServiceProvider.GetRequiredService<ScanScheduleService>().SyncAll(db);
+
+                // Jobs cut off by the last shutdown would otherwise look busy forever
+                int interrupted = scope.ServiceProvider.GetRequiredService<JobService>().FailInterruptedAsync().GetAwaiter().GetResult();
+                if (interrupted > 0)
+                {
+                    scope.ServiceProvider.GetRequiredService<ILogger<Startup>>()
+                        .LogWarning("{Count} job(s) were stopped by the restart and marked as failed", interrupted);
+                }
             }
 
             app.UseForwardedHeaders();

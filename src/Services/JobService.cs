@@ -105,6 +105,24 @@ public class JobService : ContextService
         return await GetAsync(job.Id);
     }
 
+    /// <summary>Message of a job that was waiting or running when the server stopped.</summary>
+    public const string InterruptedMessage = "Stopped by a server restart";
+
+    /// <summary>
+    /// Run on startup, before the job worker starts: jobs still waiting or running were cut off by the restart,
+    /// so they are marked failed. Otherwise they'd look busy forever, hiding "Scan now" and blocking new jobs
+    /// for their library. If Hangfire later picks an interrupted job up again, the job sees this and stops.
+    /// </summary>
+    public async Task<int> FailInterruptedAsync()
+    {
+        return await _db.Jobs
+            .Where(x => x.Status == JobStatus.Queued || x.Status == JobStatus.Running)
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(j => j.Status, JobStatus.Failed)
+                .SetProperty(j => j.Message, InterruptedMessage)
+                .SetProperty(j => j.FinishedAt, DateTime.UtcNow));
+    }
+
     public async Task<JobDto> GetAsync(Guid id)
     {
         return await _db.Jobs.AsNoTracking()
