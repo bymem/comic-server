@@ -19,13 +19,15 @@ type Props<T> = {
 	fetchNextPage: () => void
 	refreshing: boolean
 	onRefresh: () => void
+	/** Items that take a whole row (group headings). */
+	fullWidth?: (item: T) => boolean
 }
 
 /**
  * A page that is one big recycling cover grid (FlashList), loading the next page as you near the end.
  * Smooth with thousands of items, since only visible cells are rendered.
  */
-export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh }: Props<T>) {
+export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh, fullWidth }: Props<T>) {
 	const { columns, padding, gap } = useGrid()
 	const insets = useSafeAreaInsets()
 
@@ -38,6 +40,16 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 				numColumns={columns}
 				keyExtractor={keyOf}
 				renderItem={({ item }) => <View style={{ padding: gap / 2 }}>{renderItem(item)}</View>}
+				overrideItemLayout={
+					fullWidth
+						? (layout, item) => {
+								if (fullWidth(item)) {
+									layout.span = columns
+								}
+							}
+						: undefined
+				}
+				getItemType={fullWidth ? (item) => (fullWidth(item) ? 'heading' : 'cover') : undefined}
 				ListHeaderComponent={<View style={{ paddingHorizontal: gap / 2, paddingBottom: gap }}>{header}</View>}
 				ListEmptyComponent={isLoading ? <ActivityIndicator className="p-6" /> : (empty ?? null)}
 				ListFooterComponent={isFetchingNextPage ? <ActivityIndicator className="p-6" /> : null}

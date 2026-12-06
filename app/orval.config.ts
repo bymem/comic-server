@@ -20,6 +20,7 @@ export default defineConfig({
 					BooksList: paged,
 					JobsList: paged,
 					LibraryIssuesList: paged,
+					SmartListsBooks: paged,
 				},
 			},
 		},

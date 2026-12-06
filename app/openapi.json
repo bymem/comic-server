@@ -2666,6 +2666,421 @@
         }
       }
     },
+    "/api/v1/smart-lists": {
+      "get": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SmartListDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SmartListDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SmartListDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSmartListRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSmartListRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSmartListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smart-lists/{id}": {
+      "get": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSmartListRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSmartListRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSmartListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/smart-lists/{id}/books": {
+      "get": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsBooks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smart-lists/preview": {
+      "post": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsPreview",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartListQueryRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartListQueryRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartListQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartListPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/smart-lists/pins": {
+      "put": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsSetPins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartListPinsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartListPinsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartListPinsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/smart-lists/values": {
+      "get": {
+        "tags": [
+          "SmartLists"
+        ],
+        "operationId": "SmartListsValues",
+        "parameters": [
+          {
+            "name": "field",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/SmartListField"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tags": {
       "get": {
         "tags": [
@@ -4700,6 +5115,41 @@
           }
         }
       },
+      "SaveSmartListRequest": {
+        "required": [
+          "name",
+          "filter"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "maxLength": 500,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "filter": {
+            "$ref": "#/components/schemas/SmartListFilterDto"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/SmartListGrouping"
+          },
+          "sortBy": {
+            "$ref": "#/components/schemas/SmartListSort"
+          },
+          "sortDescending": {
+            "type": "boolean"
+          }
+        }
+      },
       "ScanSchedule": {
         "enum": [
           "Off",
@@ -4881,6 +5331,328 @@
             "type": "boolean"
           }
         }
+      },
+      "SmartListDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "filter": {
+            "$ref": "#/components/schemas/SmartListFilterDto"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/SmartListGrouping"
+          },
+          "sortBy": {
+            "$ref": "#/components/schemas/SmartListSort"
+          },
+          "sortDescending": {
+            "type": "boolean"
+          },
+          "pinPosition": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SmartListField": {
+        "enum": [
+          "FileName",
+          "Size",
+          "FileType",
+          "DateAdded",
+          "DateUpdated",
+          "PageCount",
+          "Tags",
+          "ReadingStatus",
+          "Favorite",
+          "WantToRead",
+          "Title",
+          "Summary",
+          "Genres",
+          "Writers",
+          "Pencillers",
+          "Inkers",
+          "Colorists",
+          "Letterers",
+          "CoverArtists",
+          "Editors",
+          "Publisher",
+          "Imprint",
+          "Characters",
+          "Teams",
+          "AgeRating",
+          "Year",
+          "Month",
+          "Day",
+          "SeriesName",
+          "SeriesTags",
+          "SeriesFavorite",
+          "SeriesWantToRead",
+          "LibraryName",
+          null
+        ]
+      },
+      "SmartListFilterDto": {
+        "type": "object",
+        "properties": {
+          "joiner": {
+            "$ref": "#/components/schemas/SmartListJoiner"
+          },
+          "groups": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SmartListGroupDto"
+            }
+          }
+        }
+      },
+      "SmartListGroupDto": {
+        "type": "object",
+        "properties": {
+          "joiner": {
+            "$ref": "#/components/schemas/SmartListJoiner"
+          },
+          "rules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SmartListRuleDto"
+            }
+          }
+        }
+      },
+      "SmartListGrouping": {
+        "enum": [
+          "None",
+          "Series",
+          "Library"
+        ]
+      },
+      "SmartListItemDto": {
+        "type": "object",
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/BookDto"
+          },
+          "group": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SmartListJoiner": {
+        "enum": [
+          "And",
+          "Or",
+          "Not"
+        ]
+      },
+      "SmartListOperator": {
+        "enum": [
+          "Is",
+          "IsNot",
+          "Contains",
+          "DoesNotContain",
+          "AnyOf",
+          "NoneOf",
+          "Equals",
+          "NotEquals",
+          "Greater",
+          "GreaterOrEqual",
+          "Less",
+          "LessOrEqual",
+          "Range",
+          null
+        ]
+      },
+      "SmartListPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SmartListItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SmartListPinsRequest": {
+        "required": [
+          "smartListIds"
+        ],
+        "type": "object",
+        "properties": {
+          "smartListIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "SmartListQueryRequest": {
+        "required": [
+          "filter"
+        ],
+        "type": "object",
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/SmartListFilterDto"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/SmartListGrouping"
+          },
+          "sortBy": {
+            "$ref": "#/components/schemas/SmartListSort"
+          },
+          "sortDescending": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SmartListRuleDto": {
+        "required": [
+          "field",
+          "operator"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SmartListField"
+              }
+            ]
+          },
+          "operator": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SmartListOperator"
+              }
+            ]
+          },
+          "text": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "values": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "number": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "numberTo": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "dateTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "flag": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "SmartListSort": {
+        "enum": [
+          "Name",
+          "DateAdded",
+          "ReleaseDate",
+          "SeriesNumber",
+          "PageCount"
+        ]
       },
       "StringSegment": {
         "type": "object",
@@ -5097,6 +5869,9 @@
     },
     {
       "name": "Series"
+    },
+    {
+      "name": "SmartLists"
     },
     {
       "name": "Tags"

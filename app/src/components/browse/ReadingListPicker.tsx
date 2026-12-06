@@ -6,11 +6,12 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native'
 import { readingListsAddBooks, readingListsCreate, readingListsRemoveBook, useReadingListsList } from '~/api/generated'
 import { Sheet } from '~/components/Sheet'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
+import { queryPath } from '~/lib/queryPath'
 
 /** Refreshes every reading-list query (overview, pickers, list pages). */
 export function useRefreshReadingLists() {
 	const queryClient = useQueryClient()
-	return () => queryClient.invalidateQueries({ predicate: (query) => String(query.queryKey[0]).startsWith('/api/v1/reading-lists') })
+	return () => queryClient.invalidateQueries({ predicate: (query) => queryPath(query).startsWith('/api/v1/reading-lists') })
 }
 
 /**

@@ -1,14 +1,25 @@
 import { router } from 'expo-router'
 import { View } from 'react-native'
 
-import { type BookDto, type SeriesDto, useBooksContinueReading, useBooksList, useCollectionsWantToRead, useLibrariesList, useSeriesList } from '~/api/generated'
+import {
+	type BookDto,
+	type SeriesDto,
+	type SmartListDto,
+	useBooksContinueReading,
+	useBooksList,
+	useCollectionsWantToRead,
+	useLibrariesList,
+	useSeriesList,
+	useSmartListsBooks,
+} from '~/api/generated'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverRow } from '~/components/browse/CoverRow'
 import { Screen } from '~/components/Screen'
 import { Button, Text } from '~/components/ui'
+import { useSmartListPins } from '~/hooks/useSmartListPins'
 import { useAuthStore } from '~/stores/auth'
 
-/** Home: Continue reading, Want to read (spec 6.7), and what's new. */
+/** Home: Continue reading, Want to read, pinned smart lists (spec 6.7), and what's new. */
 export default function HomeScreen() {
 	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const libraries = useLibrariesList()
@@ -16,6 +27,7 @@ export default function HomeScreen() {
 	const books = useBooksList({ sort: 'Added', descending: true, limit: 20 })
 	const series = useSeriesList({ sort: 'Added', descending: true, limit: 20 })
 	const wantToRead = useCollectionsWantToRead()
+	const pins = useSmartListPins()
 	const wanted: ({ series: SeriesDto } | { book: BookDto })[] = [
 		...(wantToRead.data?.series ?? []).map((item) => ({ series: item })),
 		...(wantToRead.data?.books ?? []).map((book) => ({ book })),
@@ -65,6 +77,9 @@ export default function HomeScreen() {
 					'series' in item ? <SeriesCard series={item.series} width={width} /> : <BookCard book={item.book} width={width} subtitle={item.book.seriesName} />
 				}
 			/>
+			{pins.pinned.map((list) => (
+				<SmartListRow key={list.id} list={list} />
+			))}
 			<CoverRow
 				title="Recently added"
 				items={books.data?.items ?? []}
@@ -78,5 +93,19 @@ export default function HomeScreen() {
 				renderItem={(item, width) => <SeriesCard series={item} width={width} />}
 			/>
 		</Screen>
+	)
+}
+
+/** A smart list pinned to Home: its first books; the title opens the whole list. */
+function SmartListRow({ list }: { list: SmartListDto }) {
+	const books = useSmartListsBooks(list.id!, { limit: 20 })
+	return (
+		<CoverRow
+			title={list.name ?? ''}
+			onTitlePress={() => router.push(`/lists/smart/${list.id}`)}
+			items={books.data?.items ?? []}
+			keyOf={(item) => item.book!.id!}
+			renderItem={(item, width) => <BookCard book={item.book!} width={width} subtitle={item.book!.seriesName} />}
+		/>
 	)
 }

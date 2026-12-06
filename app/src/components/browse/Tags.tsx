@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native'
 import { getBooksGetQueryKey, getSeriesGetQueryKey, getTagsListQueryKey, tagsApply, tagsSetBookTags, tagsSetSeriesTags, useTagsList } from '~/api/generated'
 import { Sheet } from '~/components/Sheet'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
+import { queryPath } from '~/lib/queryPath'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
@@ -160,7 +161,7 @@ export function ApplyTagsSheet({ bookIds, onClose }: { bookIds: string[]; onClos
 		setBusy(true)
 		try {
 			await tagsApply({ bookIds, add, remove })
-			queryClient.invalidateQueries({ predicate: (query) => /^\/api\/v1\/(books|tags)/.test(String(query.queryKey[0])) })
+			queryClient.invalidateQueries({ predicate: (query) => /^\/api\/v1\/(books|tags)/.test(queryPath(query)) })
 			onClose()
 		} finally {
 			setBusy(false)

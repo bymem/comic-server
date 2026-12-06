@@ -8,6 +8,7 @@ import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
 import { Button, RawInput, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
+import { queryPath } from '~/lib/queryPath'
 
 /** Settings → Tags (admin, spec 6.1): rename, merge (rename to an existing name) and delete tags. */
 export default function TagsSettingsScreen() {
@@ -16,7 +17,7 @@ export default function TagsSettingsScreen() {
 	const [open, setOpen] = useState<string>()
 
 	// Tags show on book and series pages too
-	const refresh = () => queryClient.invalidateQueries({ predicate: (query) => /^\/api\/v1\/(tags|books|series)/.test(String(query.queryKey[0])) })
+	const refresh = () => queryClient.invalidateQueries({ predicate: (query) => /^\/api\/v1\/(tags|books|series)/.test(queryPath(query)) })
 
 	return (
 		<Screen title="Tags" backTo="/settings" backLabel="Settings" onRefresh={tags.refetch} refreshing={tags.isRefetching}>

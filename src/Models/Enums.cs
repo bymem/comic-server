@@ -179,3 +179,101 @@ public enum BookBatchAction
     WantToRead,
     DontWantToRead
 }
+
+/// <summary>What a smart-list rule looks at (spec 6.4). The field decides which operators and value it takes.</summary>
+public enum SmartListField
+{
+    // Book
+    FileName,
+    Size,
+    FileType,
+    DateAdded,
+    DateUpdated,
+    PageCount,
+    Tags,
+    ReadingStatus,
+    Favorite,
+    WantToRead,
+
+    // Book metadata
+    Title,
+    Summary,
+    Genres,
+    Writers,
+    Pencillers,
+    Inkers,
+    Colorists,
+    Letterers,
+    CoverArtists,
+    Editors,
+    Publisher,
+    Imprint,
+    Characters,
+    Teams,
+    AgeRating,
+    Year,
+    Month,
+    Day,
+
+    // Series
+    SeriesName,
+    SeriesTags,
+    SeriesFavorite,
+    SeriesWantToRead,
+
+    // Library
+    LibraryName
+}
+
+/// <summary>
+/// Smart-list operators. Text: Is, IsNot, Contains, DoesNotContain. Lists and choices: AnyOf, NoneOf.
+/// Numbers and dates: Equals … Range. Yes/no: Is, IsNot.
+/// </summary>
+public enum SmartListOperator
+{
+    Is,
+    IsNot,
+    Contains,
+    DoesNotContain,
+    AnyOf,
+    NoneOf,
+    Equals,
+    NotEquals,
+    Greater,
+    GreaterOrEqual,
+    Less,
+    LessOrEqual,
+    Range
+}
+
+/// <summary>How rules in a group (And, Or, Not = none of them) or groups in a filter (And, Or) combine.</summary>
+public enum SmartListJoiner
+{
+    And,
+    Or,
+    Not
+}
+
+public enum SmartListGrouping
+{
+    None,
+    Series,
+    Library
+}
+
+public enum SmartListSort
+{
+    Name,
+    DateAdded,
+    ReleaseDate,
+    SeriesNumber,
+    PageCount
+}
+
+/// <summary>The user's reading state of a book, as smart lists filter it.</summary>
+public enum ReadingState
+{
+    Unread,
+    Reading,
+    Finished
+}

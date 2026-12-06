@@ -41,6 +41,8 @@ public class AppDbContext : DbContext
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<BookTag> BookTags => Set<BookTag>();
     public DbSet<SeriesTag> SeriesTags => Set<SeriesTag>();
+    public DbSet<SmartList> SmartLists => Set<SmartList>();
+    public DbSet<SmartListPin> SmartListPins => Set<SmartListPin>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<WantToRead> WantToRead => Set<WantToRead>();
     public DbSet<ReadingList> ReadingLists => Set<ReadingList>();
@@ -57,6 +59,8 @@ public class AppDbContext : DbContext
         configurationBuilder.Properties<JobStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<DayOfWeek>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<BookKind>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<SmartListGrouping>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<SmartListSort>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<BookStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<ReadingStatus>().HaveConversion<string>().HaveMaxLength(32);
     }
@@ -216,6 +220,23 @@ public class AppDbContext : DbContext
             entity.Property(x => x.Name).IsRequired().HasMaxLength(100);
             entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.ListId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SmartList>(entity =>
+        {
+            entity.HasIndex(x => x.UserId);
+            entity.Property(x => x.Name).IsRequired().HasMaxLength(100);
+            entity.Property(x => x.Description).HasMaxLength(500);
+            entity.Property(x => x.Filter).IsRequired().HasColumnType("jsonb");
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SmartListPin>(entity =>
+        {
+            entity.HasKey(x => x.SmartListId);
+            entity.HasIndex(x => new { x.UserId, x.Position });
+            entity.HasOne<SmartList>().WithOne().HasForeignKey<SmartListPin>(x => x.SmartListId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ReadingListItem>(entity =>

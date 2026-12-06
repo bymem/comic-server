@@ -698,6 +698,72 @@ namespace ComicServer.Data.Migrations
                     b.ToTable("ServerSettings");
                 });
 
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.SmartList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Filter")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Grouping")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("SortBy")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<bool>("SortDescending")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SmartLists");
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.SmartListPin", b =>
+                {
+                    b.Property<Guid>("SmartListId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SmartListId");
+
+                    b.HasIndex("UserId", "Position");
+
+                    b.ToTable("SmartListPins");
+                });
+
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Tag", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1036,6 +1102,30 @@ namespace ComicServer.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.SmartList", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ComicServer.Models.ModelsDal.SmartListPin", b =>
+                {
+                    b.HasOne("ComicServer.Models.ModelsDal.SmartList", null)
+                        .WithOne()
+                        .HasForeignKey("ComicServer.Models.ModelsDal.SmartListPin", "SmartListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ComicServer.Models.ModelsDal.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.WantToRead", b =>

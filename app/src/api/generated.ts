@@ -727,6 +727,144 @@ export interface SaveReadingListRequest {
   bookIds?: string[] | null;
 }
 
+export type SmartListJoiner = typeof SmartListJoiner[keyof typeof SmartListJoiner];
+
+
+export const SmartListJoiner = {
+  And: 'And',
+  Or: 'Or',
+  Not: 'Not',
+} as const;
+
+export type SmartListField = typeof SmartListField[keyof typeof SmartListField] | null;
+
+
+export const SmartListField = {
+  FileName: 'FileName',
+  Size: 'Size',
+  FileType: 'FileType',
+  DateAdded: 'DateAdded',
+  DateUpdated: 'DateUpdated',
+  PageCount: 'PageCount',
+  Tags: 'Tags',
+  ReadingStatus: 'ReadingStatus',
+  Favorite: 'Favorite',
+  WantToRead: 'WantToRead',
+  Title: 'Title',
+  Summary: 'Summary',
+  Genres: 'Genres',
+  Writers: 'Writers',
+  Pencillers: 'Pencillers',
+  Inkers: 'Inkers',
+  Colorists: 'Colorists',
+  Letterers: 'Letterers',
+  CoverArtists: 'CoverArtists',
+  Editors: 'Editors',
+  Publisher: 'Publisher',
+  Imprint: 'Imprint',
+  Characters: 'Characters',
+  Teams: 'Teams',
+  AgeRating: 'AgeRating',
+  Year: 'Year',
+  Month: 'Month',
+  Day: 'Day',
+  SeriesName: 'SeriesName',
+  SeriesTags: 'SeriesTags',
+  SeriesFavorite: 'SeriesFavorite',
+  SeriesWantToRead: 'SeriesWantToRead',
+  LibraryName: 'LibraryName',
+} as const;
+
+export type SmartListOperator = typeof SmartListOperator[keyof typeof SmartListOperator] | null;
+
+
+export const SmartListOperator = {
+  Is: 'Is',
+  IsNot: 'IsNot',
+  Contains: 'Contains',
+  DoesNotContain: 'DoesNotContain',
+  AnyOf: 'AnyOf',
+  NoneOf: 'NoneOf',
+  Equals: 'Equals',
+  NotEquals: 'NotEquals',
+  Greater: 'Greater',
+  GreaterOrEqual: 'GreaterOrEqual',
+  Less: 'Less',
+  LessOrEqual: 'LessOrEqual',
+  Range: 'Range',
+} as const;
+
+export interface SmartListRuleDto {
+  field: null | SmartListField;
+  operator: null | SmartListOperator;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  text?: string | null;
+  /** @nullable */
+  values?: string[] | null;
+  /** @nullable */
+  number?: number | null;
+  /** @nullable */
+  numberTo?: number | null;
+  /** @nullable */
+  date?: string | null;
+  /** @nullable */
+  dateTo?: string | null;
+  /** @nullable */
+  flag?: boolean | null;
+}
+
+export interface SmartListGroupDto {
+  joiner?: SmartListJoiner;
+  /** @nullable */
+  rules?: SmartListRuleDto[] | null;
+}
+
+export interface SmartListFilterDto {
+  joiner?: SmartListJoiner;
+  /** @nullable */
+  groups?: SmartListGroupDto[] | null;
+}
+
+export type SmartListGrouping = typeof SmartListGrouping[keyof typeof SmartListGrouping];
+
+
+export const SmartListGrouping = {
+  None: 'None',
+  Series: 'Series',
+  Library: 'Library',
+} as const;
+
+export type SmartListSort = typeof SmartListSort[keyof typeof SmartListSort];
+
+
+export const SmartListSort = {
+  Name: 'Name',
+  DateAdded: 'DateAdded',
+  ReleaseDate: 'ReleaseDate',
+  SeriesNumber: 'SeriesNumber',
+  PageCount: 'PageCount',
+} as const;
+
+export interface SaveSmartListRequest {
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  name: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  filter: SmartListFilterDto;
+  grouping?: SmartListGrouping;
+  sortBy?: SmartListSort;
+  sortDescending?: boolean;
+}
+
 export interface SearchResultDto {
   /** @nullable */
   series?: SeriesDto[] | null;
@@ -767,6 +905,50 @@ export interface SetTagsRequest {
 
 export interface SetupStatusDto {
   needsSetup?: boolean;
+}
+
+export interface SmartListDto {
+  id?: string;
+  /** @nullable */
+  name?: string | null;
+  /** @nullable */
+  description?: string | null;
+  filter?: SmartListFilterDto;
+  grouping?: SmartListGrouping;
+  sortBy?: SmartListSort;
+  sortDescending?: boolean;
+  /** @nullable */
+  pinPosition?: number | null;
+  updatedAt?: string;
+}
+
+export interface SmartListItemDto {
+  book?: BookDto;
+  /** @nullable */
+  group?: string | null;
+  /** @nullable */
+  groupId?: string | null;
+}
+
+export interface SmartListPageDto {
+  /** @nullable */
+  items?: SmartListItemDto[] | null;
+  /** @nullable */
+  nextCursor?: string | null;
+  /** @nullable */
+  total?: number | null;
+}
+
+export interface SmartListPinsRequest {
+  /** @nullable */
+  smartListIds: string[] | null;
+}
+
+export interface SmartListQueryRequest {
+  filter: SmartListFilterDto;
+  grouping?: SmartListGrouping;
+  sortBy?: SmartListSort;
+  sortDescending?: boolean;
 }
 
 export interface TagDto {
@@ -869,6 +1051,20 @@ export type SeriesListParams = {
   descending?: boolean;
   after?: string;
   limit?: number;
+};
+
+export type SmartListsBooksParams = {
+  after?: string;
+  limit?: number;
+};
+
+export type SmartListsPreviewParams = {
+  limit?: number;
+};
+
+export type SmartListsValuesParams = {
+  field?: SmartListField;
+  search?: string;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -6323,6 +6519,828 @@ export function useSeriesGet<TData = Awaited<ReturnType<typeof seriesGet>>, TErr
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSeriesGetQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSmartListsListUrl = () => {
+
+
+
+
+  return `/api/v1/smart-lists`
+}
+
+export const smartListsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SmartListDto[]> => {
+
+  return apiFetch<SmartListDto[]>(getSmartListsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSmartListsListQueryKey = () => {
+    return [
+    `/api/v1/smart-lists`
+    ] as const;
+    }
+
+
+export const getSmartListsListQueryOptions = <TData = Awaited<ReturnType<typeof smartListsList>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSmartListsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof smartListsList>>> = ({ signal }) => smartListsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof smartListsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SmartListsListQueryResult = NonNullable<Awaited<ReturnType<typeof smartListsList>>>
+export type SmartListsListQueryError = unknown
+
+
+export function useSmartListsList<TData = Awaited<ReturnType<typeof smartListsList>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsList>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsList<TData = Awaited<ReturnType<typeof smartListsList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsList>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsList<TData = Awaited<ReturnType<typeof smartListsList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsList<TData = Awaited<ReturnType<typeof smartListsList>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSmartListsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSmartListsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/smart-lists`
+}
+
+export const smartListsCreate = async (saveSmartListRequest: SaveSmartListRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SmartListDto> => {
+
+  return apiFetch<SmartListDto>(getSmartListsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveSmartListRequest)
+  }
+);}
+
+
+
+
+
+export const getSmartListsCreateMutationKey = () => ['smartListsCreate'] as const;
+
+export const getSmartListsCreateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsCreate>>, TError,SmartListsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof smartListsCreate>>, TError,SmartListsCreateMutationVariables, TContext> => {
+
+const mutationKey = getSmartListsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof smartListsCreate>>, SmartListsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  smartListsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SmartListsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof smartListsCreate>>>
+    export type SmartListsCreateMutationBody = SaveSmartListRequest
+    export type SmartListsCreateMutationError = unknown
+    export type SmartListsCreateMutationVariables = {data: SaveSmartListRequest}
+
+    export const useSmartListsCreate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsCreate>>, TError,SmartListsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof smartListsCreate>>,
+        TError,
+        SmartListsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSmartListsCreateMutationOptions(options), queryClient);
+    }
+
+export const getSmartListsGetUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/smart-lists/${id}`
+}
+
+export const smartListsGet = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<SmartListDto> => {
+
+  return apiFetch<SmartListDto>(getSmartListsGetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSmartListsGetQueryKey = (id: string,) => {
+    return [
+    `/api/v1/smart-lists/${id}`
+    ] as const;
+    }
+
+
+export const getSmartListsGetQueryOptions = <TData = Awaited<ReturnType<typeof smartListsGet>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSmartListsGetQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof smartListsGet>>> = ({ signal }) => smartListsGet(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof smartListsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SmartListsGetQueryResult = NonNullable<Awaited<ReturnType<typeof smartListsGet>>>
+export type SmartListsGetQueryError = unknown
+
+
+export function useSmartListsGet<TData = Awaited<ReturnType<typeof smartListsGet>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsGet>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsGet<TData = Awaited<ReturnType<typeof smartListsGet>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsGet>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsGet<TData = Awaited<ReturnType<typeof smartListsGet>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsGet<TData = Awaited<ReturnType<typeof smartListsGet>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSmartListsGetQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSmartListsUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/smart-lists/${id}`
+}
+
+export const smartListsUpdate = async (id: string,
+    saveSmartListRequest: SaveSmartListRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SmartListDto> => {
+
+  return apiFetch<SmartListDto>(getSmartListsUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveSmartListRequest)
+  }
+);}
+
+
+
+
+
+export const getSmartListsUpdateMutationKey = () => ['smartListsUpdate'] as const;
+
+export const getSmartListsUpdateMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsUpdate>>, TError,SmartListsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof smartListsUpdate>>, TError,SmartListsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSmartListsUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof smartListsUpdate>>, SmartListsUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  smartListsUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SmartListsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof smartListsUpdate>>>
+    export type SmartListsUpdateMutationBody = SaveSmartListRequest
+    export type SmartListsUpdateMutationError = unknown
+    export type SmartListsUpdateMutationVariables = {id: string;data: SaveSmartListRequest}
+
+    export const useSmartListsUpdate = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsUpdate>>, TError,SmartListsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof smartListsUpdate>>,
+        TError,
+        SmartListsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSmartListsUpdateMutationOptions(options), queryClient);
+    }
+
+export const getSmartListsDeleteUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/smart-lists/${id}`
+}
+
+export const smartListsDelete = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSmartListsDeleteUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSmartListsDeleteMutationKey = () => ['smartListsDelete'] as const;
+
+export const getSmartListsDeleteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsDelete>>, TError,SmartListsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof smartListsDelete>>, TError,SmartListsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getSmartListsDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof smartListsDelete>>, SmartListsDeleteMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  smartListsDelete(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SmartListsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof smartListsDelete>>>
+
+    export type SmartListsDeleteMutationError = unknown
+    export type SmartListsDeleteMutationVariables = {id: string}
+
+    export const useSmartListsDelete = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsDelete>>, TError,SmartListsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof smartListsDelete>>,
+        TError,
+        SmartListsDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSmartListsDeleteMutationOptions(options), queryClient);
+    }
+
+export const getSmartListsBooksUrl = (id: string,
+    params?: SmartListsBooksParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/smart-lists/${id}/books?${stringifiedParams}` : `/api/v1/smart-lists/${id}/books`
+}
+
+export const smartListsBooks = async (id: string,
+    params?: SmartListsBooksParams, options?: Parameters<typeof apiFetch>[1]): Promise<SmartListPageDto> => {
+
+  return apiFetch<SmartListPageDto>(getSmartListsBooksUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSmartListsBooksInfiniteQueryKey = (id: string,
+    params?: SmartListsBooksParams,) => {
+    return [
+    'infinite', `/api/v1/smart-lists/${id}/books`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+export const getSmartListsBooksQueryKey = (id: string,
+    params?: SmartListsBooksParams,) => {
+    return [
+    `/api/v1/smart-lists/${id}/books`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSmartListsBooksInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof smartListsBooks>>, SmartListsBooksParams['after']>, TError = unknown>(id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData, QueryKey, SmartListsBooksParams['after']>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSmartListsBooksInfiniteQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof smartListsBooks>>, QueryKey, SmartListsBooksParams['after']> = ({ signal, pageParam }) => smartListsBooks(id,{...params, 'after': pageParam ?? params?.['after']}, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData, QueryKey, SmartListsBooksParams['after']> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SmartListsBooksInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof smartListsBooks>>>
+export type SmartListsBooksInfiniteQueryError = unknown
+
+
+export function useSmartListsBooksInfinite<TData = InfiniteData<Awaited<ReturnType<typeof smartListsBooks>>, SmartListsBooksParams['after']>, TError = unknown>(
+ id: string,
+    params: undefined |  SmartListsBooksParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData, QueryKey, SmartListsBooksParams['after']>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsBooks>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsBooks>>, QueryKey
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsBooksInfinite<TData = InfiniteData<Awaited<ReturnType<typeof smartListsBooks>>, SmartListsBooksParams['after']>, TError = unknown>(
+ id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData, QueryKey, SmartListsBooksParams['after']>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsBooks>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsBooks>>, QueryKey
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsBooksInfinite<TData = InfiniteData<Awaited<ReturnType<typeof smartListsBooks>>, SmartListsBooksParams['after']>, TError = unknown>(
+ id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData, QueryKey, SmartListsBooksParams['after']>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsBooksInfinite<TData = InfiniteData<Awaited<ReturnType<typeof smartListsBooks>>, SmartListsBooksParams['after']>, TError = unknown>(
+ id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData, QueryKey, SmartListsBooksParams['after']>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSmartListsBooksInfiniteQueryOptions(id,params,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSmartListsBooksQueryOptions = <TData = Awaited<ReturnType<typeof smartListsBooks>>, TError = unknown>(id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSmartListsBooksQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof smartListsBooks>>> = ({ signal }) => smartListsBooks(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SmartListsBooksQueryResult = NonNullable<Awaited<ReturnType<typeof smartListsBooks>>>
+export type SmartListsBooksQueryError = unknown
+
+
+export function useSmartListsBooks<TData = Awaited<ReturnType<typeof smartListsBooks>>, TError = unknown>(
+ id: string,
+    params: undefined |  SmartListsBooksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsBooks>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsBooks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsBooks<TData = Awaited<ReturnType<typeof smartListsBooks>>, TError = unknown>(
+ id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsBooks>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsBooks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsBooks<TData = Awaited<ReturnType<typeof smartListsBooks>>, TError = unknown>(
+ id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsBooks<TData = Awaited<ReturnType<typeof smartListsBooks>>, TError = unknown>(
+ id: string,
+    params?: SmartListsBooksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsBooks>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSmartListsBooksQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSmartListsPreviewUrl = (params?: SmartListsPreviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/smart-lists/preview?${stringifiedParams}` : `/api/v1/smart-lists/preview`
+}
+
+export const smartListsPreview = async (smartListQueryRequest: SmartListQueryRequest,
+    params?: SmartListsPreviewParams, options?: Parameters<typeof apiFetch>[1]): Promise<SmartListPageDto> => {
+
+  return apiFetch<SmartListPageDto>(getSmartListsPreviewUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(smartListQueryRequest)
+  }
+);}
+
+
+
+
+
+export const getSmartListsPreviewMutationKey = () => ['smartListsPreview'] as const;
+
+export const getSmartListsPreviewMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsPreview>>, TError,SmartListsPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof smartListsPreview>>, TError,SmartListsPreviewMutationVariables, TContext> => {
+
+const mutationKey = getSmartListsPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof smartListsPreview>>, SmartListsPreviewMutationVariables> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  smartListsPreview(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SmartListsPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof smartListsPreview>>>
+    export type SmartListsPreviewMutationBody = SmartListQueryRequest
+    export type SmartListsPreviewMutationError = unknown
+    export type SmartListsPreviewMutationVariables = {data: SmartListQueryRequest;params?: SmartListsPreviewParams}
+
+    export const useSmartListsPreview = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsPreview>>, TError,SmartListsPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof smartListsPreview>>,
+        TError,
+        SmartListsPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSmartListsPreviewMutationOptions(options), queryClient);
+    }
+
+export const getSmartListsSetPinsUrl = () => {
+
+
+
+
+  return `/api/v1/smart-lists/pins`
+}
+
+export const smartListsSetPins = async (smartListPinsRequest: SmartListPinsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSmartListsSetPinsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(smartListPinsRequest)
+  }
+);}
+
+
+
+
+
+export const getSmartListsSetPinsMutationKey = () => ['smartListsSetPins'] as const;
+
+export const getSmartListsSetPinsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsSetPins>>, TError,SmartListsSetPinsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof smartListsSetPins>>, TError,SmartListsSetPinsMutationVariables, TContext> => {
+
+const mutationKey = getSmartListsSetPinsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof smartListsSetPins>>, SmartListsSetPinsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  smartListsSetPins(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SmartListsSetPinsMutationResult = NonNullable<Awaited<ReturnType<typeof smartListsSetPins>>>
+    export type SmartListsSetPinsMutationBody = SmartListPinsRequest
+    export type SmartListsSetPinsMutationError = unknown
+    export type SmartListsSetPinsMutationVariables = {data: SmartListPinsRequest}
+
+    export const useSmartListsSetPins = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof smartListsSetPins>>, TError,SmartListsSetPinsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof smartListsSetPins>>,
+        TError,
+        SmartListsSetPinsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSmartListsSetPinsMutationOptions(options), queryClient);
+    }
+
+export const getSmartListsValuesUrl = (params?: SmartListsValuesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/smart-lists/values?${stringifiedParams}` : `/api/v1/smart-lists/values`
+}
+
+export const smartListsValues = async (params?: SmartListsValuesParams, options?: Parameters<typeof apiFetch>[1]): Promise<string[]> => {
+
+  return apiFetch<string[]>(getSmartListsValuesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSmartListsValuesQueryKey = (params?: SmartListsValuesParams,) => {
+    return [
+    `/api/v1/smart-lists/values`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSmartListsValuesQueryOptions = <TData = Awaited<ReturnType<typeof smartListsValues>>, TError = unknown>(params?: SmartListsValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsValues>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSmartListsValuesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof smartListsValues>>> = ({ signal }) => smartListsValues(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof smartListsValues>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SmartListsValuesQueryResult = NonNullable<Awaited<ReturnType<typeof smartListsValues>>>
+export type SmartListsValuesQueryError = unknown
+
+
+export function useSmartListsValues<TData = Awaited<ReturnType<typeof smartListsValues>>, TError = unknown>(
+ params: undefined |  SmartListsValuesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsValues>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsValues>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsValues>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsValues<TData = Awaited<ReturnType<typeof smartListsValues>>, TError = unknown>(
+ params?: SmartListsValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsValues>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof smartListsValues>>,
+          TError,
+          Awaited<ReturnType<typeof smartListsValues>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsValues<TData = Awaited<ReturnType<typeof smartListsValues>>, TError = unknown>(
+ params?: SmartListsValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsValues>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSmartListsValues<TData = Awaited<ReturnType<typeof smartListsValues>>, TError = unknown>(
+ params?: SmartListsValuesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof smartListsValues>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSmartListsValuesQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
