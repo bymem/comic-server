@@ -65,12 +65,12 @@ public class AccountController : ControllerBase
         return await _userService.GetAsync(User.GetUserId());
     }
 
-    /// <summary>Sets (or changes) the user's PIN for this device.</summary>
+    /// <summary>Sets (or changes) the user's PIN. It works on every device that remembers the user.</summary>
     [HttpPut("pin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> SetPin(SetPinRequest request, [FromServices] AuthService auth)
     {
-        await auth.SetPinAsync(User.GetUserId(), User.GetDeviceId(), request.Pin);
+        await auth.SetPinAsync(User.GetUserId(), request.Pin);
         return NoContent();
     }
 
@@ -78,7 +78,7 @@ public class AccountController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> RemovePin([FromServices] AuthService auth)
     {
-        await auth.RemovePinAsync(User.GetUserId(), User.GetDeviceId());
+        await auth.RemovePinAsync(User.GetUserId());
         return NoContent();
     }
 
@@ -105,14 +105,14 @@ public class AccountController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Settings → Devices: every device this user is logged in on.</summary>
+    /// <summary>Settings → Devices: every device this user is logged in on or that still remembers them.</summary>
     [HttpGet("devices")]
     public async Task<List<DeviceDto>> ListDevices()
     {
         return await _userService.ListDevicesAsync(User.GetUserId(), User.GetDeviceId());
     }
 
-    /// <summary>Logs one of the own devices out.</summary>
+    /// <summary>Removes one of the own devices: logs it out and takes the user off its "Who's reading?".</summary>
     [HttpDelete("devices/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteDevice(Guid id)

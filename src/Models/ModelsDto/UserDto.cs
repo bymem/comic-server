@@ -24,6 +24,9 @@ public class UserDto
 
     /// <summary>The avatar's version (null = no picture, show initials); the image is at /api/v1/users/{id}/avatar?v=.</summary>
     public DateTime? AvatarUpdatedAt { get; set; }
+
+    /// <summary>The user has a PIN (one for all devices).</summary>
+    public bool HasPin { get; set; }
 }
 
 /// <summary>The settings an admin sets for a user, shared by create and update.</summary>
@@ -86,8 +89,8 @@ public class DeviceDto
     /// <summary>The device making this request.</summary>
     public bool IsCurrent { get; set; }
 
-    /// <summary>A PIN is set for this user on this device.</summary>
-    public bool HasPin { get; set; }
+    /// <summary>Logged in; false = logged out, but the device still lists the user on "Who's reading?".</summary>
+    public bool LoggedIn { get; set; }
 }
 
 public static class UsernameRules

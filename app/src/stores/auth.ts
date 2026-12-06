@@ -1,16 +1,18 @@
 import { create } from 'zustand'
 
-import { accountGet, authGetSetupStatus, authLeave, authLogout, authPinUsers, type PinUserDto, type UserDto } from '~/api/generated'
-import { installId, isUnlocked, setUnlocked } from '~/lib/installId'
+import { accountGet, authDeviceUsers, authForget, authGetSetupStatus, authLeave, authLogout, type DeviceUserDto, type UserDto } from '~/api/generated'
+import { declinePin, installId, isUnlocked, pinDeclined, setUnlocked } from '~/lib/installId'
 
 type Status =
 	/** Checking the session on start. */
 	| 'loading'
 	/** Fresh server without users: show the first-run setup. */
 	| 'needsSetup'
-	/** "Who's reading?": people with a PIN on this device pick themselves (spec 5.3). */
+	/** "Who's reading?": everyone this device remembers picks themselves (spec 5.3). */
 	| 'choosing'
 	| 'signedOut'
+	/** Logged in with the password and no PIN yet: "Set a PIN?" before the app. */
+	| 'offeringPin'
 	| 'signedIn'
 	/** The server didn't answer. */
 	| 'unreachable'
@@ -18,34 +20,40 @@ type Status =
 type AuthState = {
 	status: Status
 	user?: UserDto
-	/** Everyone with a PIN on this device. */
-	pinUsers: PinUserDto[]
+	/** Everyone who logged in on this device with their password ("Who's reading?"). */
+	deviceUsers: DeviceUserDto[]
+	/** Username filled in on the login screen (picked on "Who's reading?" without a PIN). */
+	loginUsername?: string
 	/** True while the first-run setup continues after the admin account was created. */
 	onboarding: boolean
 
 	/** Finds out on start whether we're logged in, need "Who's reading?", or the server needs its first-run setup. */
 	bootstrap: () => Promise<void>
-	signedIn: (user: UserDto, options?: { onboarding?: boolean }) => void
+	/** Logged in. `passwordLogin` offers a PIN to someone who has none. */
+	signedIn: (user: UserDto, options?: { onboarding?: boolean; passwordLogin?: boolean }) => void
 	finishOnboarding: () => void
-	/** The account changed (e.g. a new profile picture). */
+	/** "Set a PIN?" is done: saved (`saved`) or "Not now" (remembered on this browser). */
+	finishPinOffer: (saved: boolean) => void
+	/** The account changed (e.g. a new profile picture or PIN). */
 	updateUser: (user: UserDto) => void
-	/** Reads who has a PIN on this device again (after setting or removing one). */
-	loadPinUsers: () => Promise<void>
-	/** "Switch user": back to "Who's reading?" without logging this device out, so the PIN keeps working. */
-	switchUser: () => Promise<void>
-	/** From "Who's reading?" to the password login, or back. */
-	showLogin: () => void
+	/** Reads who this device remembers again. */
+	loadDeviceUsers: () => Promise<void>
+	/** From "Who's reading?" to the password login (optionally for someone picked there), or back. */
+	showLogin: (username?: string) => void
 	showChooser: () => void
-	/** Local only: the session is gone (logout, or the server rejected it). */
+	/** "Remove from this device" on "Who's reading?". */
+	forgetUser: (userId: string) => Promise<void>
+	/** Local only: the session is gone (the server rejected it). */
 	signedOut: () => void
+	/** Logs out (also "Switch user"): the device still remembers the user, so it's back to "Who's reading?". */
 	logout: () => Promise<void>
 }
 
-const fetchPinUsers = () => authPinUsers({ installId: installId() }).catch(() => [] as PinUserDto[])
+const fetchDeviceUsers = () => authDeviceUsers({ installId: installId() }).catch(() => [] as DeviceUserDto[])
 
 export const useAuthStore = create<AuthState>((set, get) => ({
 	status: 'loading',
-	pinUsers: [],
+	deviceUsers: [],
 	onboarding: false,
 
 	bootstrap: async () => {
@@ -60,50 +68,58 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 			return
 		}
 
-		const [pinUsers, user] = await Promise.all([
-			fetchPinUsers(),
+		const [deviceUsers, user] = await Promise.all([
+			fetchDeviceUsers(),
 			// The fetcher refreshes an expired session itself; a 401 here means there is none
 			accountGet().catch(() => undefined),
 		])
 
-		if (user && !(pinUsers.some((pin) => pin.id === user.id) && !isUnlocked())) {
+		// Someone with a PIN enters it on every launch; without a PIN they stay logged in
+		const usesPin = deviceUsers.some((item) => item.id === user?.id && item.hasPin)
+		if (user && (!usesPin || isUnlocked())) {
 			setUnlocked(true)
-			set({ status: 'signedIn', user, pinUsers })
+			set({ status: 'signedIn', user, deviceUsers })
 			return
 		}
 
-		// A new launch for someone with a PIN: they (or someone else) pick themselves and enter it
 		if (user) {
 			await authLeave().catch(() => undefined)
 		}
-		set({ status: pinUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, pinUsers })
+		set({ status: deviceUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, deviceUsers })
 	},
 
 	signedIn: (user, options) => {
 		setUnlocked(true)
-		set({ status: 'signedIn', user, onboarding: options?.onboarding ?? false })
+		const offerPin = !!options?.passwordLogin && !user.hasPin && !pinDeclined(user.id!)
+		set({ status: offerPin ? 'offeringPin' : 'signedIn', user, onboarding: options?.onboarding ?? false, loginUsername: undefined })
 	},
 	finishOnboarding: () => set({ onboarding: false }),
+	finishPinOffer: (saved) => {
+		const user = get().user
+		if (user && !saved) {
+			declinePin(user.id!)
+		}
+		set({ status: 'signedIn', user: user && saved ? { ...user, hasPin: true } : user })
+	},
 	updateUser: (user) => set({ user }),
 
-	loadPinUsers: async () => set({ pinUsers: await fetchPinUsers() }),
+	loadDeviceUsers: async () => set({ deviceUsers: await fetchDeviceUsers() }),
 
-	switchUser: async () => {
-		await authLeave().catch(() => undefined)
-		setUnlocked(false)
-		const pinUsers = await fetchPinUsers()
-		set({ status: pinUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, pinUsers, onboarding: false })
+	showLogin: (username) => set({ status: 'signedOut', loginUsername: username }),
+	showChooser: () => set({ status: get().deviceUsers.length > 0 ? 'choosing' : 'signedOut', loginUsername: undefined }),
+
+	forgetUser: async (userId) => {
+		await authForget({ installId: installId(), userId })
+		const deviceUsers = await fetchDeviceUsers()
+		set({ deviceUsers, status: deviceUsers.length > 0 ? 'choosing' : 'signedOut' })
 	},
-
-	showLogin: () => set({ status: 'signedOut' }),
-	showChooser: () => set({ status: get().pinUsers.length > 0 ? 'choosing' : 'signedOut' }),
 
 	signedOut: () => set({ status: 'signedOut', user: undefined, onboarding: false }),
 
 	logout: async () => {
 		await authLogout({}).catch(() => undefined)
 		setUnlocked(false)
-		const pinUsers = await fetchPinUsers()
-		set({ status: pinUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, pinUsers, onboarding: false })
+		const deviceUsers = await fetchDeviceUsers()
+		set({ status: deviceUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, deviceUsers, onboarding: false, loginUsername: undefined })
 	},
 }))

@@ -75,6 +75,9 @@ export default function RootLayout() {
               <Stack.Protected guard={status === "needsSetup" || onboarding}>
                 <Stack.Screen name="setup" />
               </Stack.Protected>
+              <Stack.Protected guard={status === "offeringPin"}>
+                <Stack.Screen name="pin" />
+              </Stack.Protected>
               <Stack.Protected guard={status === "choosing"}>
                 <Stack.Screen name="who" />
               </Stack.Protected>

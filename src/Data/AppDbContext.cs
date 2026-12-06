@@ -101,7 +101,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Device>(entity =>
         {
             entity.Property(x => x.Name).HasMaxLength(128).IsRequired();
-            entity.Property(x => x.RefreshTokenHash).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.RefreshTokenHash).HasMaxLength(64);
             entity.HasIndex(x => x.RefreshTokenHash).IsUnique();
             entity.HasIndex(x => x.UserId);
             entity.HasIndex(x => x.InstallId);

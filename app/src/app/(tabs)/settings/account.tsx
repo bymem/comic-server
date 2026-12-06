@@ -8,12 +8,12 @@ import {
 	accountDeleteDevice,
 	accountRemovePin,
 	accountSetAvatar,
-	accountSetPin,
 	type DeviceDto,
 	useAccountListDevices,
 } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
 import { ListGroup, ListRow } from '~/components/List'
+import { PinForm } from '~/components/PinForm'
 import { Screen } from '~/components/Screen'
 import { Button, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
@@ -23,7 +23,7 @@ import { useAuthStore } from '~/stores/auth'
 
 const platformNames: Record<string, string> = { Web: 'Web', Ios: 'iPhone / iPad', Android: 'Android', Tv: 'TV', Other: 'Other' }
 
-/** Settings → Account (spec 5.2, 5.3, 5.7): profile picture, password, this device's PIN, logged-in devices. */
+/** Settings → Account (spec 5.2, 5.3, 5.7): profile picture, password, PIN, devices. */
 export default function AccountScreen() {
 	const user = useAuthStore((state) => state.user)
 
@@ -128,75 +128,39 @@ function Password() {
 	)
 }
 
-/** The PIN for this device (spec 5.3): quick login from "Who's reading?" here, and only here. */
+/** The user's PIN (spec 5.3): quick login from "Who's reading?" on every device that remembers them. */
 function Pin() {
-	const devices = useAccountListDevices()
-	const loadPinUsers = useAuthStore((state) => state.loadPinUsers)
-	const hasPin = devices.data?.find((device) => device.isCurrent)?.hasPin ?? false
+	const user = useAuthStore((state) => state.user)
+	const updateUser = useAuthStore((state) => state.updateUser)
+	const hasPin = user?.hasPin ?? false
 	const [editing, setEditing] = useState(false)
-	const [pin, setPin] = useState('')
-	const [repeat, setRepeat] = useState('')
-	const [error, setError] = useState<string>()
 
-	const digits = (text: string) => text.replace(/\D/g, '').slice(0, 6)
-	const problem = pin && !/^\d{4,6}$/.test(pin) ? '4 to 6 digits.' : repeat && repeat !== pin ? "The PINs don't match." : undefined
-
-	const done = async () => {
+	const changed = (pinSet: boolean) => {
 		setEditing(false)
-		setPin('')
-		setRepeat('')
-		await Promise.all([devices.refetch(), loadPinUsers()])
-	}
-
-	const save = async () => {
-		try {
-			await accountSetPin({ pin })
-			await done()
-		} catch (e) {
-			setError(errorMessage(e))
+		if (user) {
+			updateUser({ ...user, hasPin: pinSet })
 		}
 	}
 
 	return (
 		<View className="gap-3">
 			<Text size="sm" className="px-1 font-semibold uppercase tracking-wide text-foreground-muted">
-				PIN for this device
+				PIN
 			</Text>
 			<Text className="px-1 text-foreground-muted">
 				{hasPin
-					? 'You can log in here with your PIN from “Who’s reading?”. It only works on this device; 5 wrong tries turn it off.'
-					: 'Set a 4–6 digit PIN to log in here quickly from “Who’s reading?” — handy on a shared iPad.'}
+					? 'You log in from “Who’s reading?” with your PIN on every device where you’ve logged in with your password. 5 wrong tries on a device need the password there once.'
+					: 'Set a 4–6 digit PIN to log in quickly from “Who’s reading?” — handy on a shared iPad.'}
 			</Text>
 			{editing ? (
-				<>
-					<Input label="New PIN" value={pin} onChangeText={(text) => setPin(digits(text))} secureTextEntry keyboardType="number-pad" inputMode="numeric" maxLength={6} />
-					<Input
-						label="PIN again"
-						value={repeat}
-						onChangeText={(text) => setRepeat(digits(text))}
-						secureTextEntry
-						keyboardType="number-pad"
-						inputMode="numeric"
-						maxLength={6}
-						errorMessage={problem}
-					/>
-					{error && <Text className="text-fill-danger">{error}</Text>}
-					<View className="flex-row gap-2">
-						<Button variant="brand" onPress={save} disabled={!!problem || pin.length < 4 || pin !== repeat}>
-							<Text>Save PIN</Text>
-						</Button>
-						<Button variant="ghost" onPress={() => setEditing(false)}>
-							<Text>Cancel</Text>
-						</Button>
-					</View>
-				</>
+				<PinForm onSaved={() => changed(true)} onCancel={() => setEditing(false)} />
 			) : (
 				<View className="flex-row gap-2">
-					<Button variant="outline" onPress={() => setEditing(true)} disabled={!devices.data}>
+					<Button variant="outline" onPress={() => setEditing(true)}>
 						<Text>{hasPin ? 'Change PIN' : 'Set a PIN'}</Text>
 					</Button>
 					{hasPin && (
-						<Button variant="ghost" onPress={() => accountRemovePin().then(done)}>
+						<Button variant="ghost" onPress={() => accountRemovePin().then(() => changed(false))}>
 							<Text className="text-fill-danger">Remove PIN</Text>
 						</Button>
 					)}
@@ -211,29 +175,29 @@ function Devices() {
 	const logout = useAuthStore((state) => state.logout)
 
 	const remove = async (device: DeviceDto) => {
-		if (device.isCurrent) {
-			if (await confirm('Log out of this device?', 'You will need your password to log in again.', 'Log out')) {
-				await logout()
-			}
+		const name = device.isCurrent ? 'this device' : `“${device.name}”`
+		if (!(await confirm(`Remove ${name}?`, 'It logs you out there and forgets you on its “Who’s reading?”. You will need your password to log in there again.', 'Remove'))) {
 			return
 		}
-		if (await confirm(`Log out “${device.name}”?`, 'It will need the password to log in again.', 'Log out')) {
-			await accountDeleteDevice(device.id!)
+		await accountDeleteDevice(device.id!)
+		if (device.isCurrent) {
+			await logout()
+		} else {
 			devices.refetch()
 		}
 	}
 
 	return (
-		<ListGroup title="Devices" footer="Every device logged in to your account. Logging one out also removes its PIN.">
+		<ListGroup title="Devices" footer="Devices you're logged in on, or that list you on “Who’s reading?”. Removing one logs you out there and forgets you.">
 			{devices.isLoading && <ActivityIndicator className="py-3" />}
 			{devices.data?.map((device) => (
 				<ListRow
 					key={device.id}
 					label={device.isCurrent ? `${device.name} (this device)` : (device.name ?? '')}
-					description={`${platformNames[device.platform ?? 'Other']} · last used ${device.isCurrent ? 'now' : timeAgo(device.lastSeenAt)}${device.hasPin ? ' · PIN' : ''}`}
+					description={`${platformNames[device.platform ?? 'Other']} · last used ${device.isCurrent ? 'now' : timeAgo(device.lastSeenAt)}${device.loggedIn ? '' : ' · logged out'}`}
 					right={
-						<Button variant="ghost" size="sm" onPress={() => remove(device)} aria-label={`Log out ${device.name}`}>
-							<Text className="text-fill-danger">Log out</Text>
+						<Button variant="ghost" size="sm" onPress={() => remove(device)} aria-label={`Remove ${device.name}`}>
+							<Text className="text-fill-danger">Remove</Text>
 						</Button>
 					}
 				/>

@@ -25,17 +25,29 @@ public class LoginRequest
     /// <summary>Web gets its tokens as httpOnly cookies; every other platform gets them in the response body.</summary>
     public DevicePlatform Platform { get; set; }
 
-    /// <summary>The install's random id (kept across logins), so PINs set on this device can be found again.</summary>
+    /// <summary>The install's random id (kept across logins), so the device can list who logged in here.</summary>
     [StringLength(64)]
     public string InstallId { get; set; }
 }
 
-/// <summary>Someone who set a PIN on this device, for "Who's reading?".</summary>
-public class PinUserDto
+/// <summary>Someone this device remembers (they logged in here with their password), for "Who's reading?".</summary>
+public class DeviceUserDto
 {
     public Guid Id { get; set; }
     public string Username { get; set; }
     public DateTime? AvatarUpdatedAt { get; set; }
+
+    /// <summary>The PIN works here; otherwise picking the user asks for the password.</summary>
+    public bool HasPin { get; set; }
+}
+
+/// <summary>"Remove from this device" on "Who's reading?".</summary>
+public class ForgetDeviceUserRequest
+{
+    [Required, StringLength(64, MinimumLength = 16)]
+    public string InstallId { get; set; }
+
+    public Guid UserId { get; set; }
 }
 
 public class PinLoginRequest

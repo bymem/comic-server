@@ -62,6 +62,7 @@ export interface UserDto {
   hiddenLibraryIds?: string[] | null;
   /** @nullable */
   avatarUpdatedAt?: string | null;
+  hasPin?: boolean;
 }
 
 export interface AuthResponse {
@@ -392,6 +393,15 @@ export interface DeviceDto {
   createdAt?: string;
   lastSeenAt?: string;
   isCurrent?: boolean;
+  loggedIn?: boolean;
+}
+
+export interface DeviceUserDto {
+  id?: string;
+  /** @nullable */
+  username?: string | null;
+  /** @nullable */
+  avatarUpdatedAt?: string | null;
   hasPin?: boolean;
 }
 
@@ -486,6 +496,16 @@ export interface FolderListDto {
   parentPath?: string | null;
   /** @nullable */
   folders?: FolderDto[] | null;
+}
+
+export interface ForgetDeviceUserRequest {
+  /**
+     * @minLength 16
+     * @maxLength 64
+     * @nullable
+     */
+  installId: string | null;
+  userId?: string;
 }
 
 export type IFormFile = Blob;
@@ -678,14 +698,6 @@ export interface PinLoginRequest {
      */
   pin: string | null;
   platform?: DevicePlatform;
-}
-
-export interface PinUserDto {
-  id?: string;
-  /** @nullable */
-  username?: string | null;
-  /** @nullable */
-  avatarUpdatedAt?: string | null;
 }
 
 export interface ProblemDetails {
@@ -1103,7 +1115,7 @@ export type AccountSetAvatarBody = {
   file?: IFormFile;
 };
 
-export type AuthPinUsersParams = {
+export type AuthDeviceUsersParams = {
   installId?: string;
 };
 
@@ -2279,7 +2291,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getAuthLoginMutationOptions(options), queryClient);
     }
 
-export const getAuthPinUsersUrl = (params?: AuthPinUsersParams,) => {
+export const getAuthDeviceUsersUrl = (params?: AuthDeviceUsersParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -2291,12 +2303,12 @@ export const getAuthPinUsersUrl = (params?: AuthPinUsersParams,) => {
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/v1/auth/pin-users?${stringifiedParams}` : `/api/v1/auth/pin-users`
+  return stringifiedParams.length > 0 ? `/api/v1/auth/device-users?${stringifiedParams}` : `/api/v1/auth/device-users`
 }
 
-export const authPinUsers = async (params?: AuthPinUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<PinUserDto[]> => {
+export const authDeviceUsers = async (params?: AuthDeviceUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<DeviceUserDto[]> => {
 
-  return apiFetch<PinUserDto[]>(getAuthPinUsersUrl(params),
+  return apiFetch<DeviceUserDto[]>(getAuthDeviceUsersUrl(params),
   {
     ...options,
     method: 'GET'
@@ -2309,65 +2321,65 @@ export const authPinUsers = async (params?: AuthPinUsersParams, options?: Parame
 
 
 
-export const getAuthPinUsersQueryKey = (params?: AuthPinUsersParams,) => {
+export const getAuthDeviceUsersQueryKey = (params?: AuthDeviceUsersParams,) => {
     return [
-    `/api/v1/auth/pin-users`, ...(params ? [params] : [])
+    `/api/v1/auth/device-users`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getAuthPinUsersQueryOptions = <TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getAuthDeviceUsersQueryOptions = <TData = Awaited<ReturnType<typeof authDeviceUsers>>, TError = unknown>(params?: AuthDeviceUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authDeviceUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getAuthPinUsersQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getAuthDeviceUsersQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof authPinUsers>>> = ({ signal }) => authPinUsers(params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof authDeviceUsers>>> = ({ signal }) => authDeviceUsers(params, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authDeviceUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type AuthPinUsersQueryResult = NonNullable<Awaited<ReturnType<typeof authPinUsers>>>
-export type AuthPinUsersQueryError = unknown
+export type AuthDeviceUsersQueryResult = NonNullable<Awaited<ReturnType<typeof authDeviceUsers>>>
+export type AuthDeviceUsersQueryError = unknown
 
 
-export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
- params: undefined |  AuthPinUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>> & Pick<
+export function useAuthDeviceUsers<TData = Awaited<ReturnType<typeof authDeviceUsers>>, TError = unknown>(
+ params: undefined |  AuthDeviceUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authDeviceUsers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof authPinUsers>>,
+          Awaited<ReturnType<typeof authDeviceUsers>>,
           TError,
-          Awaited<ReturnType<typeof authPinUsers>>
+          Awaited<ReturnType<typeof authDeviceUsers>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
- params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>> & Pick<
+export function useAuthDeviceUsers<TData = Awaited<ReturnType<typeof authDeviceUsers>>, TError = unknown>(
+ params?: AuthDeviceUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authDeviceUsers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof authPinUsers>>,
+          Awaited<ReturnType<typeof authDeviceUsers>>,
           TError,
-          Awaited<ReturnType<typeof authPinUsers>>
+          Awaited<ReturnType<typeof authDeviceUsers>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
- params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useAuthDeviceUsers<TData = Awaited<ReturnType<typeof authDeviceUsers>>, TError = unknown>(
+ params?: AuthDeviceUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authDeviceUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>, TError = unknown>(
- params?: AuthPinUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authPinUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useAuthDeviceUsers<TData = Awaited<ReturnType<typeof authDeviceUsers>>, TError = unknown>(
+ params?: AuthDeviceUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authDeviceUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getAuthPinUsersQueryOptions(params,options)
+  const queryOptions = getAuthDeviceUsersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -2379,6 +2391,74 @@ export function useAuthPinUsers<TData = Awaited<ReturnType<typeof authPinUsers>>
 
 
 
+
+export const getAuthForgetUrl = () => {
+
+
+
+
+  return `/api/v1/auth/forget`
+}
+
+export const authForget = async (forgetDeviceUserRequest: ForgetDeviceUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAuthForgetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(forgetDeviceUserRequest)
+  }
+);}
+
+
+
+
+
+export const getAuthForgetMutationKey = () => ['authForget'] as const;
+
+export const getAuthForgetMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authForget>>, TError,AuthForgetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authForget>>, TError,AuthForgetMutationVariables, TContext> => {
+
+const mutationKey = getAuthForgetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authForget>>, AuthForgetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authForget(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthForgetMutationResult = NonNullable<Awaited<ReturnType<typeof authForget>>>
+    export type AuthForgetMutationBody = ForgetDeviceUserRequest
+    export type AuthForgetMutationError = unknown
+    export type AuthForgetMutationVariables = {data: ForgetDeviceUserRequest}
+
+    export const useAuthForget = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authForget>>, TError,AuthForgetMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authForget>>,
+        TError,
+        AuthForgetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthForgetMutationOptions(options), queryClient);
+    }
 
 export const getAuthPinLoginUrl = () => {
 

@@ -52,14 +52,23 @@ public class AuthController : ControllerBase
         return Respond(await _authService.LoginAsync(request), request.Platform == DevicePlatform.Web);
     }
 
-    /// <summary>"Who's reading?": the people who set a PIN on this device (install).</summary>
-    [HttpGet("pin-users")]
-    public async Task<List<PinUserDto>> PinUsers([FromQuery] string installId)
+    /// <summary>"Who's reading?": the people who logged in on this device (install) with their password.</summary>
+    [HttpGet("device-users")]
+    public async Task<List<DeviceUserDto>> DeviceUsers([FromQuery] string installId)
     {
-        return await _authService.PinUsersAsync(installId);
+        return await _authService.DeviceUsersAsync(installId);
     }
 
-    /// <summary>Logs in with a device PIN. 5 wrong PINs turn it off.</summary>
+    /// <summary>"Remove from this device": takes someone off this device's "Who's reading?" (and logs them out here).</summary>
+    [HttpPost("forget")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Forget(ForgetDeviceUserRequest request)
+    {
+        await _authService.ForgetDeviceUserAsync(request);
+        return NoContent();
+    }
+
+    /// <summary>Logs in with the user's PIN on a device that remembers them. 5 wrong PINs block it on that device.</summary>
     [HttpPost("pin-login")]
     [EnableRateLimiting(Startup.AuthRateLimit)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -70,8 +79,8 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Web "Switch user": forgets the login in this browser without logging the device out, so the
-    /// user's PIN keeps working here. (The app does the same by dropping its stored tokens.)
+    /// Web: drops the login cookies without ending the session, used when a new tab opens on
+    /// "Who's reading?" for someone with a PIN. (The app does the same by dropping its stored tokens.)
     /// </summary>
     [HttpPost("leave")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -105,7 +114,10 @@ public class AuthController : ControllerBase
         }
     }
 
-    /// <summary>Logs this device out. Send the refresh token (app) or call with the cookies (web).</summary>
+    /// <summary>
+    /// Logs this device out; it still lists the user on "Who's reading?". Send the refresh token (app)
+    /// or call with the cookies (web).
+    /// </summary>
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Logout([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshRequest request)

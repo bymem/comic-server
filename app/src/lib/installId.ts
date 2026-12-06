@@ -1,6 +1,6 @@
 /**
  * This browser's install id (spec 5.3): a random id kept across logins and shared by everyone who logs
- * in here, so the server can find the PINs set on this device. Web: localStorage.
+ * in here, so the server knows who to list on "Who's reading?". Web: localStorage.
  * (The native app will keep it in SecureStore.)
  */
 export function installId(): string {
@@ -30,4 +30,15 @@ export function setUnlocked(unlocked: boolean) {
 	} else {
 		sessionStorage.removeItem(unlockedKey)
 	}
+}
+
+const pinDeclinedKey = (userId: string) => `comicserver.pinDeclined.${userId}`
+
+/** The user said "Not now" to a PIN on this browser, so the login doesn't offer it again here. */
+export function pinDeclined(userId: string): boolean {
+	return localStorage.getItem(pinDeclinedKey(userId)) === '1'
+}
+
+export function declinePin(userId: string) {
+	localStorage.setItem(pinDeclinedKey(userId), '1')
 }

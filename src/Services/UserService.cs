@@ -24,7 +24,8 @@ public class UserService : ContextService
         CreatedAt = x.CreatedAt,
         AgeLimit = x.AgeLimit,
         HideUnrated = x.HideUnrated,
-        AvatarUpdatedAt = x.AvatarUpdatedAt
+        AvatarUpdatedAt = x.AvatarUpdatedAt,
+        HasPin = x.PinHash != null
     };
 
     /// <summary>The admin's view: also which libraries are hidden from the user.</summary>
@@ -39,6 +40,7 @@ public class UserService : ContextService
         AgeLimit = x.AgeLimit,
         HideUnrated = x.HideUnrated,
         AvatarUpdatedAt = x.AvatarUpdatedAt,
+        HasPin = x.PinHash != null,
         HiddenLibraryIds = x.HiddenLibraries.Select(h => h.LibraryId).ToList()
     };
 
@@ -164,11 +166,15 @@ public class UserService : ContextService
         await _db.Devices.Where(x => x.UserId == userId && x.Id != currentDeviceId).ExecuteDeleteAsync();
     }
 
-    /// <summary>The user's logged-in devices, most recently used first. Not paged: a handful per user.</summary>
+    /// <summary>
+    /// Devices the user is logged in on or that still remember them, most recently used first.
+    /// Not paged: a handful per user.
+    /// </summary>
     public async Task<List<DeviceDto>> ListDevicesAsync(Guid userId, Guid currentDeviceId)
     {
+        var rememberedSince = DateTime.UtcNow - Device.RememberFor;
         return await _db.Devices.AsNoTracking()
-            .Where(x => x.UserId == userId)
+            .Where(x => x.UserId == userId && (x.RefreshTokenHash != null || x.LastSeenAt > rememberedSince))
             .OrderByDescending(x => x.LastSeenAt)
             .Select(x => new DeviceDto
             {
@@ -178,12 +184,12 @@ public class UserService : ContextService
                 CreatedAt = x.CreatedAt,
                 LastSeenAt = x.LastSeenAt,
                 IsCurrent = x.Id == currentDeviceId,
-                HasPin = x.PinHash != null
+                LoggedIn = x.RefreshTokenHash != null && x.RefreshTokenExpiresAt > DateTime.UtcNow
             })
             .ToListAsync();
     }
 
-    /// <summary>Logs one of the user's own devices out.</summary>
+    /// <summary>Logs one of the user's own devices out and takes the user off its "Who's reading?".</summary>
     public async Task DeleteDeviceAsync(Guid userId, Guid deviceId)
     {
         int deleted = await _db.Devices.Where(x => x.Id == deviceId && x.UserId == userId).ExecuteDeleteAsync();

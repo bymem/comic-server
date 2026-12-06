@@ -14,6 +14,10 @@ public class User
     public string NormalizedUsername { get; set; }
 
     public string PasswordHash { get; set; }
+
+    /// <summary>Hash of the user's PIN (spec 5.3); null = no PIN. One PIN for every device that remembers the user.</summary>
+    public string PinHash { get; set; }
+
     public bool IsAdmin { get; set; }
     public bool CanDownload { get; set; }
     public bool CanEditMetadata { get; set; }

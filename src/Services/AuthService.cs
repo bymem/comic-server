@@ -95,48 +95,53 @@ public class AuthService : ContextService
         return await StartSessionAsync(user, request);
     }
 
-    // ---------------------------------------------------------------- PIN login (spec 5.3)
+    // ---------------------------------------------------------------- "Who's reading?" and PINs (spec 5.3)
 
-    /// <summary>"Who's reading?": everyone with a PIN on this install whose session is still valid.</summary>
-    public async Task<List<PinUserDto>> PinUsersAsync(string installId)
+    /// <summary>"Who's reading?": everyone who logged in on this install with their password and used it within 90 days.</summary>
+    public async Task<List<DeviceUserDto>> DeviceUsersAsync(string installId)
     {
         if (string.IsNullOrEmpty(installId))
         {
-            return new List<PinUserDto>();
+            return new List<DeviceUserDto>();
         }
 
+        var rememberedSince = DateTime.UtcNow - Device.RememberFor;
         return await _db.Devices.AsNoTracking()
-            .Where(x => x.InstallId == installId && x.PinHash != null && x.RefreshTokenExpiresAt > DateTime.UtcNow)
+            .Where(x => x.InstallId == installId && x.LastSeenAt > rememberedSince)
             .OrderBy(x => x.User.NormalizedUsername)
-            .Select(x => new PinUserDto { Id = x.UserId, Username = x.User.Username, AvatarUpdatedAt = x.User.AvatarUpdatedAt })
+            .Select(x => new DeviceUserDto
+            {
+                Id = x.UserId,
+                Username = x.User.Username,
+                AvatarUpdatedAt = x.User.AvatarUpdatedAt,
+                HasPin = x.User.PinHash != null && !x.PinBlocked
+            })
             .ToListAsync();
     }
 
-    /// <summary>Logs in with a PIN. It only works on the device (install) it was set on; the 5th wrong PIN removes it.</summary>
+    /// <summary>
+    /// Logs in with the user's PIN. Only on a device that remembers the user (they logged in there with the
+    /// password before); the 5th wrong PIN in a row blocks the PIN on that device until the next password login.
+    /// </summary>
     public async Task<AuthResponse> PinLoginAsync(PinLoginRequest request)
     {
+        var rememberedSince = DateTime.UtcNow - Device.RememberFor;
         var device = await _db.Devices.Include(x => x.User)
-            .FirstOrDefaultAsync(x => x.InstallId == request.InstallId && x.UserId == request.UserId && x.PinHash != null);
+            .FirstOrDefaultAsync(x => x.InstallId == request.InstallId && x.UserId == request.UserId && x.LastSeenAt > rememberedSince);
 
-        if (device == null || device.RefreshTokenExpiresAt < DateTime.UtcNow)
+        if (device == null || device.User.PinHash == null || device.PinBlocked)
         {
-            throw ApiException.Unauthorized("No PIN is set for this user on this device. Log in with the password.");
+            throw ApiException.Unauthorized("The PIN can't be used here. Log in with the password.");
         }
 
-        var result = PasswordHasher.VerifyHashedPassword(device.User, device.PinHash, request.Pin);
+        var result = PasswordHasher.VerifyHashedPassword(device.User, device.User.PinHash, request.Pin);
         if (result == PasswordVerificationResult.Failed)
         {
             device.FailedPinAttempts++;
-            bool locked = device.FailedPinAttempts >= PinRules.MaxAttempts;
-            if (locked)
-            {
-                device.PinHash = null;
-                device.FailedPinAttempts = 0;
-            }
-
+            device.PinBlocked = device.FailedPinAttempts >= PinRules.MaxAttempts;
             await _db.SaveChangesAsync();
-            throw ApiException.Unauthorized(locked
-                ? "Too many wrong PINs. The PIN is turned off; log in with the password."
+            throw ApiException.Unauthorized(device.PinBlocked
+                ? "Too many wrong PINs. Log in with the password on this device."
                 : $"Wrong PIN. {PinRules.MaxAttempts - device.FailedPinAttempts} tries left.");
         }
 
@@ -145,24 +150,31 @@ public class AuthService : ContextService
         return await IssueTokensAsync(device.User, device);
     }
 
-    public async Task SetPinAsync(Guid userId, Guid deviceId, string pin)
+    /// <summary>"Remove from this device": the device forgets the user (and logs them out there).</summary>
+    public async Task ForgetDeviceUserAsync(ForgetDeviceUserRequest request)
     {
-        var device = await _db.Devices.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == deviceId && x.UserId == userId)
-                     ?? throw ApiException.NotFound("Device not found.");
-        if (device.InstallId == null)
-        {
-            throw ApiException.BadRequest("Log out and in again on this device to set a PIN.");
-        }
-
-        device.PinHash = PasswordHasher.HashPassword(device.User, pin);
-        device.FailedPinAttempts = 0;
-        await _db.SaveChangesAsync();
+        await _db.Devices.Where(x => x.InstallId == request.InstallId && x.UserId == request.UserId).ExecuteDeleteAsync();
     }
 
-    public async Task RemovePinAsync(Guid userId, Guid deviceId)
+    /// <summary>Sets or changes the user's PIN; it works on every device that remembers them (blocked ones open again).</summary>
+    public async Task SetPinAsync(Guid userId, string pin)
     {
-        await _db.Devices.Where(x => x.Id == deviceId && x.UserId == userId)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PinHash, (string)null).SetProperty(x => x.FailedPinAttempts, 0));
+        var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == userId) ?? throw ApiException.NotFound("User not found.");
+        user.PinHash = PasswordHasher.HashPassword(user, pin);
+        await _db.SaveChangesAsync();
+        await UnblockPinAsync(userId);
+    }
+
+    public async Task RemovePinAsync(Guid userId)
+    {
+        await _db.Users.Where(x => x.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.PinHash, (string)null));
+        await UnblockPinAsync(userId);
+    }
+
+    private async Task UnblockPinAsync(Guid userId)
+    {
+        await _db.Devices.Where(x => x.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PinBlocked, false).SetProperty(x => x.FailedPinAttempts, 0));
     }
 
     /// <summary>Exchanges a valid refresh token for a new access + refresh token pair (the old refresh token stops working).</summary>
@@ -185,21 +197,30 @@ public class AuthService : ContextService
     }
 
     /// <summary>
-    /// Ends a session by deleting its device row, found by refresh token (works even when the access
-    /// token has expired) or else by the device id in the access token. An access token that was already
-    /// issued keeps working until it expires (max 15 min).
+    /// Ends a session, found by refresh token (works even when the access token has expired) or else by the
+    /// device id in the access token. The device keeps the user on "Who's reading?" (only the token is
+    /// cleared); a login without an install id can't be listed there, so its row is deleted. An access token
+    /// that was already issued keeps working until it expires (max 15 min).
     /// </summary>
     public async Task LogoutAsync(string refreshToken, Guid? deviceId)
     {
+        IQueryable<Device> devices;
         if (!string.IsNullOrEmpty(refreshToken))
         {
             string hash = TokenService.HashRefreshToken(refreshToken);
-            await _db.Devices.Where(x => x.RefreshTokenHash == hash).ExecuteDeleteAsync();
+            devices = _db.Devices.Where(x => x.RefreshTokenHash == hash);
         }
         else if (deviceId != null)
         {
-            await _db.Devices.Where(x => x.Id == deviceId).ExecuteDeleteAsync();
+            devices = _db.Devices.Where(x => x.Id == deviceId);
         }
+        else
+        {
+            return;
+        }
+
+        await devices.Where(x => x.InstallId == null).ExecuteDeleteAsync();
+        await devices.ExecuteUpdateAsync(s => s.SetProperty(x => x.RefreshTokenHash, (string)null));
     }
 
     public static string NormalizeUsername(string username)
@@ -219,7 +240,7 @@ public class AuthService : ContextService
 
     private async Task<AuthResponse> StartSessionAsync(User user, LoginRequest request)
     {
-        // Logging in again on the same install continues that device (and keeps its PIN) instead of adding another
+        // Logging in again on the same install continues that device instead of adding another
         var device = string.IsNullOrEmpty(request.InstallId)
             ? null
             : await _db.Devices.FirstOrDefaultAsync(x => x.UserId == user.Id && x.InstallId == request.InstallId);
@@ -238,7 +259,9 @@ public class AuthService : ContextService
 
         device.Name = request.DeviceName.Trim();
         device.Platform = request.Platform;
+        // The password opens a PIN that wrong tries blocked here
         device.FailedPinAttempts = 0;
+        device.PinBlocked = false;
 
         return await IssueTokensAsync(user, device);
     }

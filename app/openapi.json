@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:18080/"
+      "url": "http://server/"
     }
   ],
   "paths": {
@@ -552,12 +552,12 @@
         }
       }
     },
-    "/api/v1/auth/pin-users": {
+    "/api/v1/auth/device-users": {
       "get": {
         "tags": [
           "Auth"
         ],
-        "operationId": "AuthPinUsers",
+        "operationId": "AuthDeviceUsers",
         "parameters": [
           {
             "name": "installId",
@@ -575,7 +575,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PinUserDto"
+                    "$ref": "#/components/schemas/DeviceUserDto"
                   }
                 }
               },
@@ -583,7 +583,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PinUserDto"
+                    "$ref": "#/components/schemas/DeviceUserDto"
                   }
                 }
               },
@@ -591,11 +591,44 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PinUserDto"
+                    "$ref": "#/components/schemas/DeviceUserDto"
                   }
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/forget": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "AuthForget",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetDeviceUserRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetDeviceUserRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetDeviceUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -4864,7 +4897,7 @@
           "isCurrent": {
             "type": "boolean"
           },
-          "hasPin": {
+          "loggedIn": {
             "type": "boolean"
           }
         }
@@ -4877,6 +4910,31 @@
           "Tv",
           "Other"
         ]
+      },
+      "DeviceUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "avatarUpdatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "hasPin": {
+            "type": "boolean"
+          }
+        }
       },
       "EntityTagHeaderValue": {
         "type": "object",
@@ -5022,6 +5080,26 @@
             "items": {
               "$ref": "#/components/schemas/FolderDto"
             }
+          }
+        }
+      },
+      "ForgetDeviceUserRequest": {
+        "required": [
+          "installId"
+        ],
+        "type": "object",
+        "properties": {
+          "installId": {
+            "maxLength": 64,
+            "minLength": 16,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -5436,28 +5514,6 @@
           },
           "platform": {
             "$ref": "#/components/schemas/DevicePlatform"
-          }
-        }
-      },
-      "PinUserDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "username": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "avatarUpdatedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           }
         }
       },
@@ -6534,6 +6590,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "hasPin": {
+            "type": "boolean"
           }
         }
       }

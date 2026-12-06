@@ -10,8 +10,6 @@ import { useAuthStore } from '~/stores/auth'
 export default function SettingsScreen() {
 	const user = useAuthStore((state) => state.user)
 	const logout = useAuthStore((state) => state.logout)
-	const switchUser = useAuthStore((state) => state.switchUser)
-	const hasPins = useAuthStore((state) => state.pinUsers.length > 0)
 	const libraries = useLibrariesList({ query: { enabled: !!user?.isAdmin } })
 
 	return (
@@ -41,7 +39,8 @@ export default function SettingsScreen() {
 			)}
 
 			<ListGroup>
-				{hasPins && <ListRow icon={ArrowLeftRight} label="Switch user" description="Back to “Who’s reading?”; you stay logged in for your PIN" onPress={switchUser} />}
+				{/* The same as logging out: this device still lists you on "Who's reading?" */}
+				<ListRow icon={ArrowLeftRight} label="Switch user" description="Back to “Who’s reading?”" onPress={logout} />
 				<ListRow icon={LogOut} label="Log out" destructive onPress={logout} />
 			</ListGroup>
 		</Screen>
