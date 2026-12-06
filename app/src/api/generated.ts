@@ -1067,6 +1067,15 @@ export interface SearchResultDto {
   books?: BookDto[] | null;
 }
 
+export interface SeriesContinueDto {
+  bookId?: string;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  number?: string | null;
+  started?: boolean;
+}
+
 export interface SeriesDetailDto {
   /** @nullable */
   libraryName?: string | null;
@@ -1078,6 +1087,8 @@ export interface SeriesDetailDto {
   tags?: string[] | null;
   favorite?: boolean;
   wantToRead?: boolean;
+  finishedCount?: number;
+  continue?: SeriesContinueDto;
   id?: string;
   libraryId?: string;
   /** @nullable */
@@ -7984,6 +7995,142 @@ export function useSeriesGet<TData = Awaited<ReturnType<typeof seriesGet>>, TErr
 
 
 
+
+export const getSeriesMarkReadUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/read`
+}
+
+export const seriesMarkRead = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSeriesMarkReadUrl(id),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getSeriesMarkReadMutationKey = () => ['seriesMarkRead'] as const;
+
+export const getSeriesMarkReadMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesMarkRead>>, TError,SeriesMarkReadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof seriesMarkRead>>, TError,SeriesMarkReadMutationVariables, TContext> => {
+
+const mutationKey = getSeriesMarkReadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof seriesMarkRead>>, SeriesMarkReadMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  seriesMarkRead(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SeriesMarkReadMutationResult = NonNullable<Awaited<ReturnType<typeof seriesMarkRead>>>
+
+    export type SeriesMarkReadMutationError = unknown
+    export type SeriesMarkReadMutationVariables = {id: string}
+
+    export const useSeriesMarkRead = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesMarkRead>>, TError,SeriesMarkReadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof seriesMarkRead>>,
+        TError,
+        SeriesMarkReadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSeriesMarkReadMutationOptions(options), queryClient);
+    }
+
+export const getSeriesMarkUnreadUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/read`
+}
+
+export const seriesMarkUnread = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSeriesMarkUnreadUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSeriesMarkUnreadMutationKey = () => ['seriesMarkUnread'] as const;
+
+export const getSeriesMarkUnreadMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesMarkUnread>>, TError,SeriesMarkUnreadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof seriesMarkUnread>>, TError,SeriesMarkUnreadMutationVariables, TContext> => {
+
+const mutationKey = getSeriesMarkUnreadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof seriesMarkUnread>>, SeriesMarkUnreadMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  seriesMarkUnread(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SeriesMarkUnreadMutationResult = NonNullable<Awaited<ReturnType<typeof seriesMarkUnread>>>
+
+    export type SeriesMarkUnreadMutationError = unknown
+    export type SeriesMarkUnreadMutationVariables = {id: string}
+
+    export const useSeriesMarkUnread = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesMarkUnread>>, TError,SeriesMarkUnreadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof seriesMarkUnread>>,
+        TError,
+        SeriesMarkUnreadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSeriesMarkUnreadMutationOptions(options), queryClient);
+    }
 
 export const getSeriesSetAgeRatingUrl = (id: string,) => {
 

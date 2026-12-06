@@ -34,6 +34,24 @@ public class SeriesController : ControllerBase
         return await _seriesService.GetAsync(User.GetUserId(), id);
     }
 
+    /// <summary>Marks every book in the series as read.</summary>
+    [HttpPut("{id:guid}/read")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MarkRead(Guid id, [FromServices] ProgressService progress)
+    {
+        await progress.MarkReadAsync(User.GetUserId(), await _seriesService.BookIdsAsync(id));
+        return NoContent();
+    }
+
+    /// <summary>Marks every book in the series as unread (their progress is removed; reading stats stay).</summary>
+    [HttpDelete("{id:guid}/read")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MarkUnread(Guid id, [FromServices] ProgressService progress)
+    {
+        await progress.MarkUnreadAsync(User.GetUserId(), await _seriesService.BookIdsAsync(id));
+        return NoContent();
+    }
+
     /// <summary>Sets the series' age rating (wins over the files'); null clears it.</summary>
     [HttpPut("{id:guid}/age-rating")]
     [Authorize(Roles = Extensions.RoleAdmin)]

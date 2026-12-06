@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
@@ -111,7 +112,7 @@ public class SeriesService : ContextService
 
     public async Task<SeriesDetailDto> GetAsync(Guid userId, Guid id)
     {
-        return await Visible()
+        var series = await Visible()
             .Where(x => x.Id == id)
             .Select(x => new SeriesDetailDto
             {
@@ -143,6 +144,58 @@ public class SeriesService : ContextService
             })
             .FirstOrDefaultAsync()
             ?? throw ApiException.NotFound("Series not found.");
+
+        await AddReadingStateAsync(userId, series);
+        return series;
+    }
+
+    /// <summary>Fills in how many books the user finished and which book "Continue" opens.</summary>
+    private async Task AddReadingStateAsync(Guid userId, SeriesDetailDto series)
+    {
+        // One series' books: few enough to pick the next one here
+        var books = await _db.Books.AsNoTracking()
+            .Where(x => x.SeriesId == series.Id)
+            .OrderBy(x => x.Metadata.NumberSort ?? BookService.NoNumber)
+            .ThenBy(x => x.Metadata.SortTitle)
+            .ThenBy(x => x.Id)
+            .Select(x => new
+            {
+                x.Id,
+                x.Metadata.Title,
+                x.Metadata.Number,
+                Latest = x.ReadingSessions
+                    .Where(s => s.UserId == userId)
+                    .OrderByDescending(s => s.ReadthroughNumber)
+                    .Select(s => new { s.Status, s.LastReadAt })
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+
+        series.FinishedCount = books.Count(x => x.Latest?.Status == ReadingStatus.Finished);
+        var next = books.Where(x => x.Latest?.Status == ReadingStatus.Reading).MaxBy(x => x.Latest.LastReadAt)
+                   ?? books.FirstOrDefault(x => x.Latest?.Status != ReadingStatus.Finished);
+        if (next != null)
+        {
+            series.Continue = new SeriesContinueDto
+            {
+                BookId = next.Id,
+                Title = next.Title,
+                Number = next.Number,
+                Started = next.Latest?.Status == ReadingStatus.Reading
+            };
+        }
+    }
+
+    /// <summary>The series' books the user can see, for "Mark all read / unread".</summary>
+    public async Task<List<Guid>> BookIdsAsync(Guid id)
+    {
+        var ids = await _db.Books.Where(x => x.SeriesId == id).Select(x => x.Id).ToListAsync();
+        if (ids.Count == 0)
+        {
+            throw ApiException.NotFound("Series not found.");
+        }
+
+        return ids;
     }
 
     /// <summary>Series with at least one visible book (a series whose books are all hidden is hidden too).</summary>

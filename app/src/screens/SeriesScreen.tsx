@@ -1,7 +1,11 @@
-import { useLocalSearchParams } from 'expo-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { router, useLocalSearchParams } from 'expo-router'
+import { BookOpen, CircleCheck, RotateCcw } from 'lucide-react-native'
+import { useState } from 'react'
 import { View } from 'react-native'
 
-import { BookSort, useBooksListInfinite, useSeriesGet } from '~/api/generated'
+import { errorMessage } from '~/api/fetcher'
+import { BookSort, type SeriesDetailDto, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
 import { Cover } from '~/components/browse/Cover'
 import { CoverGrid } from '~/components/browse/CoverGrid'
@@ -9,7 +13,8 @@ import { MarkButtons } from '~/components/browse/MarkButtons'
 import { SelectButtons, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { EditableTags } from '~/components/browse/Tags'
 import { ScreenHeader } from '~/components/Screen'
-import { Text } from '~/components/ui'
+import { Button, Icon, Text } from '~/components/ui'
+import { confirm } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 
@@ -59,6 +64,7 @@ export default function SeriesScreen() {
 									</View>
 								</View>
 							)}
+							{data && <ReadButtons series={data} />}
 							{data && <MarkButtons target="series" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead} />}
 							{data && <EditableTags target="series" id={data.id!} tags={data.tags ?? []} />}
 						</View>
@@ -75,6 +81,52 @@ export default function SeriesScreen() {
 				/>
 			</SelectionProvider>
 			{selection.bar}
+		</View>
+	)
+}
+
+/** "Continue #3" (or "Read" to start), and "Mark all read", or "Mark all unread" once everything is read. */
+function ReadButtons({ series }: { series: SeriesDetailDto }) {
+	const queryClient = useQueryClient()
+	const [busy, setBusy] = useState(false)
+	const [error, setError] = useState<string>()
+	const next = series.continue
+	const allRead = !!series.bookCount && series.finishedCount === series.bookCount
+
+	const mark = async (read: boolean) => {
+		if (!read && !(await confirm('Mark all unread?', `Your progress in all ${series.bookCount} books of ${series.name} is removed. Reading stats stay.`, 'Mark unread'))) {
+			return
+		}
+		setBusy(true)
+		setError(undefined)
+		try {
+			await (read ? seriesMarkRead(series.id!) : seriesMarkUnread(series.id!))
+			// Progress shows on Home, lists and this page
+			queryClient.invalidateQueries()
+		} catch (e) {
+			setError(errorMessage(e))
+		} finally {
+			setBusy(false)
+		}
+	}
+
+	return (
+		<View className="gap-2">
+			<View className="flex-row flex-wrap gap-2">
+				{next && (
+					<Button variant="brand" onPress={() => router.push(`/read/${next.bookId}`)} className="max-w-full flex-row gap-2">
+						<Icon as={BookOpen} size={18} className="text-foreground-on-fill" />
+						<Text numberOfLines={1} className="shrink">
+							{`${next.started ? 'Continue' : 'Read'} ${next.number ? `#${next.number}` : next.title}`}
+						</Text>
+					</Button>
+				)}
+				<Button variant="outline" onPress={() => mark(!allRead)} disabled={busy} className="flex-row gap-2">
+					<Icon as={allRead ? RotateCcw : CircleCheck} size={18} className="text-foreground" />
+					<Text>{allRead ? 'Mark all unread' : 'Mark all read'}</Text>
+				</Button>
+			</View>
+			{error && <Text className="text-fill-danger">{error}</Text>}
 		</View>
 	)
 }

@@ -53,6 +53,23 @@ public class SeriesDetailDto : SeriesDto
     /// <summary>The logged-in user's heart and "want to read" on this series.</summary>
     public bool Favorite { get; set; }
     public bool WantToRead { get; set; }
+
+    /// <summary>Books the user has finished (latest read-through); equal to BookCount = all read.</summary>
+    public int FinishedCount { get; set; }
+
+    /// <summary>The book the "Continue" button opens; null when every book is finished.</summary>
+    public SeriesContinueDto Continue { get; set; }
+}
+
+/// <summary>The next book to read in a series: the one being read (last read first), else the first unfinished one.</summary>
+public class SeriesContinueDto
+{
+    public Guid BookId { get; set; }
+    public string Title { get; set; }
+    public string Number { get; set; }
+
+    /// <summary>The user is part-way through it (Continue), rather than starting it (Read).</summary>
+    public bool Started { get; set; }
 }
 
 public class BookDto

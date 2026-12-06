@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 
 import type { BookDto, SeriesDto } from '~/api/generated'
 import { BookMenuSheet, SeriesMenuSheet } from '~/components/browse/BookActions'
@@ -28,9 +28,21 @@ type FrameProps = CardProps & {
 }
 
 function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameProps) {
+	// Web: right-click opens the same menu as a long press (react-native-web passes onContextMenu to the element)
+	const contextMenu =
+		Platform.OS === 'web'
+			? {
+					onContextMenu: (event: { preventDefault: () => void }) => {
+						event.preventDefault()
+						onMenu()
+					},
+				}
+			: {}
+
 	return (
 		<>
 			<Pressable
+				{...contextMenu}
 				onPress={onPress}
 				onLongPress={onMenu}
 				style={width ? { width } : undefined}

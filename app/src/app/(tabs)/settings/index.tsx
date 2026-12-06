@@ -1,16 +1,21 @@
 import { router } from 'expo-router'
 import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, LogOut, ScrollText, Tag, Trash2, Users } from 'lucide-react-native'
+import { View } from 'react-native'
 
 import { useLibrariesList } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
 import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
+import { Segmented } from '~/components/Segmented'
+import { useAppearanceStore } from '~/stores/appearance'
 import { useAuthStore } from '~/stores/auth'
 
 export default function SettingsScreen() {
 	const user = useAuthStore((state) => state.user)
 	const logout = useAuthStore((state) => state.logout)
 	const libraries = useLibrariesList({ query: { enabled: !!user?.isAdmin } })
+	const theme = useAppearanceStore((state) => state.theme)
+	const setTheme = useAppearanceStore((state) => state.setTheme)
 
 	return (
 		<Screen title="Settings">
@@ -24,6 +29,20 @@ export default function SettingsScreen() {
 				/>
 				<ListRow icon={ChartColumn} label="Reading stats" description="Time read, pages and finished books" onPress={() => router.push('/settings/stats')} />
 				<ListRow icon={KeyRound} label="App passwords" description="For reader apps like Panels or Chunky" onPress={() => router.push('/settings/app-passwords')} />
+			</ListGroup>
+
+			<ListGroup title="Appearance" footer="Saved on this device.">
+				<View className="p-2">
+					<Segmented
+						options={[
+							{ value: 'system', label: 'Automatic' },
+							{ value: 'light', label: 'Light' },
+							{ value: 'dark', label: 'Dark' },
+						]}
+						value={theme}
+						onChange={setTheme}
+					/>
+				</View>
 			</ListGroup>
 
 			{user?.isAdmin && (

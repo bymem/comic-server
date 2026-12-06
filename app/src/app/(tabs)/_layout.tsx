@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useKeyboardShortcuts } from '~/lib/useKeyboardShortcuts'
 import { cn } from '~/lib/utils'
 
 const tabs = [
@@ -24,6 +25,7 @@ const tabs = [
 export default function TabsLayout() {
 	const desktop = useDesktopLayout()
 	const insets = useSafeAreaInsets()
+	useKeyboardShortcuts()
 
 	return (
 		<Tabs style={{ flex: 1, flexDirection: desktop ? 'row-reverse' : 'column' }}>

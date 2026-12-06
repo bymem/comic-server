@@ -30,15 +30,16 @@ export function useReadingProgress(bookId: string, page: number, startPage: numb
 	const epubRef = useRef(epub)
 	epubRef.current = epub
 
-	const save = useCallback(() => {
+	/** Sends the page (and reading time) if anything changed; resolves once the server has it. */
+	const save = useCallback((): Promise<unknown> => {
 		if (!moved.current || (pageRef.current === savedPage.current && activeSeconds.current === 0)) {
-			return
+			return Promise.resolve()
 		}
 		const elapsedSeconds = activeSeconds.current
 		activeSeconds.current = 0
 		savedPage.current = pageRef.current
 		// keepalive: the save still goes through when the tab is closed or reloaded mid-book
-		booksSaveProgress(bookId, { page: pageRef.current, elapsedSeconds, ...epubRef.current }, { keepalive: true }).catch(() => {
+		return booksSaveProgress(bookId, { page: pageRef.current, elapsedSeconds, ...epubRef.current }, { keepalive: true }).catch(() => {
 			// Not lost for long: the next page turn saves again (offline queueing comes with Part 7)
 			activeSeconds.current += elapsedSeconds
 		})
@@ -83,9 +84,13 @@ export function useReadingProgress(bookId: string, page: number, startPage: numb
 				: AppState.addEventListener('change', (state) => state !== 'active' && onHide())
 		return () => {
 			subscription.remove()
-			save()
-			// Book pages, lists (paged ones too) and "Continue reading" show the new progress
-			queryClient.invalidateQueries({ predicate: (query) => /^\/api\/v1\/(books|search|smart-lists|reading-lists|collections)/.test(queryPath(query)) })
+			// Book pages, lists (paged ones too), "Continue reading" and a series' Continue button show the new
+			// progress: refetched once the last save has landed, or they'd fetch the old page
+			save().finally(() =>
+				queryClient.invalidateQueries({
+					predicate: (query) => /^\/api\/v1\/(books|search|smart-lists|reading-lists|collections|series\/[0-9a-f-]{36}$)/.test(queryPath(query)),
+				}),
+			)
 		}
 	}, [save, queryClient])
 

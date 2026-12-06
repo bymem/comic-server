@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import { Search as SearchIcon } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { Clock, Search as SearchIcon } from 'lucide-react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 
 import { useSearchSearch } from '~/api/generated'
@@ -9,11 +9,13 @@ import { SeriesCard } from '~/components/browse/Cards'
 import { Cover } from '~/components/browse/Cover'
 import { CoverRow } from '~/components/browse/CoverRow'
 import { Screen } from '~/components/Screen'
-import { Icon, RawInput, Text } from '~/components/ui'
+import { Button, Icon, RawInput, Text } from '~/components/ui'
+import { clearSearches, recentSearches, rememberSearch } from '~/lib/recentSearches'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useAuthStore } from '~/stores/auth'
 
-/** Search series and books by name, as you type. */
+/** Search series and books by name, as you type. With an empty box: the user's recent searches. */
 export default function SearchScreen() {
 	const desktop = useDesktopLayout()
 	const href = useBrowseHref()
@@ -23,6 +25,19 @@ export default function SearchScreen() {
 	const results = useSearchSearch({ q: query, limit: 30 }, { query: { enabled: query.length > 0, placeholderData: keepPreviousData } })
 	const series = results.data?.series ?? []
 	const books = results.data?.books ?? []
+
+	const userId = useAuthStore((state) => state.user?.id) ?? ''
+	const [recent, setRecent] = useState(() => recentSearches(userId))
+	const remember = useCallback(() => {
+		if (query && (series.length > 0 || books.length > 0)) {
+			setRecent(rememberSearch(userId, query))
+		}
+	}, [query, series.length, books.length, userId])
+
+	// A search counts once something was opened from it (leaving the page) or it was submitted
+	const rememberRef = useRef(remember)
+	rememberRef.current = remember
+	useFocusEffect(useCallback(() => () => rememberRef.current(), []))
 
 	return (
 		<Screen title="Search" wide>
@@ -35,10 +50,45 @@ export default function SearchScreen() {
 					autoFocus={desktop}
 					autoCorrect={false}
 					returnKeyType="search"
+					onSubmitEditing={remember}
 					className="flex-1 pl-10"
 					aria-label="Search"
 				/>
 			</View>
+
+			{query.length === 0 && recent.length > 0 && (
+				<View className="max-w-2xl gap-1">
+					<View className="flex-row items-center justify-between">
+						<Text size="lg" className="font-semibold">
+							Recent searches
+						</Text>
+						<Button
+							variant="ghost"
+							size="sm"
+							onPress={() => {
+								clearSearches(userId)
+								setRecent([])
+							}}
+						>
+							<Text className="text-foreground-brand">Clear</Text>
+						</Button>
+					</View>
+					{recent.map((item) => (
+						<Pressable
+							key={item}
+							onPress={() => setText(item)}
+							role="button"
+							aria-label={`Search for ${item}`}
+							className="squircle min-h-11 flex-row items-center gap-3 rounded-xl px-2 active:bg-background-surface web:hover:bg-background-surface"
+						>
+							<Icon as={Clock} size={18} className="text-foreground-muted" />
+							<Text numberOfLines={1} className="flex-1">
+								{item}
+							</Text>
+						</Pressable>
+					))}
+				</View>
+			)}
 
 			{results.isFetching && !results.data && <ActivityIndicator />}
 			{query.length > 0 && results.data && series.length === 0 && books.length === 0 && (

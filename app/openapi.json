@@ -3291,6 +3291,52 @@
         }
       }
     },
+    "/api/v1/series/{id}/read": {
+      "put": {
+        "tags": [
+          "Series"
+        ],
+        "operationId": "SeriesMarkRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Series"
+        ],
+        "operationId": "SeriesMarkUnread",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/series/{id}/age-rating": {
       "put": {
         "tags": [
@@ -6346,6 +6392,30 @@
           }
         }
       },
+      "SeriesContinueDto": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "number": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "started": {
+            "type": "boolean"
+          }
+        }
+      },
       "SeriesDetailDto": {
         "type": "object",
         "properties": {
@@ -6382,6 +6452,13 @@
           },
           "wantToRead": {
             "type": "boolean"
+          },
+          "finishedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "continue": {
+            "$ref": "#/components/schemas/SeriesContinueDto"
           },
           "id": {
             "type": "string",

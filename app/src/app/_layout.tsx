@@ -9,7 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ApiError } from "~/api/fetcher";
 import { Button, Text } from "~/components/ui";
-import { useSystemColorScheme } from "~/lib/useSystemColorScheme";
+import { useColorScheme } from "~/lib/useColorScheme";
 import { useAuthStore } from "~/stores/auth";
 
 const queryClient = new QueryClient({
@@ -27,7 +27,7 @@ export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
   const onboarding = useAuthStore((state) => state.onboarding);
   const bootstrap = useAuthStore((state) => state.bootstrap);
-  useSystemColorScheme();
+  useColorScheme();
 
   useEffect(() => {
     bootstrap();
