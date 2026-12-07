@@ -2,7 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Semantic colour tokens, copied from Stump's app. A re-theme is a change here, not in the components. */
+/* Semantic colour tokens, started from Stump's app. A re-theme is a change here, not in the components.
+   The brand colours (--fill-brand, --foreground-brand, --edge-brand…) are overridden at runtime by the
+   accent picked in Settings → Appearance (src/lib/accent.ts); the values here are the fallback. */
 
 @layer base {
 	:root {
@@ -59,21 +61,21 @@
 	}
 
 	.dark:root {
-		--background: #000000;
+		--background: #0b090a;
 		--background-inverse: #ffffff;
-		--background-overlay: #111113;
-		--background-overlay-hover: #17171a;
-		--background-surface: #111111;
-		--background-surface-hover: #242628;
-		--background-surface-secondary: #1f2123;
+		--background-overlay: #151214;
+		--background-overlay-hover: #1c181b;
+		--background-surface: #161315;
+		--background-surface-hover: #231f22;
+		--background-surface-secondary: #1d1a1c;
 		--background-opaque: hsla(0, 0%, 0%, 0.65);
 
-		--edge: #1f2123;
+		--edge: #262125;
 		--edge-brand: #cf9977;
 		--edge-danger: #b02a29;
 		--edge-info: #3f89ca;
 		--edge-strong: #ffffff;
-		--edge-subtle: #292c30;
+		--edge-subtle: #2e282c;
 		--edge-success: #2e7d32;
 		--edge-warning: #d8a219;
 
@@ -102,9 +104,9 @@
 		--foreground-on-fill: #ffffff;
 		--foreground-subtle: #d1d3d5;
 
-		--sidebar: #151517;
+		--sidebar: #110e10;
 		--sidebar-inverse: #ffffff;
-		--sidebar-overlay: #151517;
+		--sidebar-overlay: #110e10;
 		--sidebar-overlay-hover: #17171a;
 
 		--dots-active: #f5f3ef;

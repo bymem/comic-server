@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react'
 import { View } from 'react-native'
 
 import type { ThumbnailDto } from '~/api/generated'
+import { Frosted } from '~/components/Frosted'
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 
@@ -15,6 +16,8 @@ type Props = {
 	detail?: boolean
 	/** 0–100: a reading-progress bar along the bottom (books being read). */
 	progress?: number
+	/** A small label in the top-left corner, e.g. the issue number. */
+	badge?: string | null
 	className?: string
 }
 
@@ -28,13 +31,13 @@ const shadow = { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0
  * A book/series cover in a fixed 2:3 frame, with a thin edge, rounded corners and a shadow. The thumbhash fills the frame instantly; the image fades in.
  * Thumbnail URLs carry a version, so images are cached for good (spec 1.8).
  */
-export function Cover({ thumbnail, title, detail, progress, className }: Props) {
+export function Cover({ thumbnail, title, detail, progress, badge, className }: Props) {
 	const hovered = useContext(CoverHoverContext)
 	return (
-		<View className={cn('squircle aspect-[2/3] w-full rounded-lg', className)} style={shadow}>
+		<View className={cn('squircle aspect-[2/3] w-full rounded-xl', className)} style={shadow}>
 			<View
 				className={cn(
-					'squircle flex-1 overflow-hidden rounded-lg border bg-background-surface',
+					'squircle flex-1 overflow-hidden rounded-xl border bg-background-surface',
 					hovered ? 'border-edge-brand' : 'border-edge',
 				)}
 				aria-label={title}
@@ -56,6 +59,13 @@ export function Cover({ thumbnail, title, detail, progress, className }: Props) 
 							{title}
 						</Text>
 					</View>
+				)}
+				{!!badge && (
+					<Frosted intensity={30} opacity={0.5} className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5">
+						<Text className="font-semibold text-foreground" style={{ fontSize: 11, lineHeight: 16 }}>
+							{badge}
+						</Text>
+					</Frosted>
 				)}
 				{progress !== undefined && (
 					<View className="absolute inset-x-0 bottom-0 h-1 bg-black/40">

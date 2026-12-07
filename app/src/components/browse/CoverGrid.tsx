@@ -3,6 +3,8 @@ import type { ReactElement } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { Backdrop, CompactBar, Glow, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
 
 type Props<T> = {
@@ -21,44 +23,60 @@ type Props<T> = {
 	onRefresh: () => void
 	/** Items that take a whole row (group headings). */
 	fullWidth?: (item: T) => boolean
+	/** A cover URL: shown blurred behind the top of the page instead of the accent glow. */
+	backdrop?: string | null
 }
 
 /**
  * A page that is one big recycling cover grid (FlashList), loading the next page as you near the end.
  * Smooth with thousands of items, since only visible cells are rendered.
  */
-export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh, fullWidth }: Props<T>) {
+export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh, fullWidth, backdrop }: Props<T>) {
 	const { columns, padding, gap } = useGrid()
 	const insets = useSafeAreaInsets()
+	const desktop = useDesktopLayout()
+	const chrome = usePageChrome()
 
 	return (
-		<View className="flex-1 bg-background">
-			<FlashList
-				// New column count = new layout
-				key={columns}
-				data={items}
-				numColumns={columns}
-				keyExtractor={keyOf}
-				renderItem={({ item }) => <View style={{ padding: gap / 2 }}>{renderItem(item)}</View>}
-				overrideItemLayout={
-					fullWidth
-						? (layout, item) => {
-								if (fullWidth(item)) {
-									layout.span = columns
+		<PageHeaderContext.Provider value={chrome.setHeader}>
+			<View className="flex-1 bg-background">
+				{/* Behind the list, fixed while the grid scrolls over it */}
+				{backdrop ? <Backdrop url={backdrop} /> : <Glow />}
+				<FlashList
+					onScroll={chrome.onScroll}
+					scrollEventThrottle={32}
+					// New column count = new layout
+					key={columns}
+					data={items}
+					numColumns={columns}
+					keyExtractor={keyOf}
+					renderItem={({ item }) => <View style={{ padding: gap / 2 }}>{renderItem(item)}</View>}
+					overrideItemLayout={
+						fullWidth
+							? (layout, item) => {
+									if (fullWidth(item)) {
+										layout.span = columns
+									}
 								}
-							}
-						: undefined
-				}
-				getItemType={fullWidth ? (item) => (fullWidth(item) ? 'heading' : 'cover') : undefined}
-				ListHeaderComponent={<View style={{ paddingHorizontal: gap / 2, paddingBottom: gap }}>{header}</View>}
-				ListEmptyComponent={isLoading ? <ActivityIndicator className="p-6" /> : (empty ?? null)}
-				ListFooterComponent={isFetchingNextPage ? <ActivityIndicator className="p-6" /> : null}
-				onEndReached={() => hasNextPage && !isFetchingNextPage && fetchNextPage()}
-				onEndReachedThreshold={1.5}
-				refreshing={refreshing}
-				onRefresh={onRefresh}
-				contentContainerStyle={{ padding: padding - gap / 2, paddingTop: insets.top + padding - gap / 2 }}
-			/>
-		</View>
+							: undefined
+					}
+					getItemType={fullWidth ? (item) => (fullWidth(item) ? 'heading' : 'cover') : undefined}
+					ListHeaderComponent={<View style={{ paddingHorizontal: gap / 2, paddingBottom: gap }}>{header}</View>}
+					ListEmptyComponent={isLoading ? <ActivityIndicator className="p-6" /> : (empty ?? null)}
+					ListFooterComponent={isFetchingNextPage ? <ActivityIndicator className="p-6" /> : null}
+					onEndReached={() => hasNextPage && !isFetchingNextPage && fetchNextPage()}
+					onEndReachedThreshold={1.5}
+					refreshing={refreshing}
+					onRefresh={onRefresh}
+					contentContainerStyle={{
+						padding: padding - gap / 2,
+						paddingTop: insets.top + padding - gap / 2,
+						// Phones: room below the grid for the floating tab bar
+						paddingBottom: desktop ? padding : insets.bottom + 88,
+					}}
+				/>
+				<CompactBar header={chrome.header} visible={chrome.compact} />
+			</View>
+		</PageHeaderContext.Provider>
 	)
 }

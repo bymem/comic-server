@@ -8,6 +8,10 @@ module.exports = {
 	presets: [require('nativewind/preset')],
 	theme: {
 		extend: {
+			fontFamily: {
+				// Poppins (OFL, bundled in public/fonts; web loads it in src/lib/fonts.web.css)
+				sans: ['Poppins', 'system-ui', 'sans-serif'],
+			},
 			colors: {
 				accent: {
 					50: 'rgb(var(--accent-50) / <alpha-value>)',

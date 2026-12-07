@@ -1,13 +1,16 @@
 import { router } from 'expo-router'
 import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, LogOut, ScrollText, Server, Tag, Trash2, Users } from 'lucide-react-native'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 
 import { useLibrariesList } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
 import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
-import { useAppearanceStore } from '~/stores/appearance'
+import { Text } from '~/components/ui'
+import { accents } from '~/lib/accent'
+import { cn } from '~/lib/utils'
+import { type Accent, useAppearanceStore } from '~/stores/appearance'
 import { useAuthStore } from '~/stores/auth'
 
 export default function SettingsScreen() {
@@ -16,6 +19,8 @@ export default function SettingsScreen() {
 	const libraries = useLibrariesList({ query: { enabled: !!user?.isAdmin } })
 	const theme = useAppearanceStore((state) => state.theme)
 	const setTheme = useAppearanceStore((state) => state.setTheme)
+	const accent = useAppearanceStore((state) => state.accent)
+	const setAccent = useAppearanceStore((state) => state.setAccent)
 
 	return (
 		<Screen title="Settings">
@@ -42,6 +47,23 @@ export default function SettingsScreen() {
 						value={theme}
 						onChange={setTheme}
 					/>
+				</View>
+				<View className="flex-row items-center gap-3 px-4 pb-4 pt-2" role="radiogroup" aria-label="Accent colour">
+					{(Object.keys(accents) as Accent[]).map((key) => (
+						<Pressable
+							key={key}
+							onPress={() => setAccent(key)}
+							role="radio"
+							aria-checked={accent === key}
+							aria-label={accents[key].label}
+							className={cn('h-10 w-10 items-center justify-center rounded-full border-2', accent === key ? 'border-foreground' : 'border-transparent')}
+						>
+							<View className="h-7 w-7 rounded-full" style={{ backgroundColor: accents[key].fill }} />
+						</Pressable>
+					))}
+					<Text size="sm" className="text-foreground-muted">
+						{accents[accent].label}
+					</Text>
 				</View>
 			</ListGroup>
 

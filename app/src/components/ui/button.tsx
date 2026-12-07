@@ -5,26 +5,28 @@ import { ActivityIndicator, Pressable } from 'react-native'
 import { TextClassContext } from '~/components/ui/text'
 import { cn } from '~/lib/utils'
 
-const buttonVariants = cva('group flex items-center justify-center squircle rounded-lg', {
+// Pill-shaped by default (the app's look); `roundness` gives squarer corners where a pill doesn't fit
+const buttonVariants = cva('group flex items-center justify-center', {
 	variants: {
 		variant: {
 			brand: 'bg-fill-brand active:opacity-90',
 			default: 'bg-background-surface active:opacity-90',
 			destructive: 'border border-edge bg-black/5 dark:bg-white/10 active:opacity-80',
-			outline: 'border border-edge bg-background active:bg-background-surface',
+			outline: 'border border-edge bg-transparent active:bg-background-surface web:hover:bg-background-surface',
 			success: 'bg-fill-success-secondary active:opacity-90',
 			secondary: 'bg-background-inverse',
 			ghost: 'active:bg-accent',
 		},
 		size: {
-			default: 'h-10 px-4 py-2 native:h-12 native:px-5 native:py-3 tablet:h-14',
-			sm: 'h-9 squircle rounded-lg px-3',
-			md: 'h-10 squircle rounded-lg px-4',
-			lg: 'h-11 squircle rounded-lg px-8 native:h-14',
+			default: 'h-11 px-5 py-2 native:h-12 native:px-5 native:py-3 tablet:h-12',
+			sm: 'h-9 px-3.5',
+			md: 'h-10 px-4',
+			lg: 'h-12 px-8 native:h-14',
 			icon: 'h-10 w-10',
 		},
 		roundness: {
-			default: 'rounded-lg',
+			default: 'rounded-full',
+			square: 'squircle rounded-lg',
 			lg: 'rounded-xl',
 			xl: 'rounded-2xl',
 			full: 'rounded-full',
@@ -40,7 +42,7 @@ const buttonVariants = cva('group flex items-center justify-center squircle roun
 const buttonTextVariants = cva('text-base font-medium text-foreground', {
 	variants: {
 		variant: {
-			brand: 'text-foreground-on-fill',
+			brand: 'font-semibold text-foreground-on-fill',
 			default: 'text-foreground',
 			destructive: 'text-fill-danger',
 			outline: '',

@@ -35,14 +35,13 @@ export default function SeriesScreen() {
 		<View className="flex-1">
 			<SelectionProvider value={selection.value}>
 				<CoverGrid
+					backdrop={data?.cover?.url}
 					items={items}
 					keyOf={(book) => book.id!}
-					renderItem={(book) => (
-						<BookCard book={book} subtitle={book.number && !book.title?.includes(book.number) ? `#${book.number}` : undefined} />
-					)}
+					renderItem={(book) => <BookCard book={book} />}
 					header={
 						<View className="gap-4 pb-2">
-							<ScreenHeader title="" backTo={href.root} actions={<SelectButtons selection={selection} allIds={items.map((book) => book.id!)} />} />
+							<ScreenHeader title="" compactTitle={data?.name ?? ''} backTo={href.root} actions={<SelectButtons selection={selection} allIds={items.map((book) => book.id!)} />} />
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
 							{data && (
 								<View className="flex-row gap-4">
@@ -50,9 +49,7 @@ export default function SeriesScreen() {
 										<Cover thumbnail={data.cover} title={data.name ?? ''} detail />
 									</View>
 									<View className="flex-1 justify-end gap-1">
-										<Text size="2xl" className="font-bold">
-											{data.name}
-										</Text>
+										<Text className="text-2xl font-extrabold tablet:text-4xl">{data.name}</Text>
 										<Text className="text-foreground-muted">
 											{[data.libraryName, count(data.bookCount, 'book')].filter(Boolean).join(' · ')}
 										</Text>

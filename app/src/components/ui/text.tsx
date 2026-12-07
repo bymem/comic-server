@@ -8,7 +8,7 @@ import { cn } from '~/lib/utils'
 
 const TextClassContext = React.createContext<string | undefined>(undefined)
 
-const textVariants = cva('text-foreground', {
+const textVariants = cva('font-sans text-foreground', {
 	variants: {
 		size: {
 			// TODO: These sizes need to be updated. I'm constantly battling them, I think I lean

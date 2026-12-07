@@ -2,11 +2,11 @@ import { type Href, useSegments } from 'expo-router'
 
 /**
  * Links to series/book pages inside the current tab, so the tab's own back stack is kept
- * (e.g. a series opened from Search opens at /search/series/…).
+ * (e.g. a series opened from Lists opens at /lists/series/…).
  */
 export function useBrowseHref() {
 	const segments = useSegments() as string[]
-	const tab = ['library', 'search', 'lists'].includes(segments[1]) ? `/${segments[1]}` : ''
+	const tab = ['library', 'lists'].includes(segments[1]) ? `/${segments[1]}` : ''
 	return {
 		/** The tab's first page, for back buttons on pages opened by URL. */
 		root: (tab || '/') as Href,

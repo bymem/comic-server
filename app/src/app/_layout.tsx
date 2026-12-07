@@ -1,4 +1,5 @@
 import "../../global.css";
+import "~/lib/fonts";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
@@ -10,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ApiError } from "~/api/fetcher";
 import { Button, Text } from "~/components/ui";
+import { useAccent } from "~/lib/accent";
 import { useColorScheme } from "~/lib/useColorScheme";
 import { useAuthStore } from "~/stores/auth";
 
@@ -24,7 +26,7 @@ const navigationThemes = {
   },
   dark: {
     ...DarkTheme,
-    colors: { ...DarkTheme.colors, background: "#000000", card: "#000000", text: "#f5f3ef", border: "#1f2123", primary: "#c48259" },
+    colors: { ...DarkTheme.colors, background: "#0b090a", card: "#0b090a", text: "#f5f3ef", border: "#1f2123", primary: "#c48259" },
   },
 };
 
@@ -44,6 +46,7 @@ export default function RootLayout() {
   const onboarding = useAuthStore((state) => state.onboarding);
   const bootstrap = useAuthStore((state) => state.bootstrap);
   useColorScheme();
+  const accentStyle = useAccent();
   const { colorScheme } = useActiveScheme();
 
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function RootLayout() {
 
   return (
     // Gesture root: the reader's pinch, pan and tap gestures need it
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={[{ flex: 1 }, accentStyle]}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider value={navigationThemes[colorScheme === "dark" ? "dark" : "light"]}>
           <SafeAreaProvider>

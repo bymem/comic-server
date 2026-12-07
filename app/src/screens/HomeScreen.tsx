@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import { useState } from 'react'
 import { View } from 'react-native'
 
 import {
@@ -15,16 +16,25 @@ import {
 } from '~/api/generated'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverRow } from '~/components/browse/CoverRow'
+import { AccountMenu } from '~/components/home/AccountMenu'
+import { ContinueHero } from '~/components/home/ContinueHero'
 import { Screen } from '~/components/Screen'
 import { Button, Text } from '~/components/ui'
 import { useSmartListPins } from '~/hooks/useSmartListPins'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useAuthStore } from '~/stores/auth'
 
 /** Home: Continue reading, On deck, Want to read, pinned smart lists (spec 6.7), and what's new. */
 export default function HomeScreen() {
 	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
+	const desktop = useDesktopLayout()
 	const libraries = useLibrariesList()
+
 	const reading = useBooksContinueReading({ limit: 20 })
+	const readingBooks = reading.data ?? []
+	// The book in the middle of the hero: its cover, blurred, is the page's backdrop
+	const [activeId, setActiveId] = useState<string>()
+	const active = readingBooks.find((book) => book.id === activeId) ?? readingBooks[0]
 	const onDeck = useBooksOnDeck({ limit: 20 })
 	const books = useBooksList({ sort: 'Added', descending: true, limit: 20 })
 	const series = useSeriesList({ sort: 'Added', descending: true, limit: 20 })
@@ -49,7 +59,16 @@ export default function HomeScreen() {
 	const scanning = !empty && books.data?.items?.length === 0
 
 	return (
-		<Screen title="Home" wide onRefresh={refresh} refreshing={refreshing}>
+		// No title: the account avatar is the top (on desktop the sidebar has it)
+		<Screen
+			title=""
+			compactTitle="Home"
+			actions={!desktop && <AccountMenu />}
+			backdrop={active?.thumbnail?.url}
+			wide
+			onRefresh={refresh}
+			refreshing={refreshing}
+		>
 			{empty && (
 				<View className="items-start gap-3">
 					<Text className="text-foreground-muted">
@@ -64,14 +83,7 @@ export default function HomeScreen() {
 			)}
 			{scanning && <Text className="text-foreground-muted">No books yet — they appear here while the first scan runs.</Text>}
 
-			<CoverRow
-				title="Continue reading"
-				items={reading.data ?? []}
-				keyOf={(book) => book.id!}
-				renderItem={(book, width) => (
-					<BookCard book={book} width={width} subtitle={book.progress ? `Page ${book.progress.page} of ${book.pageCount}` : book.seriesName} read />
-				)}
-			/>
+			<ContinueHero books={readingBooks} onActive={(book) => setActiveId(book.id)} />
 			<CoverRow
 				title="On deck"
 				items={onDeck.data ?? []}

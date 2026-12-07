@@ -41,12 +41,16 @@ services:
     working_dir: /app
     environment:
       HOME: /tmp
-      API_PROXY: http://server:80
+      # The API the web UI talks to. Defaults to the server on :8060 (real libraries, for working on the look);
+      # set DEV_API=http://server:80 to use this stack's own empty server instead.
+      API_PROXY: ${DEV_API:-http://host.docker.internal:8060}
       EXPO_NO_TELEMETRY: "1"
     volumes:
       - ./app:/app
     command: sh -c "npm install --no-audit --no-fund && npx expo start --port 8095"
     tty: true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8095:8095"
     depends_on:

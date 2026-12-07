@@ -77,13 +77,17 @@ function CardTitle({ children }: { children?: string | null }) {
 	)
 }
 
-export function SeriesCard({ series, width }: CardProps & { series: SeriesDto }) {
+/** `onOpen` runs before the series page opens (the search overlay closes itself with it). */
+export function SeriesCard({ series, width, onOpen }: CardProps & { series: SeriesDto; onOpen?: () => void }) {
 	const href = useBrowseHref()
 	const [menu, setMenu] = useState(false)
 	return (
 		<CardFrame
 			width={width}
-			onPress={() => router.push(href.series(series.id!))}
+			onPress={() => {
+				onOpen?.()
+				router.push(href.series(series.id!))
+			}}
 			onMenu={() => setMenu(true)}
 			sheet={menu && <SeriesMenuSheet seriesId={series.id!} onClose={() => setMenu(false)} />}
 		>
@@ -116,7 +120,7 @@ export function BookCard({ book, width, subtitle, read }: CardProps & { book: Bo
 			selected={selection.selecting ? selection.selected.has(book.id!) : undefined}
 			sheet={menu && <BookMenuSheet bookId={book.id!} onClose={() => setMenu(false)} />}
 		>
-			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} />
+			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} badge={book.number && `#${book.number}`} />
 			<View>
 				<CardTitle>{book.title}</CardTitle>
 				{subtitle && (

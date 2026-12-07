@@ -32,7 +32,15 @@ export default function BookScreen() {
 	const data = book.data
 
 	return (
-		<Screen title="" backTo={data ? href.series(data.seriesId!) : href.root} wide onRefresh={book.refetch} refreshing={book.isRefetching}>
+		<Screen
+			title=""
+			compactTitle={data?.title ?? ''}
+			backTo={data ? href.series(data.seriesId!) : href.root}
+			wide
+			backdrop={data?.thumbnail?.url}
+			onRefresh={book.refetch}
+			refreshing={book.isRefetching}
+		>
 			{book.isError && <Text className="text-fill-danger">This book isn't available.</Text>}
 			{data && (
 				<View className="gap-6 tablet:flex-row">
@@ -45,9 +53,7 @@ export default function BookScreen() {
 							<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link" className="self-start">
 								<Text className="font-medium text-foreground-brand">{data.seriesName}</Text>
 							</Pressable>
-							<Text size="2xl" className="font-bold">
-								{data.title}
-							</Text>
+							<Text className="text-3xl font-extrabold tablet:text-4xl">{data.title}</Text>
 							<Text className="text-foreground-muted">{subtitle(data)}</Text>
 						</View>
 
