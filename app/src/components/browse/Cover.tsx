@@ -30,7 +30,7 @@ export const CoverHoverContext = createContext(false)
 const shadow = { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.12)' }
 
 /**
- * A book/series cover in a fixed 2:3 frame, with a thin edge, rounded corners and a shadow. The thumbhash fills the frame instantly; the image fades in.
+ * A book/series cover in a fixed 2:3 frame, with rounded corners and a shadow. The thumbhash fills the frame instantly; the image fades in.
  * Thumbnail URLs carry a version, so images are cached for good (spec 1.8).
  */
 export function Cover({ thumbnail, title, detail, progress, badge, small, className }: Props) {
@@ -39,11 +39,8 @@ export function Cover({ thumbnail, title, detail, progress, badge, small, classN
 	return (
 		<View className={cn('squircle aspect-[2/3] w-full', corners, className)} style={shadow}>
 			<View
-				className={cn(
-					'squircle flex-1 overflow-hidden border bg-background-surface',
-					corners,
-					hovered ? 'border-edge-brand' : 'border-edge',
-				)}
+				// No outline: just the image with round corners (hover draws a brand-coloured one on top)
+				className={cn('squircle flex-1 overflow-hidden bg-background-surface', corners)}
 				aria-label={title}
 				role="img"
 			>
@@ -76,6 +73,7 @@ export function Cover({ thumbnail, title, detail, progress, badge, small, classN
 						<View className="h-full bg-fill-brand" style={{ width: `${Math.max(3, progress)}%` }} />
 					</View>
 				)}
+				{hovered && <View className={cn('squircle absolute inset-0 border border-edge-brand', corners)} pointerEvents="none" />}
 			</View>
 		</View>
 	)
