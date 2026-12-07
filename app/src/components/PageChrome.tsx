@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { type Href, router, useNavigation } from 'expo-router'
 import { ChevronLeft } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
-import { createContext, useCallback, useState } from 'react'
+import { createContext, useCallback, useRef, useState } from 'react'
 import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Frosted } from '~/components/Frosted'
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
+import { useTabBar } from '~/stores/tabBar'
 
 /** Same as --background in global.css, for gradients drawn in JS. */
 const backgrounds = { dark: '#0b090a', light: '#ffffff' }
@@ -50,15 +51,28 @@ export function BackButton({ backTo, label = 'Back', size = 44 }: { backTo?: Hre
 
 /**
  * The page frame's shared state: the header info from ScreenHeader, and whether the page has scrolled
- * past its big title (then the compact bar shows).
+ * past its big title (then the compact bar shows). Its scrolling also folds and unfolds the phone tab bar.
  */
 export function usePageChrome() {
 	const [header, setHeader] = useState<HeaderInfo | null>(null)
 	const [compact, setCompact] = useState(false)
+	const lastY = useRef(0)
 	const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+		const y = event.nativeEvent.contentOffset.y
 		// Only re-render when crossing the line, not on every scroll event
-		const past = event.nativeEvent.contentOffset.y > 64
+		const past = y > 64
 		setCompact((current) => (current === past ? current : past))
+
+		// Phones: the tab bar folds while scrolling down and unfolds scrolling up or near the top.
+		// A few pixels of slack, so a bounce or a tiny jitter doesn't flip it
+		const delta = y - lastY.current
+		lastY.current = y
+		const tabBar = useTabBar.getState()
+		if (y < 40 || delta < -6) {
+			tabBar.unfold()
+		} else if (delta > 6) {
+			tabBar.fold()
+		}
 	}, [])
 	return { header, setHeader, compact, onScroll }
 }

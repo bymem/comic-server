@@ -13,13 +13,15 @@ type Props = {
 	intensity?: number
 	/** How much of the theme background shows over the blur, 0–1. */
 	opacity?: number
+	/** A little lighter than the page (darker in light mode), so it stands off it: the tab bar and its round buttons. */
+	raised?: boolean
 }
 
 /**
  * A frosted surface: blurs what's behind it and tints it with the theme. Plain blur, no glass effects.
  * Web: CSS backdrop-filter (expo-blur does this itself).
  */
-export function Frosted({ children, className, style, intensity = 40, opacity = 0.6 }: Props) {
+export function Frosted({ children, className, style, intensity = 40, opacity = 0.6, raised }: Props) {
 	const { colorScheme } = useColorScheme()
 	const dark = colorScheme === 'dark'
 	// Same as --background (global.css), see-through; Tailwind's /60 opacity doesn't work on hex variables
@@ -30,6 +32,7 @@ export function Frosted({ children, className, style, intensity = 40, opacity = 
 	return (
 		<View className={cn('overflow-hidden', className)} style={[{ backgroundColor, zIndex: 0 }, style]}>
 			<BlurView intensity={intensity} tint={dark ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, { zIndex: -1 }]} />
+			{raised && <View className="absolute inset-0 bg-black/5 dark:bg-white/10" />}
 			{children}
 		</View>
 	)

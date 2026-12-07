@@ -10,7 +10,9 @@ import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
-const buttonSize = 44
+/** The same frosted circle as the tab bar's Search button, with the avatar inside it. */
+const buttonSize = 56
+const avatarSize = 40
 
 /** The signed-in user's avatar; opens a small menu: Switch user, Settings, Log out. */
 export function AccountMenu() {
@@ -42,8 +44,10 @@ export function AccountMenu() {
 				aria-label="Account"
 				className="web:hover:opacity-80"
 			>
-				<View ref={button} className="items-center justify-center rounded-full border border-edge" style={{ width: buttonSize, height: buttonSize }}>
-					<Avatar user={user} size={buttonSize - 4} />
+				<View ref={button}>
+					<Frosted raised className="items-center justify-center rounded-full border border-edge" style={{ width: buttonSize, height: buttonSize }}>
+						<Avatar user={user} size={avatarSize} />
+					</Frosted>
 				</View>
 			</Pressable>
 

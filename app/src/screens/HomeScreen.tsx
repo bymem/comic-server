@@ -59,10 +59,9 @@ export default function HomeScreen() {
 	const scanning = !empty && books.data?.items?.length === 0
 
 	return (
-		// No title: a greeting and the account avatar are the top (on desktop the sidebar has the avatar)
+		// No title: a greeting and the account avatar are the top (on desktop the sidebar has the avatar); no compact bar when scrolled
 		<Screen
 			title=""
-			compactTitle="Home"
 			actions={
 				<View className="flex-1 flex-row items-center gap-2">
 					{/* The greeting with its link right after it, on one baseline; the avatar on the far right */}
