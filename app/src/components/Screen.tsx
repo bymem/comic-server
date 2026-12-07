@@ -35,9 +35,10 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 		<View className="gap-4">
 			{/* Without a title (the page shows its own), the actions share the back button's row */}
 			{(backTo || (!title && actions)) && (
-				<View className="flex-row items-center justify-between gap-4">
-					{backTo ? <BackButton backTo={backTo} label={backLabel} /> : <View />}
-					{!title && actions}
+				<View className="flex-row items-center gap-4">
+					{backTo && <BackButton backTo={backTo} label={backLabel} />}
+					{/* Actions sit on the right; they can fill the row themselves (flex-1) */}
+					{!title && <View className="flex-1 flex-row justify-end">{actions}</View>}
 				</View>
 			)}
 			{!!title && (

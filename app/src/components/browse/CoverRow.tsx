@@ -54,12 +54,7 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 					{title}
 				</Text>
 				{onTitlePress && (
-					<Pressable onPress={onTitlePress} role="link" aria-label={`See all ${title}`} className="flex-row items-center gap-0.5 web:hover:opacity-80">
-						<Text size="sm" className="text-foreground-brand">
-							See all
-						</Text>
-						<Icon as={ChevronRight} size={16} className="text-foreground-brand" />
-					</Pressable>
+					<MoreLink label="See all" ariaLabel={`See all ${title}`} onPress={onTitlePress} />
 				)}
 				{desktop && (canBack || canForward) && (
 					<View className="flex-row gap-1">
@@ -90,6 +85,18 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 				scrollEventThrottle={100}
 			/>
 		</View>
+	)
+}
+
+/** A small grey "label ›" link next to a heading, e.g. a row's "See all". */
+export function MoreLink({ label, ariaLabel, onPress }: { label: string; ariaLabel?: string; onPress: () => void }) {
+	return (
+		<Pressable onPress={onPress} role="link" aria-label={ariaLabel ?? label} className="flex-row items-center gap-0.5 web:hover:opacity-80">
+			<Text size="sm" className="text-foreground-muted">
+				{label}
+			</Text>
+			<Icon as={ChevronRight} size={16} className="text-foreground-muted" />
+		</Pressable>
 	)
 }
 

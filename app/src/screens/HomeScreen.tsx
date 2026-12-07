@@ -15,7 +15,7 @@ import {
 	useSmartListsBooks,
 } from '~/api/generated'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
-import { CoverRow } from '~/components/browse/CoverRow'
+import { CoverRow, MoreLink } from '~/components/browse/CoverRow'
 import { AccountMenu } from '~/components/home/AccountMenu'
 import { ContinueHero } from '~/components/home/ContinueHero'
 import { Screen } from '~/components/Screen'
@@ -59,11 +59,23 @@ export default function HomeScreen() {
 	const scanning = !empty && books.data?.items?.length === 0
 
 	return (
-		// No title: the account avatar is the top (on desktop the sidebar has it)
+		// No title: a greeting and the account avatar are the top (on desktop the sidebar has the avatar)
 		<Screen
 			title=""
 			compactTitle="Home"
-			actions={!desktop && <AccountMenu />}
+			actions={
+				<View className="flex-1 flex-row items-center gap-2">
+					{/* The greeting with its link right after it, on one baseline; the avatar on the far right */}
+					<View className="flex-1 flex-row items-baseline gap-2">
+						<Text className="shrink text-lg font-extrabold tablet:text-2xl" numberOfLines={1}>
+							{greeting()}
+						</Text>
+						{/* The hero below is the books being read: this opens all of them */}
+						{readingBooks.length > 0 && <MoreLink label="Continue reading" onPress={() => router.push('/continue')} />}
+					</View>
+					{!desktop && <AccountMenu />}
+				</View>
+			}
 			backdrop={active?.thumbnail?.url}
 			wide
 			onRefresh={refresh}
@@ -108,12 +120,14 @@ export default function HomeScreen() {
 				))}
 				<CoverRow
 					title="Recently added"
+					onTitlePress={() => router.push('/recent')}
 					items={books.data?.items ?? []}
 					keyOf={(book) => book.id!}
 					renderItem={(book, width) => <BookCard book={book} width={width} subtitle={book.seriesName} />}
 				/>
 				<CoverRow
 					title="New series"
+					onTitlePress={() => router.push('/new-series')}
 					items={series.data?.items ?? []}
 					keyOf={(item) => item.id!}
 					renderItem={(item, width) => <SeriesCard series={item} width={width} />}
@@ -121,6 +135,21 @@ export default function HomeScreen() {
 			</View>
 		</Screen>
 	)
+}
+
+/** "Good morning" … "Good night", by the time of day on this device. */
+function greeting() {
+	const hour = new Date().getHours()
+	if (hour >= 5 && hour < 12) {
+		return 'Good morning'
+	}
+	if (hour >= 12 && hour < 17) {
+		return 'Good afternoon'
+	}
+	if (hour >= 17 && hour < 22) {
+		return 'Good evening'
+	}
+	return 'Good night'
 }
 
 /** A smart list pinned to Home: its first books; the title opens the whole list. */
