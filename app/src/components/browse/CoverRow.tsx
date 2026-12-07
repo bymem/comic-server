@@ -17,11 +17,11 @@ type Props<T> = {
 }
 
 /** Phones: how many covers a row shows; the part after the point peeks in from the edge, so it reads as "more this way". */
-const phoneVisible = 1.8
+const phoneVisible = 2.15
 
 /**
  * A titled, horizontally scrolling row of covers (Home, Search). On phones and tablets the row runs to the
- * screen's edge (out of the page's padding) and, on phones, shows nearly two covers and a sliver of the next.
+ * screen's edge (out of the page's padding) and, on phones, shows two covers and a sliver of the next.
  * Elsewhere covers are the grid's size. With a mouse there's no swipe, so arrows by the title scroll it a screen at a time.
  */
 export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: Props<T>) {
