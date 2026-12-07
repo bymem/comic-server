@@ -126,7 +126,7 @@ function BookHistory({ stats }: { stats: ReadingStatsDto }) {
 					key={book.bookId ?? `gone-${index}`}
 					leading={
 						<View className="w-10">
-							<Cover thumbnail={book.thumbnail} title={book.title ?? ''} />
+							<Cover thumbnail={book.thumbnail} title={book.title ?? ''} small />
 						</View>
 					}
 					label={book.title ?? ''}

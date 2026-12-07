@@ -18,6 +18,8 @@ type Props = {
 	progress?: number
 	/** A small label in the top-left corner, e.g. the issue number. */
 	badge?: string | null
+	/** A thumbnail in a list row (~40 px): small corners, as the big round ones would make it a pill. */
+	small?: boolean
 	className?: string
 }
 
@@ -31,13 +33,15 @@ const shadow = { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0
  * A book/series cover in a fixed 2:3 frame, with a thin edge, rounded corners and a shadow. The thumbhash fills the frame instantly; the image fades in.
  * Thumbnail URLs carry a version, so images are cached for good (spec 1.8).
  */
-export function Cover({ thumbnail, title, detail, progress, badge, className }: Props) {
+export function Cover({ thumbnail, title, detail, progress, badge, small, className }: Props) {
 	const hovered = useContext(CoverHoverContext)
+	const corners = small ? 'rounded-md' : 'rounded-[20px]'
 	return (
-		<View className={cn('squircle aspect-[2/3] w-full rounded-xl', className)} style={shadow}>
+		<View className={cn('squircle aspect-[2/3] w-full', corners, className)} style={shadow}>
 			<View
 				className={cn(
-					'squircle flex-1 overflow-hidden rounded-xl border bg-background-surface',
+					'squircle flex-1 overflow-hidden border bg-background-surface',
+					corners,
 					hovered ? 'border-edge-brand' : 'border-edge',
 				)}
 				aria-label={title}
@@ -61,7 +65,7 @@ export function Cover({ thumbnail, title, detail, progress, badge, className }: 
 					</View>
 				)}
 				{!!badge && (
-					<Frosted intensity={30} opacity={0.5} className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5">
+					<Frosted intensity={30} opacity={0.5} className="absolute left-2 top-2 rounded-full px-2 py-0.5">
 						<Text className="font-semibold text-foreground" style={{ fontSize: 11, lineHeight: 16 }}>
 							{badge}
 						</Text>

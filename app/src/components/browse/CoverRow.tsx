@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { type ReactElement, useRef, useState } from 'react'
-import { FlatList, Pressable, View } from 'react-native'
+import { FlatList, Pressable, View, useWindowDimensions } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
@@ -16,13 +16,23 @@ type Props<T> = {
 	renderItem: (item: T, width: number) => ReactElement
 }
 
+/** Phones: how many covers a row shows; the part after the point peeks in from the edge, so it reads as "more this way". */
+const phoneVisible = 2.3
+
 /**
- * A titled, horizontally scrolling row of covers (Home, Search). Covers are the grid's size.
- * With a mouse there's no swipe, so arrows by the title scroll it a screen at a time.
+ * A titled, horizontally scrolling row of covers (Home, Search). On phones and tablets the row runs to the
+ * screen's edge (out of the page's padding) and, on phones, shows two covers and part of the next.
+ * Elsewhere covers are the grid's size. With a mouse there's no swipe, so arrows by the title scroll it a screen at a time.
  */
 export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: Props<T>) {
-	const { coverWidth, gap } = useGrid()
+	const grid = useGrid()
+	const { gap, padding } = grid
 	const desktop = useDesktopLayout()
+	const { width: screenWidth } = useWindowDimensions()
+	const phone = !desktop && grid.columns <= 2
+	const coverWidth = phone ? (screenWidth - padding - 2 * gap) / phoneVisible : grid.coverWidth
+	// Touch layouts: run to the screen's edge; the first cover still lines up with the page's padding
+	const bleed = desktop ? undefined : { marginHorizontal: -padding }
 	const list = useRef<FlatList<T>>(null)
 	const [scroll, setScroll] = useState({ offset: 0, visible: 0, content: 0 })
 	if (items.length === 0) {
@@ -61,6 +71,8 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 			<FlatList
 				ref={list}
 				horizontal
+				style={bleed}
+				contentContainerStyle={bleed && { paddingHorizontal: padding }}
 				data={items}
 				keyExtractor={keyOf}
 				renderItem={({ item }) => renderItem(item, coverWidth)}
