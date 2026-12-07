@@ -1,7 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useRef, useState } from 'react'
-import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 
 import type { BookDto } from '~/api/generated'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
@@ -10,99 +13,131 @@ import { timeAgo } from '~/lib/format'
 import { cn } from '~/lib/utils'
 
 const gap = 24
-
-const web = Platform.OS === 'web'
-/** Web: how long the list must be still before it counts as "stopped" (no momentum-end event there). */
-const settleDelay = 120
-/** Web: a swipe this far (px) from the resting cover moves to the next one, even if it's not halfway. */
-const flick = 40
+/** A swipe this far (px), or this fast (px/s), moves one cover; anything less springs back. */
+const swipeDistance = 40
+const swipeVelocity = 500
+/** Past the first or last cover the row only follows the finger this much, so it feels like an edge. */
+const edgeResistance = 0.3
 
 /**
  * Home's top: the books being read as big covers, one centred with its neighbours peeking in from the
- * sides; swiped through one at a time. Tapping a cover continues reading. `onActive` tells Home which
- * book is in the middle (its cover is the page's backdrop).
+ * sides. A pager: each swipe moves exactly one cover, however hard. Tapping a cover continues reading.
+ * `onActive` tells Home which book is in the middle (its cover is the page's backdrop).
  */
 export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: (book: BookDto) => void }) {
 	const [width, setWidth] = useState(0)
 	const [index, setIndex] = useState(0)
-	const list = useRef<FlatList<BookDto>>(null)
-	// Web: where the list is, whether a finger is on it, and the pending "stopped" check
-	const offset = useRef(0)
-	const touching = useRef(false)
-	// The cover the list last came to rest on: a push away from it of `flick` moves one cover
-	const anchor = useRef(0)
-	const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-	if (books.length === 0) {
-		return null
-	}
+	// The row's position: shared values, so it follows the finger without re-rendering
+	const indexValue = useSharedValue(0)
+	const x = useSharedValue(0)
+	const start = useSharedValue(0)
+	const dragging = useSharedValue(false)
+	// The drag's last distance and speed: the end event doesn't carry them when the drag was cancelled
+	const moved = useSharedValue({ translation: 0, velocity: 0 })
+	const stepValue = useSharedValue(0)
+	// On the web a click also fires when a drag ends over a cover: ignore taps right after a swipe
+	const swipedAt = useRef(0)
 
+	const count = books.length
 	// About 70% of a phone's width, like a book held up; capped on wide screens
 	const cardWidth = Math.min(Math.round(width * 0.7), 320)
 	const side = (width - cardWidth) / 2
 	const step = cardWidth + gap
-	const nearest = (x: number) => Math.max(0, Math.min(books.length - 1, Math.round(x / step)))
-	// Only once the list has stopped: changing the dimming and backdrop mid-swipe makes it stutter
-	const select = (next: number) => {
+	stepValue.value = step
+
+	const settled = (next: number) => {
+		swipedAt.current = Date.now()
 		if (next !== index) {
 			setIndex(next)
 			onActive(books[next])
 		}
 	}
 
-	// Web: browsers' scroll snapping isn't dependable (it depends on the browser and the input), so once
-	// the list stops, slide the nearest cover into the middle ourselves. Native snaps with snapToInterval.
-	const settle = () => {
-		if (touching.current) {
+	/** The drag is over: move one cover in the swipe's direction (or spring back) and slide it into place. */
+	const finish = () => {
+		'worklet'
+		if (!dragging.value) {
 			return
 		}
-		const moved = offset.current - anchor.current * step
-		let target = nearest(offset.current)
-		if (target === anchor.current && Math.abs(moved) > flick) {
-			target = Math.max(0, Math.min(books.length - 1, anchor.current + Math.sign(moved)))
+		dragging.value = false
+		let direction = 0
+		const { translation, velocity } = moved.value
+		if (translation < -swipeDistance || velocity < -swipeVelocity) {
+			direction = 1
+		} else if (translation > swipeDistance || velocity > swipeVelocity) {
+			direction = -1
 		}
-		anchor.current = target
-		if (Math.abs(offset.current - target * step) > 1) {
-			list.current?.scrollToOffset({ offset: target * step, animated: true })
-		}
-		select(target)
+		const next = Math.max(0, Math.min(count - 1, indexValue.value + direction))
+		indexValue.value = next
+		x.value = withTiming(-next * stepValue.value, { duration: 280, easing: Easing.out(Easing.cubic) })
+		scheduleOnRN(settled, next)
 	}
-	const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-		offset.current = event.nativeEvent.contentOffset.x
-		if (web) {
-			clearTimeout(settleTimer.current)
-			settleTimer.current = setTimeout(settle, settleDelay)
-		}
+
+	const swiping = () => {
+		swipedAt.current = Date.now()
 	}
-	const onTouchEnd = () => {
-		touching.current = false
-		clearTimeout(settleTimer.current)
-		settleTimer.current = setTimeout(settle, settleDelay)
+
+	const pan = usePanGesture({
+		// Only sideways drags: up and down still scrolls the page
+		activeOffsetX: [-10, 10],
+		failOffsetY: [-10, 10],
+		// Web: let the browser keep vertical scrolling (the default, none, blocks it on the hero).
+		// @ts-expect-error Not in the config's public type, but the web handler reads it from there
+		touchAction: 'pan-y',
+		onActivate: () => {
+			'worklet'
+			start.value = x.value
+			dragging.value = true
+			scheduleOnRN(swiping)
+		},
+		onUpdate: (event) => {
+			'worklet'
+			const min = -(count - 1) * stepValue.value
+			moved.value = { translation: event.translationX, velocity: event.velocityX }
+			let next = start.value + event.translationX
+			if (next > 0) {
+				next *= edgeResistance
+			} else if (next < min) {
+				next = min + (next - min) * edgeResistance
+			}
+			x.value = next
+		},
+		// Also runs when the drag is cancelled (onDeactivate doesn't)
+		onFinalize: finish,
+	})
+
+	const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
+
+	if (count === 0) {
+		return null
 	}
 
 	return (
 		// Full width (out of the page's padding), so the neighbours come in from the screen's edges
 		<View className="-mx-4 gap-5 tablet:-mx-6" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
 			{width > 0 && (
-				<FlatList
-					horizontal
-					data={books}
-					ref={list}
-					keyExtractor={(book) => book.id!}
-					renderItem={({ item, index: at }) => <HeroCard book={item} width={cardWidth} active={at === index} />}
-					ItemSeparatorComponent={() => <View style={{ width: gap }} />}
-					contentContainerStyle={{ paddingHorizontal: side }}
-					showsHorizontalScrollIndicator={false}
-					snapToInterval={step}
-					decelerationRate="fast"
-					onScroll={onScroll}
-					scrollEventThrottle={32}
-					onMomentumScrollEnd={(event) => select(nearest(event.nativeEvent.contentOffset.x))}
-					onTouchStart={web ? () => (touching.current = true) : undefined}
-					onTouchEnd={web ? onTouchEnd : undefined}
-					onTouchCancel={web ? onTouchEnd : undefined}
-				/>
+				<GestureDetector gesture={pan}>
+					{/* Clips the covers off-screen; a little room top and bottom for the covers' shadow */}
+					<View className="overflow-hidden py-2">
+						<Animated.View style={[{ flexDirection: 'row', gap, paddingLeft: side }, rowStyle]}>
+							{books.map((book, at) => (
+								<HeroCard
+									key={book.id}
+									book={book}
+									width={cardWidth}
+									active={at === index}
+									onPress={() => {
+										if (Date.now() - swipedAt.current > 300) {
+											router.push(`/read/${book.id}`)
+										}
+									}}
+								/>
+							))}
+						</Animated.View>
+					</View>
+				</GestureDetector>
 			)}
-			{books.length > 1 && (
+			{count > 1 && (
 				<View className="flex-row justify-center gap-2" aria-hidden>
 					{books.map((book, dot) => (
 						<View key={book.id} className={cn('h-2 rounded-full', dot === index ? 'w-6 bg-foreground' : 'w-2 bg-foreground-muted opacity-50')} />
@@ -114,13 +149,13 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 }
 
 /** A big cover with the title, where you are and a progress bar over a dark fade at its bottom. */
-function HeroCard({ book, width, active }: { book: BookDto; width: number; active: boolean }) {
+function HeroCard({ book, width, active, onPress }: { book: BookDto; width: number; active: boolean; onPress: () => void }) {
 	const progress = readingPercentage(book.progress) ?? 0
 	const where = book.kind === 'Epub' ? `${Math.round(progress)}% read` : `Page ${book.progress?.page ?? 1} of ${book.pageCount}`
 
 	return (
 		<Pressable
-			onPress={() => router.push(`/read/${book.id}`)}
+			onPress={onPress}
 			role="link"
 			aria-label={`Continue ${book.title}`}
 			style={{ width }}
