@@ -38,9 +38,9 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 	}
 
 	return (
-		<View className="gap-2">
+		<View className="gap-3">
 			<View className="flex-row items-center gap-3">
-				<Text className="flex-1 text-xl font-bold tablet:text-2xl" numberOfLines={1}>
+				<Text className="flex-1 text-2xl font-extrabold tablet:text-2xl" numberOfLines={1}>
 					{title}
 				</Text>
 				{onTitlePress && (

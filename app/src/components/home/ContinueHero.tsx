@@ -9,7 +9,7 @@ import { Text } from '~/components/ui'
 import { timeAgo } from '~/lib/format'
 import { cn } from '~/lib/utils'
 
-const gap = 16
+const gap = 24
 
 // The web ignores snapToInterval: there the browser's own scroll snapping centres a card instead
 const webSnap = Platform.OS === 'web' ? ({ scrollSnapType: 'x mandatory' } as ViewStyle) : undefined
@@ -40,7 +40,7 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 
 	return (
 		// Full width (out of the page's padding), so the neighbours come in from the screen's edges
-		<View className="-mx-4 gap-4 tablet:-mx-6" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
+		<View className="-mx-4 gap-5 tablet:-mx-6" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
 			{width > 0 && (
 				<FlatList
 					horizontal
@@ -58,9 +58,9 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 				/>
 			)}
 			{books.length > 1 && (
-				<View className="flex-row justify-center gap-1.5" aria-hidden>
+				<View className="flex-row justify-center gap-2" aria-hidden>
 					{books.map((book, dot) => (
-						<View key={book.id} className={cn('h-1.5 rounded-full', dot === index ? 'w-5 bg-foreground' : 'w-1.5 bg-foreground-muted opacity-50')} />
+						<View key={book.id} className={cn('h-2 rounded-full', dot === index ? 'w-6 bg-foreground' : 'w-2 bg-foreground-muted opacity-50')} />
 					))}
 				</View>
 			)}

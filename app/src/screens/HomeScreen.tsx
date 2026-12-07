@@ -69,53 +69,56 @@ export default function HomeScreen() {
 			onRefresh={refresh}
 			refreshing={refreshing}
 		>
-			{empty && (
-				<View className="items-start gap-3">
-					<Text className="text-foreground-muted">
-						{isAdmin ? 'Add a library to start reading.' : 'There are no libraries on this server yet.'}
-					</Text>
-					{isAdmin && (
-						<Button variant="brand" onPress={() => router.push('/settings/libraries/new')}>
-							<Text>Add a library</Text>
-						</Button>
-					)}
-				</View>
-			)}
-			{scanning && <Text className="text-foreground-muted">No books yet — they appear here while the first scan runs.</Text>}
-
-			<ContinueHero books={readingBooks} onActive={(book) => setActiveId(book.id)} />
-			<CoverRow
-				title="On deck"
-				items={onDeck.data ?? []}
-				keyOf={(book) => book.id!}
-				renderItem={(book, width) => (
-					<BookCard book={book} width={width} subtitle={[book.seriesName, book.number && `#${book.number}`].filter(Boolean).join(' · ')} />
+			{/* Home's sections get more air between them than a page's usual spacing */}
+			<View className="gap-8 pt-2">
+				{empty && (
+					<View className="items-start gap-3">
+						<Text className="text-foreground-muted">
+							{isAdmin ? 'Add a library to start reading.' : 'There are no libraries on this server yet.'}
+						</Text>
+						{isAdmin && (
+							<Button variant="brand" onPress={() => router.push('/settings/libraries/new')}>
+								<Text>Add a library</Text>
+							</Button>
+						)}
+					</View>
 				)}
-			/>
-			<CoverRow
-				title="Want to read"
-				onTitlePress={() => router.push('/lists/want-to-read')}
-				items={wanted}
-				keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
-				renderItem={(item, width) =>
-					'series' in item ? <SeriesCard series={item.series} width={width} /> : <BookCard book={item.book} width={width} subtitle={item.book.seriesName} />
-				}
-			/>
-			{pins.pinned.map((list) => (
-				<SmartListRow key={list.id} list={list} />
-			))}
-			<CoverRow
-				title="Recently added"
-				items={books.data?.items ?? []}
-				keyOf={(book) => book.id!}
-				renderItem={(book, width) => <BookCard book={book} width={width} subtitle={book.seriesName} />}
-			/>
-			<CoverRow
-				title="New series"
-				items={series.data?.items ?? []}
-				keyOf={(item) => item.id!}
-				renderItem={(item, width) => <SeriesCard series={item} width={width} />}
-			/>
+				{scanning && <Text className="text-foreground-muted">No books yet — they appear here while the first scan runs.</Text>}
+
+				<ContinueHero books={readingBooks} onActive={(book) => setActiveId(book.id)} />
+				<CoverRow
+					title="On deck"
+					items={onDeck.data ?? []}
+					keyOf={(book) => book.id!}
+					renderItem={(book, width) => (
+						<BookCard book={book} width={width} subtitle={[book.seriesName, book.number && `#${book.number}`].filter(Boolean).join(' · ')} />
+					)}
+				/>
+				<CoverRow
+					title="Want to read"
+					onTitlePress={() => router.push('/lists/want-to-read')}
+					items={wanted}
+					keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
+					renderItem={(item, width) =>
+						'series' in item ? <SeriesCard series={item.series} width={width} /> : <BookCard book={item.book} width={width} subtitle={item.book.seriesName} />
+					}
+				/>
+				{pins.pinned.map((list) => (
+					<SmartListRow key={list.id} list={list} />
+				))}
+				<CoverRow
+					title="Recently added"
+					items={books.data?.items ?? []}
+					keyOf={(book) => book.id!}
+					renderItem={(book, width) => <BookCard book={book} width={width} subtitle={book.seriesName} />}
+				/>
+				<CoverRow
+					title="New series"
+					items={series.data?.items ?? []}
+					keyOf={(item) => item.id!}
+					renderItem={(item, width) => <SeriesCard series={item} width={width} />}
+				/>
+			</View>
 		</Screen>
 	)
 }
