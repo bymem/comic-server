@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import { useState } from 'react'
-import { FlatList, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
+import { useRef, useState } from 'react'
+import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, StyleSheet, View } from 'react-native'
 
 import type { BookDto } from '~/api/generated'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
@@ -11,9 +11,11 @@ import { cn } from '~/lib/utils'
 
 const gap = 24
 
-// The web ignores snapToInterval: there the browser's own scroll snapping centres a card instead
-const webSnap = Platform.OS === 'web' ? ({ scrollSnapType: 'x mandatory' } as ViewStyle) : undefined
-const webSnapCard = Platform.OS === 'web' ? ({ scrollSnapAlign: 'center' } as ViewStyle) : undefined
+const web = Platform.OS === 'web'
+/** Web: how long the list must be still before it counts as "stopped" (no momentum-end event there). */
+const settleDelay = 120
+/** Web: a swipe this far (px) from the resting cover moves to the next one, even if it's not halfway. */
+const flick = 40
 
 /**
  * Home's top: the books being read as big covers, one centred with its neighbours peeking in from the
@@ -23,6 +25,13 @@ const webSnapCard = Platform.OS === 'web' ? ({ scrollSnapAlign: 'center' } as Vi
 export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: (book: BookDto) => void }) {
 	const [width, setWidth] = useState(0)
 	const [index, setIndex] = useState(0)
+	const list = useRef<FlatList<BookDto>>(null)
+	// Web: where the list is, whether a finger is on it, and the pending "stopped" check
+	const offset = useRef(0)
+	const touching = useRef(false)
+	// The cover the list last came to rest on: a push away from it of `flick` moves one cover
+	const anchor = useRef(0)
+	const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 	if (books.length === 0) {
 		return null
 	}
@@ -30,12 +39,44 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 	// About 70% of a phone's width, like a book held up; capped on wide screens
 	const cardWidth = Math.min(Math.round(width * 0.7), 320)
 	const side = (width - cardWidth) / 2
+	const step = cardWidth + gap
+	const nearest = (x: number) => Math.max(0, Math.min(books.length - 1, Math.round(x / step)))
+	// Only once the list has stopped: changing the dimming and backdrop mid-swipe makes it stutter
 	const select = (next: number) => {
-		const clamped = Math.max(0, Math.min(books.length - 1, next))
-		if (clamped !== index) {
-			setIndex(clamped)
-			onActive(books[clamped])
+		if (next !== index) {
+			setIndex(next)
+			onActive(books[next])
 		}
+	}
+
+	// Web: browsers' scroll snapping isn't dependable (it depends on the browser and the input), so once
+	// the list stops, slide the nearest cover into the middle ourselves. Native snaps with snapToInterval.
+	const settle = () => {
+		if (touching.current) {
+			return
+		}
+		const moved = offset.current - anchor.current * step
+		let target = nearest(offset.current)
+		if (target === anchor.current && Math.abs(moved) > flick) {
+			target = Math.max(0, Math.min(books.length - 1, anchor.current + Math.sign(moved)))
+		}
+		anchor.current = target
+		if (Math.abs(offset.current - target * step) > 1) {
+			list.current?.scrollToOffset({ offset: target * step, animated: true })
+		}
+		select(target)
+	}
+	const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+		offset.current = event.nativeEvent.contentOffset.x
+		if (web) {
+			clearTimeout(settleTimer.current)
+			settleTimer.current = setTimeout(settle, settleDelay)
+		}
+	}
+	const onTouchEnd = () => {
+		touching.current = false
+		clearTimeout(settleTimer.current)
+		settleTimer.current = setTimeout(settle, settleDelay)
 	}
 
 	return (
@@ -45,16 +86,20 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 				<FlatList
 					horizontal
 					data={books}
+					ref={list}
 					keyExtractor={(book) => book.id!}
 					renderItem={({ item, index: at }) => <HeroCard book={item} width={cardWidth} active={at === index} />}
 					ItemSeparatorComponent={() => <View style={{ width: gap }} />}
-					style={webSnap}
 					contentContainerStyle={{ paddingHorizontal: side }}
 					showsHorizontalScrollIndicator={false}
-					snapToInterval={cardWidth + gap}
+					snapToInterval={step}
 					decelerationRate="fast"
-					onScroll={(event) => select(Math.round(event.nativeEvent.contentOffset.x / (cardWidth + gap)))}
-					scrollEventThrottle={64}
+					onScroll={onScroll}
+					scrollEventThrottle={32}
+					onMomentumScrollEnd={(event) => select(nearest(event.nativeEvent.contentOffset.x))}
+					onTouchStart={web ? () => (touching.current = true) : undefined}
+					onTouchEnd={web ? onTouchEnd : undefined}
+					onTouchCancel={web ? onTouchEnd : undefined}
 				/>
 			)}
 			{books.length > 1 && (
@@ -78,7 +123,7 @@ function HeroCard({ book, width, active }: { book: BookDto; width: number; activ
 			onPress={() => router.push(`/read/${book.id}`)}
 			role="link"
 			aria-label={`Continue ${book.title}`}
-			style={[{ width }, webSnapCard]}
+			style={{ width }}
 			// The neighbours are dimmed, so the middle one reads as the current book
 			className={cn('web:hover:opacity-95', !active && 'opacity-60')}
 		>
