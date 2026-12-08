@@ -48,7 +48,7 @@ export function MenuButton({ label, children, menu, size = 56 }: Props) {
 			{open && (
 				<Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
 					<Pressable className="flex-1" onPress={() => setOpen(false)} aria-label="Close menu">
-						<Frosted intensity={60} opacity={0.8} className="squircle absolute w-60 rounded-2xl border border-edge p-1.5" style={{ top: anchor.top, right: anchor.right }}>
+						<Frosted glass className="squircle absolute w-60 rounded-2xl border border-edge p-1.5" style={{ top: anchor.top, right: anchor.right }}>
 							<View role="menu" aria-label={label}>
 								<CloseContext.Provider value={() => setOpen(false)}>{menu}</CloseContext.Provider>
 							</View>

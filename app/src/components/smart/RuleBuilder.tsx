@@ -11,6 +11,7 @@ import {
 	useSmartListsValues,
 } from '~/api/generated'
 import { Chips } from '~/components/Chips'
+import { SectionTitle } from '~/components/List'
 import { Segmented } from '~/components/Segmented'
 import { Sheet } from '~/components/Sheet'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
@@ -83,9 +84,7 @@ function GroupCard({ number, group, onChange, onAddRule }: { number: number; gro
 	return (
 		<View className="squircle gap-3 rounded-2xl bg-background-surface p-3" role="group" aria-label={`Group ${number}`}>
 			<View className="flex-row items-center justify-between gap-2">
-				<Text size="sm" className="font-semibold uppercase tracking-wide text-foreground-muted">
-					Group {number}
-				</Text>
+				<SectionTitle>Group {number}</SectionTitle>
 				<Pressable onPress={() => onChange(null)} hitSlop={8} aria-label={`Remove group ${number}`}>
 					<Icon as={Trash2} size={18} className="text-foreground-muted" />
 				</Pressable>
@@ -303,9 +302,7 @@ function FieldPicker({ onPick, onClose }: { onPick: (field: NonNullable<SmartLis
 				<View className="gap-4">
 					{fieldSections.map((section) => (
 						<View key={section.title} className="gap-2">
-							<Text size="sm" className="font-semibold uppercase tracking-wide text-foreground-muted">
-								{section.title}
-							</Text>
+							<SectionTitle>{section.title}</SectionTitle>
 							<View className="flex-row flex-wrap gap-2">
 								{section.fields.map((field) => (
 									<Pressable key={field} onPress={() => onPick(field)} className="squircle rounded-full bg-background-surface px-3 py-1.5" role="button">

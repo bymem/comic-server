@@ -43,7 +43,7 @@ export function UserForm({ values, onChange }: { values: UserFormValues; onChang
 			</ListGroup>
 
 			{values.isAdmin ? (
-				<Text className="px-1 text-foreground-muted">Admins see every library and book, so they have no age limit or hidden libraries.</Text>
+				<Text className="text-foreground-muted">Admins see every library and book, so they have no age limit or hidden libraries.</Text>
 			) : (
 				<>
 					<View className="gap-2">

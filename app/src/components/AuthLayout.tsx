@@ -37,7 +37,7 @@ export function AuthLayout({ title, description, children }: Props) {
 			>
 				<View className="w-full max-w-md self-center px-5">
 					{/* The headline on the glass too: long forms push it up over the brightest part of the collage */}
-					<Frosted raised intensity={60} opacity={0.75} className="gap-4 rounded-[32px] border border-edge p-5">
+					<Frosted glass className="gap-4 rounded-[32px] border border-edge p-5">
 						<View className="gap-1.5 pb-1">
 							<Text className="text-center text-2xl font-extrabold tablet:text-3xl">{title}</Text>
 							{description && <Text className="text-center text-foreground-muted">{description}</Text>}

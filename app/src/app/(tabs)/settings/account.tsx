@@ -12,7 +12,7 @@ import {
 	useAccountListDevices,
 } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
-import { ListGroup, ListRow } from '~/components/List'
+import { ListGroup, ListRow, SectionTitle } from '~/components/List'
 import { PinForm } from '~/components/PinForm'
 import { Screen } from '~/components/Screen'
 import { Button, Input, Text } from '~/components/ui'
@@ -114,9 +114,7 @@ function Password() {
 
 	return (
 		<View className="gap-3">
-			<Text size="sm" className="px-1 font-semibold uppercase tracking-wide text-foreground-muted">
-				Change password
-			</Text>
+			<SectionTitle>Change password</SectionTitle>
 			<Input label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" />
 			<Input label="New password" value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password" />
 			<Input label="New password again" value={repeat} onChangeText={setRepeat} secureTextEntry autoComplete="new-password" errorMessage={problem} />
@@ -128,7 +126,7 @@ function Password() {
 	)
 }
 
-/** The user's PIN (spec 5.3): quick login from "Who's reading?" on every device that remembers them. */
+/** The user's PIN (spec 5.3): quick login from the login page on every device that remembers them. */
 function Pin() {
 	const user = useAuthStore((state) => state.user)
 	const updateUser = useAuthStore((state) => state.updateUser)
@@ -144,13 +142,11 @@ function Pin() {
 
 	return (
 		<View className="gap-3">
-			<Text size="sm" className="px-1 font-semibold uppercase tracking-wide text-foreground-muted">
-				PIN
-			</Text>
-			<Text className="px-1 text-foreground-muted">
+			<SectionTitle>PIN</SectionTitle>
+			<Text className="text-foreground-muted">
 				{hasPin
-					? 'You log in from “Who’s reading?” with your PIN on every device where you’ve logged in with your password. 5 wrong tries on a device need the password there once.'
-					: 'Set a 4-digit PIN to log in quickly from “Who’s reading?” — handy on a shared iPad.'}
+					? 'You log in from the login page with your PIN on every device where you’ve logged in with your password. 5 wrong tries on a device need the password there once.'
+					: 'Set a 4-digit PIN to log in quickly from the login page — handy on a shared iPad.'}
 			</Text>
 			{editing ? (
 				<PinForm onSaved={() => changed(true)} onCancel={() => setEditing(false)} />
@@ -176,7 +172,7 @@ function Devices() {
 
 	const remove = async (device: DeviceDto) => {
 		const name = device.isCurrent ? 'this device' : `“${device.name}”`
-		if (!(await confirm(`Remove ${name}?`, 'It logs you out there and forgets you on its “Who’s reading?”. You will need your password to log in there again.', 'Remove'))) {
+		if (!(await confirm(`Remove ${name}?`, 'It logs you out there and forgets you on its login page. You will need your password to log in there again.', 'Remove'))) {
 			return
 		}
 		await accountDeleteDevice(device.id!)
@@ -188,7 +184,7 @@ function Devices() {
 	}
 
 	return (
-		<ListGroup title="Devices" footer="Devices you're logged in on, or that list you on “Who’s reading?”. Removing one logs you out there and forgets you.">
+		<ListGroup title="Devices" footer="Devices you're logged in on, or whose login page lists you. Removing one logs you out there and forgets you.">
 			{devices.isLoading && <ActivityIndicator className="py-3" />}
 			{devices.data?.map((device) => (
 				<ListRow

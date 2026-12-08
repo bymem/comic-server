@@ -30,7 +30,7 @@ export default function LogsScreen() {
 			<Segmented options={LEVELS} value={level} onChange={setLevel} />
 			{logs.isLoading && <ActivityIndicator />}
 			{logs.isError && <Text className="text-fill-danger">{errorMessage(logs.error)}</Text>}
-			{logs.data?.length === 0 && <Text className="px-1 text-foreground-muted">Nothing logged since the server started.</Text>}
+			{logs.data?.length === 0 && <Text className="text-foreground-muted">Nothing logged since the server started.</Text>}
 			{!!logs.data?.length && (
 				<ListGroup footer="The newest lines since the server started (at most 1,000).">
 					{logs.data.map((entry, index) => (

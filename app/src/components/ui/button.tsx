@@ -10,9 +10,9 @@ const buttonVariants = cva('group flex items-center justify-center', {
 	variants: {
 		variant: {
 			brand: 'bg-fill-brand active:opacity-90',
-			default: 'bg-background-surface active:opacity-90',
+			default: 'bg-background-surface active:opacity-80',
 			destructive: 'border border-edge bg-black/5 dark:bg-white/10 active:opacity-80',
-			outline: 'border border-edge bg-transparent active:bg-background-surface web:hover:bg-background-surface',
+			outline: 'bg-background-surface active:opacity-80 web:hover:bg-background-surface-hover',
 			success: 'bg-fill-success-secondary active:opacity-90',
 			secondary: 'bg-background-inverse',
 			ghost: 'active:bg-accent',

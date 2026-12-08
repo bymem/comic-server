@@ -1,7 +1,6 @@
-import * as Haptics from 'expo-haptics'
 import { X } from 'lucide-react-native'
-import { useEffect, useRef, useState } from 'react'
-import { Animated, Platform, Pressable, ScrollView, View } from 'react-native'
+import { useState } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { errorMessage } from '~/api/fetcher'
@@ -9,18 +8,13 @@ import { authPinLogin, type DeviceUserDto, useAuthLogin } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
 import { CollageBackground } from '~/components/CollageBackground'
 import { LoginSheet } from '~/components/LoginSheet'
-import { NumericKeypad } from '~/components/NumericKeypad'
-import { PIN_LENGTH } from '~/components/PinBoxes'
+import { type PinResult, PinPad } from '~/components/PinPad'
 import { Button, Icon, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { webDeviceName } from '~/lib/deviceName'
 import { useNoZoom, smallViewport } from '~/hooks/useLoginPage'
 import { installId } from '~/lib/installId'
-import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
-
-// Web has no native animation driver
-const native = Platform.OS !== 'web'
 
 /** Which sheet is open: someone's PIN, or the password form (with a name filled in, or empty for someone new). */
 type Open = { pin: DeviceUserDto } | { password: string } | null
@@ -62,7 +56,8 @@ export function WelcomeScreen() {
 					...smallViewport,
 				}}
 			>
-				<View className="w-full max-w-md gap-6 self-center px-6">
+				{/* Hidden while a sheet is open: the glass shows only the collage, not a red smear of the pill */}
+				<View className="w-full max-w-md gap-6 self-center px-6" style={{ opacity: open ? 0 : 1 }}>
 					<View className="gap-2">
 						<Text className="text-center text-2xl font-extrabold tablet:text-3xl">Your comics, at your fingertips</Text>
 						<Text className="text-center text-foreground-muted">Your own comic server, wherever you read.</Text>
@@ -129,90 +124,39 @@ export function WelcomeScreen() {
 function PinPanel({ user, onUsePassword }: { user: DeviceUserDto; onUsePassword: () => void }) {
 	const signedIn = useAuthStore((state) => state.signedIn)
 	const loadDeviceUsers = useAuthStore((state) => state.loadDeviceUsers)
-	const [pin, setPin] = useState('')
 	const [message, setMessage] = useState<string>()
-	const [checking, setChecking] = useState(false)
-	const shake = useRef(new Animated.Value(0)).current
 
-	const press = async (digit: string) => {
-		if (checking || pin.length >= PIN_LENGTH) {
-			return
-		}
-		const next = pin + digit
-		setPin(next)
+	const check = async (pin: string): Promise<PinResult> => {
 		setMessage(undefined)
-		if (next.length < PIN_LENGTH) {
-			return
-		}
-		setChecking(true)
 		try {
-			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin: next, platform: 'Web' })
+			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin, platform: 'Web' })
 			signedIn(response.user!)
-			return
+			return 'done'
 		} catch (e) {
 			setMessage(errorMessage(e))
-			if (native) {
-				Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-			}
-			Animated.sequence([10, -10, 8, -8, 4, 0].map((toValue) => Animated.timing(shake, { toValue, duration: 50, useNativeDriver: native }))).start()
 			// The 5th wrong PIN blocked it here: this person needs the password now
 			await loadDeviceUsers()
 			if (!useAuthStore.getState().deviceUsers.some((item) => item.id === user.id && item.hasPin)) {
 				onUsePassword()
 			}
+			return 'wrong'
 		}
-		setPin('')
-		setChecking(false)
 	}
-	const erase = () => setPin((current) => current.slice(0, -1))
-
-	// The keyboard types too (desktop, iPad); the latest handlers through a ref, so the listener is added once
-	const handlers = useRef({ press, erase })
-	handlers.current = { press, erase }
-	useEffect(() => {
-		if (Platform.OS !== 'web') {
-			return
-		}
-		const onKey = (event: KeyboardEvent) => {
-			if (event.repeat) {
-				return
-			}
-			if (/^\d$/.test(event.key)) {
-				handlers.current.press(event.key)
-			} else if (event.key === 'Backspace') {
-				handlers.current.erase()
-			}
-		}
-		window.addEventListener('keydown', onKey)
-		return () => window.removeEventListener('keydown', onKey)
-	}, [])
 
 	return (
-		<View className="items-center gap-3 pt-1">
-			<View className="items-center gap-2">
-				<Avatar user={user} size={48} />
-				<Text>Enter your PIN</Text>
-				<Animated.View
-					style={{ flexDirection: 'row', gap: 20, paddingVertical: 4, transform: [{ translateX: shake }] }}
-					role="img"
-					aria-label={`${pin.length} of ${PIN_LENGTH} digits entered`}
-				>
-					{Array.from({ length: PIN_LENGTH }, (_, index) => (
-						<View key={index} className={cn('h-3 w-3 rounded-full border border-foreground', index < pin.length && 'bg-foreground')} />
-					))}
-				</Animated.View>
-				{/* Fixed height, so a message doesn't push the keypad */}
-				<Text size="sm" className={cn('min-h-5 text-center', message ? 'text-fill-danger' : 'text-foreground-muted')} aria-live="polite">
-					{checking ? 'Checking…' : (message ?? '')}
-				</Text>
-			</View>
-			<NumericKeypad onPress={press} onDelete={erase} canDelete={pin.length > 0} disabled={checking} />
-			<Pressable onPress={onUsePassword} role="button" className="min-h-10 justify-center px-2">
-				<Text size="sm" className="font-semibold text-foreground-brand">
-					Use password
-				</Text>
-			</Pressable>
-		</View>
+		<PinPad
+			prompt="Enter your PIN"
+			message={message}
+			onComplete={check}
+			header={<Avatar user={user} size={48} />}
+			footer={
+				<Pressable onPress={onUsePassword} role="button" className="min-h-10 justify-center px-2">
+					<Text size="sm" className="font-semibold text-foreground-brand">
+						Use password
+					</Text>
+				</Pressable>
+			}
+		/>
 	)
 }
 

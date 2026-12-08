@@ -81,9 +81,7 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 			>
 				<Animated.View style={{ width: '100%', maxWidth: wide ? 440 : undefined, transform: [{ translateY: slide }] }}>
 					<Frosted
-						raised
-						intensity={60}
-						opacity={0.75}
+						glass
 						className="rounded-[32px] border border-edge"
 						style={{ paddingBottom: 16 }}
 					>

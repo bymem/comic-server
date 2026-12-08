@@ -65,7 +65,8 @@ function SearchPanel() {
 
 	return (
 		<Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={[StyleSheet.absoluteFill, { zIndex: 50 }]} role="dialog" aria-label="Search">
-			<Frosted intensity={60} opacity={0.75} className="flex-1">
+			{/* Full screen with results on it: a thicker tint than the sheets, so they stay readable */}
+			<Frosted glass opacity={0.85} className="flex-1">
 				<View className="w-full max-w-3xl flex-row items-center gap-3 self-center px-4 pb-3 tablet:px-6" style={{ paddingTop: insets.top + 16 }}>
 					<View className="flex-1 flex-row items-center">
 						<Icon as={SearchIcon} size={18} className="absolute left-4 z-10 text-foreground-muted" />

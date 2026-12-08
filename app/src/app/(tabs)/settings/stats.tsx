@@ -117,7 +117,7 @@ function Chart({ stats }: { stats: ReadingStatsDto }) {
 function BookHistory({ stats }: { stats: ReadingStatsDto }) {
 	const books = stats.books ?? []
 	if (books.length === 0) {
-		return <Text className="px-1 text-foreground-muted">No reading in this period.</Text>
+		return <Text className="text-foreground-muted">No reading in this period.</Text>
 	}
 	return (
 		<ListGroup title="Books">

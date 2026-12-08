@@ -24,8 +24,9 @@ export function Sheet({ title, onClose, doneLabel, children }: Props) {
 	return (
 		<Modal transparent animationType="fade" onRequestClose={onClose}>
 			<Pressable
-				className="flex-1 justify-end bg-black/20 px-3 tablet:items-center tablet:justify-center"
-				style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+				className="flex-1 justify-end bg-black/40 px-5 tablet:items-center tablet:justify-center"
+				// Dimmed like the login sheet: the clear glass shows what's behind, so it shouldn't compete
+				style={{ paddingBottom: Math.max(insets.bottom, 20) }}
 				onPress={onClose}
 				aria-label="Close"
 			>
@@ -36,7 +37,8 @@ export function Sheet({ title, onClose, doneLabel, children }: Props) {
 					role="dialog"
 					aria-label={title}
 				>
-					<Frosted raised intensity={60} opacity={0.75} className="shrink gap-5 rounded-[32px] border border-edge p-5 tablet:p-6">
+					{/* A little thicker than the login sheet's glass: pages behind are busier than the collage */}
+					<Frosted glass opacity={0.5} className="shrink gap-5 rounded-[32px] border border-edge p-5 tablet:p-6">
 						<View className="flex-row items-center justify-between gap-3">
 							<Text className="shrink text-2xl font-extrabold" numberOfLines={1}>
 								{title}

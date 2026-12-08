@@ -23,7 +23,7 @@ export function Chips<T extends string | number>({
 					<Pressable
 						key={String(option.value)}
 						onPress={() => onToggle(option.value)}
-						className={cn('squircle min-h-8 justify-center rounded-full px-3', on ? 'bg-fill-brand' : 'border border-edge')}
+						className={cn('squircle min-h-8 justify-center rounded-full px-3', on ? 'bg-fill-brand' : 'bg-background-surface')}
 						role="checkbox"
 						aria-checked={on}
 						aria-label={option.label}

@@ -3,6 +3,8 @@ import { Children, createContext, type ReactNode, useContext } from 'react'
 import { Pressable, Switch, View } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
+import { useAccentColor } from '~/lib/accent'
+import { useColorScheme } from 'nativewind'
 import { cn } from '~/lib/utils'
 
 type GroupProps = {
@@ -16,6 +18,11 @@ type GroupProps = {
 
 /** True inside a plain ListGroup: rows line up with the page's padding. */
 const PlainContext = createContext(false)
+
+/** A section's heading on settings and form pages (and over a ListGroup). */
+export function SectionTitle({ children }: { children: ReactNode }) {
+	return <Text className="text-lg font-bold">{children}</Text>
+}
 
 /** A rounded group of rows with an optional heading, like an iOS settings section. */
 export function ListGroup({ title, footer, children, plain }: GroupProps) {
@@ -45,12 +52,8 @@ export function ListGroup({ title, footer, children, plain }: GroupProps) {
 	}
 	return (
 		<View className="gap-1.5">
-			{title && (
-				<Text size="sm" className="px-1 font-semibold uppercase tracking-wide text-foreground-muted">
-					{title}
-				</Text>
-			)}
-			<View className="squircle overflow-hidden rounded-2xl bg-background-surface">
+			{title && <SectionTitle>{title}</SectionTitle>}
+			<View className="squircle overflow-hidden rounded-3xl bg-background-surface">
 				{rows.map((row, index) => (
 					<View key={index} className={cn(index > 0 && 'border-t border-edge')}>
 						{row}
@@ -58,7 +61,7 @@ export function ListGroup({ title, footer, children, plain }: GroupProps) {
 				))}
 			</View>
 			{footer && (
-				<Text size="sm" className="px-1 text-foreground-muted">
+				<Text size="sm" className="text-foreground-muted">
 					{footer}
 				</Text>
 			)}
@@ -122,6 +125,8 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 
 /** A row with an on/off switch; the whole row toggles it. */
 export function SwitchRow({ label, description, value, onChange, disabled }: { label: string; description?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+	const accent = useAccentColor()
+	const dark = useColorScheme().colorScheme === 'dark'
 	return (
 		<Pressable
 			onPress={() => !disabled && onChange(!value)}
@@ -141,7 +146,8 @@ export function SwitchRow({ label, description, value, onChange, disabled }: { l
 			</View>
 			{/* Display only: the row handles the press, so screen readers see one control */}
 			<View pointerEvents="none" aria-hidden>
-				<Switch value={value} disabled={disabled} />
+				{/* Theme colour when on, a white thumb (the web's own default is teal; activeThumbColor is web-only) */}
+				<Switch value={value} disabled={disabled} trackColor={{ true: accent, false: dark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.15)' }} thumbColor="#ffffff" {...({ activeThumbColor: '#ffffff' } as object)} />
 			</View>
 		</Pressable>
 	)

@@ -83,7 +83,7 @@ export default function JobsScreen() {
 				</ListGroup>
 			)}
 
-			{list.isSuccess && jobs.length === 0 && <Text className="px-1 text-foreground-muted">No jobs yet. Scans show up here when they start.</Text>}
+			{list.isSuccess && jobs.length === 0 && <Text className="text-foreground-muted">No jobs yet. Scans show up here when they start.</Text>}
 
 			{done.length > 0 && (
 				<ListGroup title="History">

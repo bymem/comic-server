@@ -86,8 +86,8 @@ export default function SettingsScreen() {
 			)}
 
 			<ListGroup>
-				{/* The same as logging out: this device still lists you on "Who's reading?" */}
-				<ListRow icon={ArrowLeftRight} label="Switch user" description="Back to “Who’s reading?”" onPress={logout} />
+				{/* The same as logging out: this device's login page still lists you */}
+				<ListRow icon={ArrowLeftRight} label="Switch user" description="Back to the login page" onPress={logout} />
 				<ListRow icon={LogOut} label="Log out" destructive onPress={logout} />
 			</ListGroup>
 		</Screen>

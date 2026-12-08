@@ -9,7 +9,7 @@ export default function PinOfferScreen() {
 	return (
 		<AuthLayout
 			title="Set a PIN?"
-			description="With a 4-digit PIN you log in from “Who’s reading?” with a tap and your PIN, on every device where you've logged in with your password."
+			description="With a 4-digit PIN you log in from the login page with a tap on your picture and your PIN, on every device where you've logged in with your password."
 		>
 			<PinForm onSaved={() => finishPinOffer(true)} onCancel={() => finishPinOffer(false)} cancelLabel="Not now" />
 		</AuthLayout>

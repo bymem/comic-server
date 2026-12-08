@@ -55,7 +55,7 @@ export default function AppPasswordsScreen() {
 
 	return (
 		<Screen title="App passwords" backTo="/settings" backLabel="Settings">
-			<Text className="px-1 text-foreground-muted">
+			<Text className="text-foreground-muted">
 				Reader apps like Panels, Chunky or KOReader connect over OPDS with your username and an app password — never your real password. Make one per app, and revoke it if you
 				stop using the app.
 			</Text>

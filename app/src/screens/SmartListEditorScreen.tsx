@@ -15,6 +15,7 @@ import {
 	useSmartListsGet,
 } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
+import { SectionTitle } from '~/components/List'
 import { CoverRow } from '~/components/browse/CoverRow'
 import { Screen } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
@@ -172,9 +173,7 @@ export default function SmartListEditorScreen() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
 	return (
 		<View className="gap-2">
-			<Text size="sm" className="px-1 font-semibold uppercase tracking-wide text-foreground-muted">
-				{title}
-			</Text>
+			<SectionTitle>{title}</SectionTitle>
 			{children}
 		</View>
 	)

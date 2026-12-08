@@ -27,7 +27,7 @@ export function AccountMenu() {
 						</Text>
 					</View>
 					<MenuDivider />
-					{/* Logging out keeps you on this device's "Who's reading?", so it's also how to switch */}
+					{/* Logging out keeps you on this device's login page, so it's also how to switch */}
 					<MenuItem icon={ArrowLeftRight} label="Switch user" onPress={logout} />
 					<MenuItem icon={Settings} label="Settings" onPress={() => router.navigate('/settings')} />
 					<MenuItem icon={LogOut} label="Log out" destructive onPress={logout} />

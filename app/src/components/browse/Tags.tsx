@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native'
 
 import { getBooksGetQueryKey, getSeriesGetQueryKey, getTagsListQueryKey, tagsApply, tagsSetBookTags, tagsSetSeriesTags, useTagsList } from '~/api/generated'
 import { Sheet } from '~/components/Sheet'
+import { SectionTitle } from '~/components/List'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { queryPath } from '~/lib/queryPath'
 import { cn } from '~/lib/utils'
@@ -181,9 +182,7 @@ export function ApplyTagsSheet({ bookIds, onClose }: { bookIds: string[]; onClos
 	return (
 		<Sheet title={`Tags for ${bookIds.length === 1 ? '1 book' : `${bookIds.length} books`}`} onClose={onClose}>
 			<View className="gap-2">
-				<Text size="sm" className="font-semibold uppercase tracking-wide text-foreground-muted">
-					Add
-				</Text>
+				<SectionTitle>Add</SectionTitle>
 				{add.length > 0 && (
 					<View className="flex-row flex-wrap gap-2">
 						{add.map((tag) => (
@@ -196,9 +195,7 @@ export function ApplyTagsSheet({ bookIds, onClose }: { bookIds: string[]; onClos
 
 			{!!all.data?.length && (
 				<View className="gap-2">
-					<Text size="sm" className="font-semibold uppercase tracking-wide text-foreground-muted">
-						Remove
-					</Text>
+					<SectionTitle>Remove</SectionTitle>
 					<View className="flex-row flex-wrap gap-2">
 						{all.data.map((tag) => (
 							<Chip key={tag.id} label={tag.name!} active={remove.includes(tag.name!)} onPress={() => toggleRemove(tag.name!)} />

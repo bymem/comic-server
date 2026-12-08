@@ -37,9 +37,9 @@ export default function MarkedForDeletionScreen() {
 
 	return (
 		<Screen title="Marked for deletion" backTo="/settings" backLabel="Settings" onRefresh={list.refetch} refreshing={list.isRefetching}>
-			<Text className="px-1 text-foreground-muted">These books are hidden for everyone. Restore them, or delete them for good.</Text>
+			<Text className="text-foreground-muted">These books are hidden for everyone. Restore them, or delete them for good.</Text>
 			{list.isLoading && <ActivityIndicator />}
-			{list.data?.length === 0 && <Text className="px-1 text-foreground-muted">Nothing is marked. Mark books from their page, their long-press menu or select mode.</Text>}
+			{list.data?.length === 0 && <Text className="text-foreground-muted">Nothing is marked. Mark books from their page, their long-press menu or select mode.</Text>}
 			{!!list.data?.length && (
 				<ListGroup>
 					{list.data.map((book) => (

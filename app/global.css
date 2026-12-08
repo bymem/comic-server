@@ -12,9 +12,10 @@
 		--background-inverse: #161719;
 		--background-overlay: #f6f6f7;
 		--background-overlay-hover: #e9eaeb;
-		--background-surface: #f7f7f8;
-		--background-surface-hover: #ececee;
-		--background-surface-secondary: #f2f2f3;
+		/* See-through tints, not solid greys: the page (and its glow) shows through boxes, fields and pills */
+		--background-surface: rgba(0, 0, 0, 0.045);
+		--background-surface-hover: rgba(0, 0, 0, 0.08);
+		--background-surface-secondary: rgba(0, 0, 0, 0.06);
 		--background-opaque: hsla(0, 0%, 100%, 0.65);
 
 		/* Translucent, so lines and faded text take on the backdrop's colour (gradients, blurred covers) */
@@ -66,9 +67,9 @@
 		--background-inverse: #ffffff;
 		--background-overlay: #151214;
 		--background-overlay-hover: #1c181b;
-		--background-surface: #161315;
-		--background-surface-hover: #231f22;
-		--background-surface-secondary: #1d1a1c;
+		--background-surface: rgba(255, 255, 255, 0.08);
+		--background-surface-hover: rgba(255, 255, 255, 0.13);
+		--background-surface-secondary: rgba(255, 255, 255, 0.1);
 		--background-opaque: hsla(0, 0%, 0%, 0.65);
 
 		/* Translucent white: grey on black, tinted over gradients and blurred covers */
@@ -129,4 +130,11 @@
   border: 0;
   width: 100%;
   height: 100%;
+}
+
+/* Text fields on the web: the focus ring in the theme colour, not the browser's own (orange in Chrome) */
+input:focus-visible,
+textarea:focus-visible {
+	outline: 2px solid var(--fill-brand);
+	outline-offset: 0;
 }

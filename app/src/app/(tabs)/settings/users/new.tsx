@@ -41,7 +41,7 @@ export default function NewUserScreen() {
 				autoComplete="new-password"
 				errorMessage={password && password.length < 6 ? 'At least 6 characters.' : undefined}
 			/>
-			<Text size="sm" className="px-1 text-foreground-muted">
+			<Text size="sm" className="text-foreground-muted">
 				Give the password to the person; they can change it under Settings → Account.
 			</Text>
 			{error && <Text className="text-fill-danger">{error}</Text>}

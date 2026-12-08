@@ -12,7 +12,7 @@ type Props<T extends string> = {
 /** A row of mutually exclusive options (e.g. library type). */
 export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
 	return (
-		<View className="squircle flex-row rounded-xl bg-background-surface p-1">
+		<View className="flex-row rounded-full bg-background-surface p-1">
 			{options.map((option) => {
 				const selected = option.value === value
 				return (
@@ -21,9 +21,9 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
 						role="radio"
 						aria-checked={selected}
 						onPress={() => onChange(option.value)}
-						className={cn('squircle min-h-11 flex-1 items-center justify-center rounded-lg px-2', selected && 'bg-background shadow-sm')}
+						className={cn('min-h-10 flex-1 items-center justify-center rounded-full px-1', selected && 'bg-white shadow-sm dark:bg-white/20')}
 					>
-						<Text size="sm" className={cn('font-medium', !selected && 'text-foreground-muted')}>
+						<Text size="sm" numberOfLines={1} className={cn('font-medium', !selected && 'text-foreground-muted')}>
 							{option.label}
 						</Text>
 					</Pressable>
