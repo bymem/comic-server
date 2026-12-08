@@ -3,6 +3,7 @@ import { type ComponentRef, createContext, type ReactNode, useContext, useRef, u
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native'
 
 import { Frosted } from '~/components/Frosted'
+import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 
@@ -40,9 +41,7 @@ export function MenuButton({ label, children, menu, size = 56 }: Props) {
 				className="web:hover:opacity-80"
 			>
 				<View ref={button}>
-					<Frosted raised className="items-center justify-center rounded-full border border-edge" style={{ width: size, height: size }}>
-						{children}
-					</Frosted>
+					<FrostedCircle size={size}>{children}</FrostedCircle>
 				</View>
 			</Pressable>
 

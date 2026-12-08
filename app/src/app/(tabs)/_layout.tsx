@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLibrariesList } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
 import { Frosted } from '~/components/Frosted'
+import { FrostedCircle } from '~/components/FrostedCircle'
 import { SearchOverlay } from '~/components/search/SearchOverlay'
 import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
@@ -96,9 +97,9 @@ export default function TabsLayout() {
 					</View>
 				</TabList>
 				<Pressable onPress={showSearch} aria-label="Search" role="button" className="absolute right-4 h-14 w-14" style={{ bottom: bottom + 2 }}>
-					<Frosted raised className="h-14 w-14 items-center justify-center rounded-full border border-edge">
+					<FrostedCircle size={56}>
 						<Icon as={Search} size={22} className="text-foreground" />
-					</Frosted>
+					</FrostedCircle>
 				</Pressable>
 				<SearchOverlay />
 			</Tabs>

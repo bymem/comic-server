@@ -9,6 +9,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Frosted } from '~/components/Frosted'
+import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
 import { useTabBar } from '~/stores/tabBar'
@@ -42,9 +43,9 @@ export function BackButton({ backTo, label = 'Back', size = 44 }: { backTo?: Hre
 	const goBack = useGoBack(backTo)
 	return (
 		<Pressable onPress={goBack} className="web:hover:opacity-80" role="link" aria-label={label}>
-			<Frosted className="items-center justify-center rounded-full border border-edge" style={{ width: size, height: size }}>
+			<FrostedCircle size={size}>
 				<Icon as={ChevronLeft} size={size / 2} className="text-foreground" />
-			</Frosted>
+			</FrostedCircle>
 		</Pressable>
 	)
 }
