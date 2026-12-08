@@ -1,13 +1,15 @@
+import { useState } from 'react'
 import { View } from 'react-native'
 
 import { type BookDto, type SeriesDto, useCollectionsFavorites, useCollectionsWantToRead } from '~/api/generated'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
-import { MoreMenu } from '~/components/MenuButton'
+import { OptionsMenu, SortItems, type SortValue } from '~/components/browse/SortMenu'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import type { Mark } from '~/hooks/useMarks'
+import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 
 type Item = { series: SeriesDto } | { book: BookDto }
@@ -24,10 +26,16 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 	const wantToRead = useCollectionsWantToRead({ query: { enabled: mark === 'wantToRead' } })
 	const query = mark === 'favorite' ? favorites : wantToRead
 	const href = useBrowseHref()
-	const items: Item[] = [
-		...(query.data?.series ?? []).map((series) => ({ series })),
-		...(query.data?.books ?? []).map((book) => ({ book })),
-	]
+	// The server sends them newest first; A–Z sorts here (the whole list is loaded)
+	const [sort, setSort] = useState<SortValue>('added')
+	const byName = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').localeCompare(b ?? '', undefined, { sensitivity: 'base' })
+	const series = [...(query.data?.series ?? [])]
+	const books = [...(query.data?.books ?? [])]
+	if (sort === 'name') {
+		series.sort((a, b) => byName(a.name, b.name))
+		books.sort((a, b) => byName(a.title, b.title))
+	}
+	const items: Item[] = [...series.map((item) => ({ series: item })), ...books.map((book) => ({ book }))]
 	const selection = useSelection()
 	const bookIds = (query.data?.books ?? []).map((book) => book.id!)
 
@@ -39,15 +47,18 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 					keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
 					renderItem={(item) => ('series' in item ? <SeriesCard series={item.series} /> : <BookCard book={item.book} subtitle={item.book.seriesName} />)}
 					header={
-						<ScreenHeader title={titles[mark].title} backTo={href.root} backLabel="Back" actions={
-								// Select books is its only item: no menu without books or while selecting
-								bookIds.length > 0 &&
-								!selection.selecting && (
-									<MoreMenu>
-										<SelectMenuItem selection={selection} allIds={bookIds} />
-									</MoreMenu>
-								)
-							} />
+						<ScreenHeader
+							title={titles[mark].title}
+							backTo={href.root}
+							backLabel="Back"
+							subtitle={query.data ? `${count(series.length, 'series', 'series')} · ${count(books.length, 'book')}` : ' '}
+							actions={
+								<OptionsMenu>
+									<SortItems value={sort} onChange={setSort} divider={bookIds.length > 0 && !selection.selecting} />
+									<SelectMenuItem selection={selection} allIds={bookIds} />
+								</OptionsMenu>
+							}
+						/>
 					}
 					empty={<Text className="px-2 text-foreground-muted">{titles[mark].empty}</Text>}
 					isLoading={query.isLoading}

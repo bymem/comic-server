@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { Pin, PinOff } from 'lucide-react-native'
+import { Pencil, Pin } from 'lucide-react-native'
 import { Pressable, View } from 'react-native'
 
 import { type SmartListItemDto, useSmartListsBooksInfinite, useSmartListsGet } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
-import { MoreMenu } from '~/components/MenuButton'
+import { OptionsMenu } from '~/components/browse/SortMenu'
+import { MenuItem } from '~/components/MenuButton'
 import { ScreenHeader } from '~/components/Screen'
-import { Button, Icon, Text } from '~/components/ui'
+import { Text } from '~/components/ui'
 import { useSmartListPins } from '~/hooks/useSmartListPins'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
@@ -71,30 +72,13 @@ export default function SmartListScreen() {
 								backTo={href.lists}
 								backLabel="Lists"
 								actions={
-									<View className="flex-row items-center">
-										{!selection.selecting && data && (
-											<>
-												<Pressable
-													onPress={() => pins.toggle(id)}
-													className="h-10 w-10 items-center justify-center"
-													role="checkbox"
-													aria-checked={pinned}
-													aria-label="Pin to Home"
-												>
-													<Icon as={pinned ? PinOff : Pin} size={20} className="text-foreground-brand" />
-												</Pressable>
-												<Button variant="ghost" size="sm" onPress={() => router.push(href.list(`smart/${id}/edit`))}>
-													<Text className="text-foreground-brand">Edit</Text>
-												</Button>
-											</>
-										)}
-										{/* Select books is its only item: no menu without books or while selecting */}
-										{results.length > 0 && !selection.selecting && (
-											<MoreMenu>
-												<SelectMenuItem selection={selection} allIds={results.map((item) => item.book!.id!)} />
-											</MoreMenu>
-										)}
-									</View>
+									data && (
+										<OptionsMenu>
+											<MenuItem icon={Pin} label="Pin to Home" checked={pinned} onPress={() => pins.toggle(id)} />
+											<MenuItem icon={Pencil} label="Edit list" onPress={() => router.push(href.list(`smart/${id}/edit`))} />
+											<SelectMenuItem selection={selection} allIds={results.map((item) => item.book!.id!)} />
+										</OptionsMenu>
+									)
 								}
 							/>
 							{list.isError && <Text className="text-fill-danger">This smart list isn't available.</Text>}

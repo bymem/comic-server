@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { BookOpen, X } from 'lucide-react-native'
+import { BookOpen, Check, Pencil, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
@@ -13,10 +13,14 @@ import {
 } from '~/api/generated'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { useRefreshReadingLists } from '~/components/browse/ReadingListPicker'
+import { SelectMenuItem, useSelection } from '~/components/browse/Selection'
+import { OptionsMenu } from '~/components/browse/SortMenu'
+import { MenuItem } from '~/components/MenuButton'
 import { ReorderList } from '~/components/ReorderList'
 import { Screen } from '~/components/Screen'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
+import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { cn } from '~/lib/utils'
 
@@ -36,6 +40,8 @@ export default function ReadingListScreen() {
 	useEffect(() => setName(list.data?.name ?? ''), [list.data?.name])
 
 	const data = list.data
+	const selection = useSelection()
+	const finished = books.filter((book) => book.progress?.finished).length
 	const next = books.find((book) => book.id === data?.continueBookId)
 
 	const reorder = async (ordered: BookDto[]) => {
@@ -68,87 +74,107 @@ export default function ReadingListScreen() {
 	}
 
 	return (
-		<Screen
-			title={editing ? '' : (data?.name ?? '')}
-			backTo={href.lists}
-			backLabel="Lists"
-			onRefresh={list.refetch}
-			refreshing={list.isRefetching}
-			actions={
-				data && (
-					<Button variant="ghost" size="sm" onPress={editing ? finishEditing : () => setEditing(true)}>
-						<Text className="text-foreground-brand">{editing ? 'Done' : 'Edit'}</Text>
-					</Button>
-				)
-			}
-		>
-			{list.isError && <Text className="text-fill-danger">This reading list isn't available.</Text>}
-
-			{data && editing && (
-				<View className="gap-3">
-					<RawInput value={name} onChangeText={setName} aria-label="List name" onSubmitEditing={finishEditing} />
-					<Button variant="destructive" onPress={deleteList} className="self-start">
-						<Text className="text-fill-danger">Delete list</Text>
-					</Button>
-				</View>
-			)}
-
-			{data && !editing && books.length > 0 && (
-				<View className="flex-row flex-wrap items-center gap-3">
-					{next ? (
-						<Button variant="brand" onPress={() => router.push(`/read/${next.id}`)} className="flex-row gap-2">
-							<Icon as={BookOpen} size={18} className="text-foreground-on-fill" />
-							<Text>{next.progress ? 'Continue' : 'Start'}</Text>
+		<View className="flex-1">
+			<Screen
+				title={editing ? '' : (data?.name ?? '')}
+				subtitle={data && !editing ? `${count(books.length, 'book')}${finished > 0 ? ` · ${finished} read` : ''}` : undefined}
+				backTo={href.lists}
+				backLabel="Lists"
+				onRefresh={list.refetch}
+				refreshing={list.isRefetching}
+				actions={
+					data &&
+					(editing ? (
+						<Button variant="ghost" size="sm" onPress={finishEditing}>
+							<Text className="text-foreground-brand">Done</Text>
 						</Button>
 					) : (
-						<Text className="text-foreground-muted">You've read every book in this list.</Text>
-					)}
-					{next && (
-						<Text className="shrink text-foreground-muted" numberOfLines={1}>
-							{next.title}
-						</Text>
-					)}
-				</View>
-			)}
+						<OptionsMenu>
+							{!selection.selecting && <MenuItem icon={Pencil} label="Edit list" onPress={() => setEditing(true)} />}
+							<SelectMenuItem selection={selection} allIds={books.map((book) => book.id!)} />
+						</OptionsMenu>
+					))
+				}
+			>
+				{list.isError && <Text className="text-fill-danger">This reading list isn't available.</Text>}
 
-			{data && books.length === 0 && (
-				<Text className="text-foreground-muted">No books in this list yet. Use "Add to list" on a book's page.</Text>
-			)}
+				{data && editing && (
+					<View className="gap-3">
+						<RawInput value={name} onChangeText={setName} aria-label="List name" onSubmitEditing={finishEditing} />
+						<Button variant="destructive" onPress={deleteList} className="self-start">
+							<Text className="text-fill-danger">Delete list</Text>
+						</Button>
+					</View>
+				)}
 
-			{books.length > 0 && (
-				<View className="squircle overflow-hidden rounded-2xl bg-background-surface">
-					{editing ? (
-						<ReorderList
-							key={books.map((book) => book.id).join()}
-							items={books}
-							keyOf={(book) => book.id!}
-							rowHeight={rowHeight}
-							onReorder={reorder}
-							renderRow={(book) => (
-								<View className="flex-row items-center" style={{ height: rowHeight }}>
-									<Pressable onPress={() => remove(book)} className="h-full w-12 items-center justify-center" aria-label={`Remove ${book.title}`}>
-										<Icon as={X} size={20} className="text-fill-danger" />
+				{data && !editing && books.length > 0 && (
+					<View className="flex-row flex-wrap items-center gap-3">
+						{next ? (
+							<Button variant="brand" onPress={() => router.push(`/read/${next.id}`)} className="flex-row gap-2">
+								<Icon as={BookOpen} size={18} className="text-foreground-on-fill" />
+								<Text>{next.progress ? 'Continue' : 'Start'}</Text>
+							</Button>
+						) : (
+							<Text className="text-foreground-muted">You've read every book in this list.</Text>
+						)}
+						{next && (
+							<Text className="shrink text-foreground-muted" numberOfLines={1}>
+								{next.title}
+							</Text>
+						)}
+					</View>
+				)}
+
+				{data && books.length === 0 && (
+					<Text className="text-foreground-muted">No books in this list yet. Use "Add to list" on a book's page.</Text>
+				)}
+
+				{books.length > 0 && (
+					<View className="squircle overflow-hidden rounded-2xl bg-background-surface">
+						{editing ? (
+							<ReorderList
+								key={books.map((book) => book.id).join()}
+								items={books}
+								keyOf={(book) => book.id!}
+								rowHeight={rowHeight}
+								onReorder={reorder}
+								renderRow={(book) => (
+									<View className="flex-row items-center" style={{ height: rowHeight }}>
+										<Pressable onPress={() => remove(book)} className="h-full w-12 items-center justify-center" aria-label={`Remove ${book.title}`}>
+											<Icon as={X} size={20} className="text-fill-danger" />
+										</Pressable>
+										<BookRow book={book} />
+									</View>
+								)}
+							/>
+						) : (
+							books.map((book, index) => {
+								// Select mode: a tap picks the book, with the cards' tick circle on the right
+								const selected = selection.selecting ? selection.value.selected.has(book.id!) : undefined
+								return (
+									<Pressable
+										key={book.id}
+										onPress={() => (selected === undefined ? router.push(href.book(book.id!)) : selection.value.toggle(book.id!))}
+										className={cn('flex-row items-center gap-3 px-4 active:opacity-80', index > 0 && 'border-t border-edge')}
+										style={{ height: rowHeight }}
+										role={selected === undefined ? 'link' : 'checkbox'}
+										aria-checked={selected}
+									>
+										<BookRow book={book} />
+										{selected !== undefined && (
+											<View className={cn('h-7 w-7 items-center justify-center rounded-full border-2', selected ? 'border-fill-brand bg-fill-brand' : 'border-edge')}>
+												{selected && <Icon as={Check} size={16} className="text-white" />}
+											</View>
+										)}
 									</Pressable>
-									<BookRow book={book} />
-								</View>
-							)}
-						/>
-					) : (
-						books.map((book, index) => (
-							<Pressable
-								key={book.id}
-								onPress={() => router.push(href.book(book.id!))}
-								className={cn('flex-row items-center px-4 active:opacity-80', index > 0 && 'border-t border-edge')}
-								style={{ height: rowHeight }}
-								role="link"
-							>
-								<BookRow book={book} />
-							</Pressable>
-						))
-					)}
-				</View>
-			)}
-		</Screen>
+								)
+							})
+						)}
+					</View>
+				)}
+			</Screen>
+			{selection.bar}
+		</View>
 	)
 }
 
