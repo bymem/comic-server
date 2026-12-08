@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -39,6 +39,25 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 	const closeRef = useRef(close)
 	closeRef.current = close
 
+	// Safari on the iPhone doesn't move the page for the keyboard: the keyboard and the passwords bar slide
+	// over the bottom, where the sheet is. The visible area tells how much they cover; the sheet lifts by that.
+	// (The installed app's KeyboardAvoidingView does this there.)
+	const [keyboard, setKeyboard] = useState(0)
+	useEffect(() => {
+		if (Platform.OS !== 'web' || !window.visualViewport) {
+			return
+		}
+		const viewport = window.visualViewport
+		const update = () => setKeyboard(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)))
+		viewport.addEventListener('resize', update)
+		viewport.addEventListener('scroll', update)
+		update()
+		return () => {
+			viewport.removeEventListener('resize', update)
+			viewport.removeEventListener('scroll', update)
+		}
+	}, [])
+
 	// Escape closes it on the web
 	useEffect(() => {
 		if (Platform.OS !== 'web') {
@@ -72,7 +91,7 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 			<KeyboardAvoidingView
 				behavior={Platform.OS === 'ios' ? 'padding' : undefined}
 				// Floats free of the edges with the pages' padding around it, aligned to the bottom (above the home bar); wider screens: centred
-				style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', padding: wide ? 32 : 20, paddingBottom: wide ? 32 : Math.max(insets.bottom, 20) }}
+				style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', padding: wide ? 32 : 20, paddingBottom: keyboard > 0 ? keyboard + 12 : wide ? 32 : Math.max(insets.bottom, 20) }}
 				pointerEvents="box-none"
 			>
 				<Animated.View style={{ width: '100%', maxWidth: wide ? 440 : undefined, transform: [{ translateY: slide }] }}>
