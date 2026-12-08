@@ -1,0 +1,105 @@
+import { Check, type LucideIcon } from 'lucide-react-native'
+import { type ComponentRef, createContext, type ReactNode, useContext, useRef, useState } from 'react'
+import { Modal, Pressable, View, useWindowDimensions } from 'react-native'
+
+import { Frosted } from '~/components/Frosted'
+import { Icon, Text } from '~/components/ui'
+import { cn } from '~/lib/utils'
+
+/** Closes the open menu; menu items call it before their action. */
+const CloseContext = createContext(() => {})
+
+type Props = {
+	/** Read by screen readers, for the button and the menu. */
+	label: string
+	/** What sits inside the frosted circle (an avatar, an icon). */
+	children: ReactNode
+	/** The menu's rows: MenuItem, MenuHeading, MenuDivider or anything else. */
+	menu: ReactNode
+	/** The circle's size (56 next to the tab bar's Search, 44 next to a back button). */
+	size?: number
+}
+
+/** A round frosted button that drops a small frosted menu down from itself (Home's account menu, a library's options). */
+export function MenuButton({ label, children, menu, size = 56 }: Props) {
+	const { width } = useWindowDimensions()
+	const button = useRef<ComponentRef<typeof View>>(null)
+	const [open, setOpen] = useState(false)
+	// Where the menu drops down from: below the button, wherever the page put it
+	const [anchor, setAnchor] = useState({ top: 0, right: 16 })
+
+	return (
+		<>
+			<Pressable
+				onPress={() => {
+					button.current?.measureInWindow((x, y, w, h) => setAnchor({ top: y + h + 8, right: Math.max(8, width - x - w) }))
+					setOpen(true)
+				}}
+				role="button"
+				aria-label={label}
+				className="web:hover:opacity-80"
+			>
+				<View ref={button}>
+					<Frosted raised className="items-center justify-center rounded-full border border-edge" style={{ width: size, height: size }}>
+						{children}
+					</Frosted>
+				</View>
+			</Pressable>
+
+			{open && (
+				<Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+					<Pressable className="flex-1" onPress={() => setOpen(false)} aria-label="Close menu">
+						<Frosted intensity={60} opacity={0.8} className="squircle absolute w-60 rounded-2xl border border-edge p-1.5" style={{ top: anchor.top, right: anchor.right }}>
+							<View role="menu" aria-label={label}>
+								<CloseContext.Provider value={() => setOpen(false)}>{menu}</CloseContext.Provider>
+							</View>
+						</Frosted>
+					</Pressable>
+				</Modal>
+			)}
+		</>
+	)
+}
+
+type ItemProps = {
+	label: string
+	icon?: LucideIcon
+	destructive?: boolean
+	/** Shows a check on the right (the current choice in a group like Sort by). */
+	checked?: boolean
+	onPress: () => void
+}
+
+/** One row of a MenuButton's menu; closes the menu, then runs its action. */
+export function MenuItem({ icon, label, destructive, checked, onPress }: ItemProps) {
+	const close = useContext(CloseContext)
+	return (
+		<Pressable
+			onPress={() => {
+				close()
+				onPress()
+			}}
+			role="menuitem"
+			aria-checked={checked}
+			className="squircle flex-row items-center gap-3 rounded-xl px-3 py-2.5 active:bg-background-surface-hover web:hover:bg-background-surface-hover"
+		>
+			{icon && <Icon as={icon} size={18} className={cn(destructive ? 'text-fill-danger' : 'text-foreground')} />}
+			<Text className={cn('flex-1', destructive && 'text-fill-danger')}>{label}</Text>
+			{checked && <Icon as={Check} size={18} className="text-foreground" />}
+		</Pressable>
+	)
+}
+
+/** A small heading over a group of menu items, e.g. "Sort by". */
+export function MenuHeading({ children }: { children: string }) {
+	return (
+		<Text size="sm" className="px-3 pb-1 pt-2 text-foreground-muted">
+			{children}
+		</Text>
+	)
+}
+
+/** A thin line between groups of menu items. */
+export function MenuDivider() {
+	return <View className="mx-3 my-1 h-px bg-edge" />
+}
