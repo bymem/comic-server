@@ -101,7 +101,7 @@ export function usePageChrome() {
 }
 
 /** How far the compact bar's fade runs below its row. */
-const barFade = 32
+const barFade = 40
 
 /**
  * Once scrolled: a bar at the top with the back button, the page title in the middle and the page's
@@ -120,8 +120,8 @@ export function CompactBar({ store, visible }: { store: HeaderStore; visible: bo
 	return (
 		<Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.bar} pointerEvents="box-none">
 			<LinearGradient
-				colors={[background, `${background}e6`, `${background}00`]}
-				locations={[0, solid / (solid + barFade), 1]}
+				// One even fade from solid at the very top to clear below the buttons: no hard band
+				colors={[background, `${background}00`]}
 				style={{ position: 'absolute', top: 0, left: 0, right: 0, height: solid + barFade }}
 				pointerEvents="none"
 			/>
