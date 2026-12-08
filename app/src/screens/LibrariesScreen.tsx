@@ -11,8 +11,8 @@ import { Screen } from '~/components/Screen'
 import { Text } from '~/components/ui'
 
 /** Card height; the covers are a bit taller and run off its bottom edge. */
-const cardHeight = 200
-const coverHeight = 180
+const cardHeight = 150
+const coverHeight = 130
 const coverWidth = (coverHeight * 2) / 3
 /** Covers shown per card at most. */
 const maxCovers = 5
@@ -59,7 +59,7 @@ function LibraryCard({ library }: { library: LibraryDto }) {
 			)}
 			{width > 0 &&
 				items.map((series, index) => (
-					<View key={series.id} style={{ position: 'absolute', left: 16 + index * step, top: 36, width: coverWidth }}>
+					<View key={series.id} style={{ position: 'absolute', left: 16 + index * step, top: 28, width: coverWidth }}>
 						<Cover thumbnail={series.cover} title={series.name ?? ''} />
 					</View>
 				))}
