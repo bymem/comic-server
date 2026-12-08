@@ -42,6 +42,21 @@ export function WelcomeScreen() {
 	const [open, setOpen] = useState<Open>(picked ? { password: picked } : null)
 	const [editing, setEditing] = useState(false)
 
+	// No zooming on the login page (Safari zooms into fields and on taps); back to normal once signed in
+	useEffect(() => {
+		if (Platform.OS !== 'web') {
+			return
+		}
+		const meta = document.querySelector('meta[name="viewport"]')
+		const before = meta?.getAttribute('content')
+		meta?.setAttribute('content', `${before ?? 'width=device-width, initial-scale=1'}, maximum-scale=1, user-scalable=no`)
+		return () => {
+			if (before != null) {
+				meta?.setAttribute('content', before)
+			}
+		}
+	}, [])
+
 	const pick = async (user: DeviceUserDto) => {
 		if (editing) {
 			if (await confirm(`Remove ${user.username} from this device?`, 'They will need their password to log in here again.', 'Remove')) {
@@ -57,7 +72,16 @@ export function WelcomeScreen() {
 			<Image source={collage} contentFit="cover" style={StyleSheet.absoluteFill} />
 			{/* The collage fades towards the bottom, where the text sits, but never to solid: it still shows behind the buttons */}
 			<LinearGradient colors={[`${background}00`, `${background}99`, `${background}cc`]} locations={[0.2, 0.55, 1]} style={StyleSheet.absoluteFill} />
-			<ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: Math.max(insets.bottom, 12) }}>
+			<ScrollView
+				contentContainerStyle={{
+					flexGrow: 1,
+					justifyContent: 'flex-end',
+					paddingBottom: Math.max(insets.bottom, 12),
+					// Web: only the height left with the browser's bars showing, so Safari's floating bottom bar
+					// doesn't cover Edit on first load (the collage behind still fills the whole screen)
+					...(Platform.OS === 'web' && { flexGrow: 0, minHeight: '100svh' as unknown as number }),
+				}}
+			>
 				<View className="w-full max-w-md gap-6 self-center px-6">
 					<View className="gap-2">
 						<Text className="text-center text-2xl font-extrabold tablet:text-3xl">Your comics, at your fingertips</Text>
