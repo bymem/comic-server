@@ -87,7 +87,7 @@ export function CompactBar({ header, visible }: { header: HeaderInfo | null; vis
 	return (
 		<Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.bar}>
 			<Frosted intensity={50} opacity={0.7} className="border-b border-edge" style={{ paddingTop: insets.top }}>
-				<View className="h-14 flex-row items-center px-4 tablet:px-6">
+				<View className="h-14 flex-row items-center px-5 tablet:px-6">
 					{header.backTo && <BackButton backTo={header.backTo} label={header.backLabel} size={36} />}
 					<Text numberOfLines={1} className="absolute left-16 right-16 text-center font-semibold" aria-hidden>
 						{header.title}

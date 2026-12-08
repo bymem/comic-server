@@ -22,14 +22,14 @@ export function ListGroup({ title, footer, children, plain }: GroupProps) {
 	const rows = Children.toArray(children).filter(Boolean)
 	if (plain) {
 		return (
-			<View className="gap-2">
+			<View className="gap-3">
 				{title && <Text className="text-2xl font-extrabold">{title}</Text>}
 				{/* Out to the screen's edge, so the press highlight runs full width; rows pad back in */}
-				<View className="-mx-4 tablet:-mx-6">
+				<View className="-mx-5 tablet:-mx-6">
 					<PlainContext.Provider value={true}>
 						{rows.map((row, index) => (
 							<View key={index}>
-								{index > 0 && <View className="mx-4 border-t border-edge tablet:mx-6" />}
+								{index > 0 && <View className="mx-5 border-t border-edge tablet:mx-6" />}
 								{row}
 							</View>
 						))}
@@ -103,7 +103,8 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 	)
 
 	const plain = useContext(PlainContext)
-	const className = cn('min-h-12 flex-row items-center gap-3 px-4 py-3', plain && 'tablet:px-6')
+	// Plain rows: taller and roomier, lined up with the page's padding
+	const className = plain ? 'min-h-14 flex-row items-center gap-4 px-5 py-4 tablet:px-6' : 'min-h-12 flex-row items-center gap-3 px-4 py-3'
 	if (!onPress) {
 		return <View className={className}>{content}</View>
 	}

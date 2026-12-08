@@ -79,7 +79,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 					refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
 				>
 					{backdrop ? <Backdrop url={backdrop} /> : <Glow />}
-					<View className={cn('w-full gap-4 p-4 tablet:p-6', !wide && 'max-w-3xl')}>
+					<View className={cn('w-full gap-6 p-5 tablet:p-6', !wide && 'max-w-3xl')}>
 						<ScreenHeader {...header} />
 						{children}
 					</View>

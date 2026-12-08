@@ -51,7 +51,7 @@ export default function ListsScreen() {
 				<ListRow icon={BookmarkCheck} label="Want to read" onPress={() => router.push(href.list('want-to-read'))} />
 			</ListGroup>
 
-			<View className="gap-3">
+			<View className="gap-4">
 				<ListGroup plain title="Smart lists">
 					{smartLists.data?.map((list) => (
 						<ListRow
@@ -71,7 +71,7 @@ export default function ListsScreen() {
 				</Button>
 			</View>
 
-			<View className="gap-3">
+			<View className="gap-4">
 				<ListGroup plain title="Reading lists">
 					{lists.data?.map((list) => (
 						<ListRow
