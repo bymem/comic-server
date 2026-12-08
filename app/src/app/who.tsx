@@ -6,7 +6,7 @@ import { errorMessage } from '~/api/fetcher'
 import { authPinLogin, type DeviceUserDto } from '~/api/generated'
 import { AuthLayout } from '~/components/AuthLayout'
 import { Avatar } from '~/components/Avatar'
-import { PinBoxes } from '~/components/PinBoxes'
+import { PinLockSheet } from '~/components/PinLockSheet'
 import { Button, Icon, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { installId } from '~/lib/installId'
@@ -22,10 +22,6 @@ export default function WhoScreen() {
 	const forgetUser = useAuthStore((state) => state.forgetUser)
 	const [chosen, setChosen] = useState<DeviceUserDto>()
 	const [editing, setEditing] = useState(false)
-
-	if (chosen) {
-		return <PinEntry user={chosen} onBack={() => setChosen(undefined)} />
-	}
 
 	const pick = (user: DeviceUserDto) => {
 		if (user.hasPin) {
@@ -75,56 +71,31 @@ export default function WhoScreen() {
 			<Button variant="ghost" onPress={() => setEditing(!editing)}>
 				<Text className="text-foreground-brand">{editing ? 'Done' : 'Edit'}</Text>
 			</Button>
+			{chosen && <PinLogin user={chosen} onClose={() => setChosen(undefined)} />}
 		</AuthLayout>
 	)
 }
 
-function PinEntry({ user, onBack }: { user: DeviceUserDto; onBack: () => void }) {
+/** The lock-screen PIN sheet for one person; signing in moves the app on. */
+function PinLogin({ user, onClose }: { user: DeviceUserDto; onClose: () => void }) {
 	const signedIn = useAuthStore((state) => state.signedIn)
 	const loadDeviceUsers = useAuthStore((state) => state.loadDeviceUsers)
 	const showLogin = useAuthStore((state) => state.showLogin)
-	const [pin, setPin] = useState('')
-	const [error, setError] = useState<string>()
-	const [shake, setShake] = useState(0)
-	const [busy, setBusy] = useState(false)
 
-	// The last digit unlocks; no button needed
-	const submit = async (entered: string) => {
-		if (busy) {
-			return
-		}
-		setBusy(true)
-		setError(undefined)
+	const submit = async (pin: string) => {
 		try {
-			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin: entered, platform: 'Web' })
+			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin, platform: 'Web' })
 			signedIn(response.user!)
+			return null
 		} catch (e) {
-			setPin('')
-			setError(errorMessage(e))
-			setShake((count) => count + 1)
 			// The 5th wrong PIN blocked it here: this person needs the password now
 			await loadDeviceUsers()
 			if (!useAuthStore.getState().deviceUsers.some((item) => item.id === user.id && item.hasPin)) {
 				showLogin(user.username ?? undefined)
 			}
-		} finally {
-			setBusy(false)
+			return errorMessage(e)
 		}
 	}
 
-	return (
-		<AuthLayout title={user.username ?? ''}>
-			<View className="items-center">
-				<Avatar user={user} size={80} />
-			</View>
-			<PinBoxes label="PIN" value={pin} onChange={setPin} onComplete={submit} shake={shake} autoFocus disabled={busy} />
-			{error && <Text className="text-center text-fill-danger">{error}</Text>}
-			<Button variant="ghost" onPress={() => showLogin(user.username ?? undefined)}>
-				<Text className="text-foreground-brand">Use password</Text>
-			</Button>
-			<Button variant="ghost" onPress={onBack}>
-				<Text className="text-foreground-brand">Back</Text>
-			</Button>
-		</AuthLayout>
-	)
+	return <PinLockSheet user={user} onSubmit={submit} onUsePassword={() => showLogin(user.username ?? undefined)} onClose={onClose} />
 }
