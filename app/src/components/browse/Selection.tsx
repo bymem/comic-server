@@ -1,12 +1,15 @@
 import { SquareCheck } from 'lucide-react-native'
-import { createContext, useContext, useState } from 'react'
-import { View } from 'react-native'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { BatchActionsSheet } from '~/components/browse/BookActions'
+import { Frosted } from '~/components/Frosted'
 import { MenuItem } from '~/components/MenuButton'
 import { Button, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { cn } from '~/lib/utils'
+import { useTabBar } from '~/stores/tabBar'
 
 type Selection = {
 	selecting: boolean
@@ -34,6 +37,11 @@ export function useSelection() {
 	const [acting, setActing] = useState(false)
 	// The grid's books when select mode started, for "Select all"
 	const [allIds, setAllIds] = useState<string[]>([])
+	// The tab bar steps aside for the selection bar; back again when done or when the page closes
+	useEffect(() => {
+		useTabBar.getState().setSelecting(selecting)
+		return () => useTabBar.getState().setSelecting(false)
+	}, [selecting])
 
 	const toggle = (bookId: string) =>
 		setSelected((current) => {
@@ -81,16 +89,23 @@ export function SelectMenuItem({ selection, allIds }: { selection: ReturnType<ty
 	return <MenuItem icon={SquareCheck} label="Select books" onPress={() => selection.start(allIds)} />
 }
 
-/** Floating bar at the bottom while selecting: how many, and the actions. */
+/**
+ * The bar while selecting, in the phone tab bar's design and place (the tab bar steps aside meanwhile):
+ * the count, Select all, Cancel and Actions as the brand-coloured pill. Desktop: the same, centred at the bottom.
+ */
 function SelectionBar({ count, onSelectAll, onActions, onCancel }: { count: number; onSelectAll?: () => void; onActions: () => void; onCancel: () => void }) {
 	const insets = useSafeAreaInsets()
 	const desktop = useDesktopLayout()
-	// Phones: above the floating tab bar and Search button, which would cover it
-	const bottom = Math.max(insets.bottom, 12) + (desktop ? 0 : 72)
 	return (
-		<View className="absolute inset-x-0 bottom-0 items-center px-4" style={{ paddingBottom: bottom }} pointerEvents="box-none">
-			<View className="squircle w-full max-w-md flex-row items-center gap-3 rounded-2xl border border-edge bg-background p-2 pl-4 shadow-lg">
-				<Text className="flex-1 font-medium">{count === 0 ? 'Tap books to select them' : count === 1 ? '1 book selected' : `${count} books selected`}</Text>
+		<View
+			className={cn('absolute bottom-0 items-center', desktop ? 'inset-x-0 px-4' : 'left-4 right-4')}
+			style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+			pointerEvents="box-none"
+		>
+			<Frosted raised className={cn('w-full flex-row items-center gap-1 rounded-full border border-edge p-1.5 pl-5', desktop && 'max-w-md')} style={{ height: 60 }}>
+				<Text className="flex-1 font-semibold" numberOfLines={1}>
+					{count === 0 ? 'Select books' : `${count} selected`}
+				</Text>
 				{onSelectAll && (
 					<Button variant="ghost" size="sm" onPress={onSelectAll}>
 						<Text>Select all</Text>
@@ -99,10 +114,17 @@ function SelectionBar({ count, onSelectAll, onActions, onCancel }: { count: numb
 				<Button variant="ghost" size="sm" onPress={onCancel}>
 					<Text>Cancel</Text>
 				</Button>
-				<Button variant="brand" size="sm" onPress={onActions} disabled={count === 0}>
-					<Text>Actions</Text>
-				</Button>
-			</View>
+				{/* The tab bar's active-tab pill, in the brand colour: the main action here */}
+				<Pressable
+					onPress={onActions}
+					disabled={count === 0}
+					role="button"
+					aria-label="Actions"
+					className={cn('h-12 items-center justify-center rounded-full bg-fill-brand px-5 web:hover:opacity-90', count === 0 && 'opacity-50')}
+				>
+					<Text className="font-semibold text-foreground-on-fill">Actions</Text>
+				</Pressable>
+			</Frosted>
 		</View>
 	)
 }

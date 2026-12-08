@@ -39,6 +39,8 @@ export default function TabsLayout() {
 	const showSearch = useSearchOverlay((state) => state.show)
 	const bottom = Math.max(insets.bottom, 12)
 	const bar = usePhoneTabBar()
+	// A page in select mode puts its selection bar here instead
+	const selecting = useTabBar((state) => state.selecting)
 
 	if (desktop) {
 		return (
@@ -75,8 +77,9 @@ export default function TabsLayout() {
 				<TabList asChild>
 					{/* box-none: folded, the empty space beside the round button lets taps through to the page */}
 					<View
-						pointerEvents="box-none"
-						style={{ position: 'absolute', left: 16, bottom, width: bar.fullWidth, height: barHeight, flexDirection: 'row', justifyContent: 'space-between' }}
+						pointerEvents={selecting ? 'none' : 'box-none'}
+						// Hidden, not removed, while selecting: expo-router needs the tab list mounted
+						style={{ position: 'absolute', left: 16, bottom, width: bar.fullWidth, height: barHeight, flexDirection: 'row', justifyContent: 'space-between', opacity: selecting ? 0 : 1 }}
 					>
 						{/* The glass: shrinks to a circle when folded */}
 						<Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: barHeight / 2, overflow: 'hidden' }, bar.glassStyle]}>
@@ -96,11 +99,13 @@ export default function TabsLayout() {
 						)}
 					</View>
 				</TabList>
-				<Pressable onPress={showSearch} aria-label="Search" role="button" className="absolute right-4 h-14 w-14" style={{ bottom: bottom + 2 }}>
-					<FrostedCircle size={56}>
-						<Icon as={Search} size={22} className="text-foreground" />
-					</FrostedCircle>
-				</Pressable>
+				{!selecting && (
+					<Pressable onPress={showSearch} aria-label="Search" role="button" className="absolute right-4 h-14 w-14" style={{ bottom: bottom + 2 }}>
+						<FrostedCircle size={56}>
+							<Icon as={Search} size={22} className="text-foreground" />
+						</FrostedCircle>
+					</Pressable>
+				)}
 				<SearchOverlay />
 			</Tabs>
 		</FoldContext.Provider>
