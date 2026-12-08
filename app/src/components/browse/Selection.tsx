@@ -1,4 +1,4 @@
-import { SquareCheck } from 'lucide-react-native'
+import { CheckCheck, type LucideIcon, SquareCheck, X } from 'lucide-react-native'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BatchActionsSheet } from '~/components/browse/BookActions'
 import { Frosted } from '~/components/Frosted'
 import { MenuItem } from '~/components/MenuButton'
-import { Button, Text } from '~/components/ui'
+import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { useTabBar } from '~/stores/tabBar'
@@ -102,18 +102,12 @@ function SelectionBar({ count, onSelectAll, onActions, onCancel }: { count: numb
 			style={{ paddingBottom: Math.max(insets.bottom, 12) }}
 			pointerEvents="box-none"
 		>
-			<Frosted raised className={cn('w-full flex-row items-center gap-1 rounded-full border border-edge p-1.5 pl-5', desktop && 'max-w-md')} style={{ height: 60 }}>
+			<Frosted raised className={cn('w-full flex-row items-center gap-1 rounded-full border border-edge p-1.5', desktop && 'max-w-md')} style={{ height: 60 }}>
+				<BarIcon icon={X} label="Cancel" onPress={onCancel} />
 				<Text className="flex-1 font-semibold" numberOfLines={1}>
 					{count === 0 ? 'Select books' : `${count} selected`}
 				</Text>
-				{onSelectAll && (
-					<Button variant="ghost" size="sm" onPress={onSelectAll}>
-						<Text>Select all</Text>
-					</Button>
-				)}
-				<Button variant="ghost" size="sm" onPress={onCancel}>
-					<Text>Cancel</Text>
-				</Button>
+				{onSelectAll && <BarIcon icon={CheckCheck} label="Select all" onPress={onSelectAll} />}
 				{/* The tab bar's active-tab pill, in the brand colour: the main action here */}
 				<Pressable
 					onPress={onActions}
@@ -126,5 +120,19 @@ function SelectionBar({ count, onSelectAll, onActions, onCancel }: { count: numb
 				</Pressable>
 			</Frosted>
 		</View>
+	)
+}
+
+/** A 48 px icon button inside the selection bar, the size of the tab bar's buttons. */
+function BarIcon({ icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
+	return (
+		<Pressable
+			onPress={onPress}
+			role="button"
+			aria-label={label}
+			className="h-12 w-12 items-center justify-center rounded-full active:bg-black/10 web:hover:bg-black/10 dark:active:bg-white/10 dark:web:hover:bg-white/10"
+		>
+			<Icon as={icon} size={22} className="text-foreground" />
+		</Pressable>
 	)
 }
