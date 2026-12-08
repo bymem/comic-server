@@ -1,8 +1,10 @@
 import { BookOpen } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import type { ThumbnailDto } from '~/api/generated'
+import { Cover } from '~/components/browse/Cover'
 import { MarkToggle } from '~/components/browse/MarkButtons'
 import { FrostedPill } from '~/components/FrostedPill'
 import { useHeroHeight } from '~/components/PageChrome'
@@ -17,15 +19,32 @@ const frameHeader = 44 + 24
  * The top of a book or series page: open, so the page's cover shows through (PageCover), with the header
  * at the top and the title centred at its foot, then the page's lines and genre pills (children).
  * Pass `header` when the page draws its own (a grid page); without it the frame's header sits above.
+ * With `card` the whole cover is shown as a centred card above the title instead (a book).
  */
-export function DetailTop({ header, title, children }: { header?: ReactNode; title: string; children?: ReactNode }) {
+export function DetailTop({
+	header,
+	title,
+	card,
+	children,
+}: {
+	header?: ReactNode
+	title: string
+	card?: { thumbnail?: ThumbnailDto | null; progress?: number }
+	children?: ReactNode
+}) {
 	const insets = useSafeAreaInsets()
 	const { padding } = useGrid()
+	const { width } = useWindowDimensions()
 	// Down to the foot of the cover's clear part, from where the page's content starts
 	const height = useHeroHeight() - insets.top - padding - (header ? 0 : frameHeader)
 	return (
-		<View className="justify-between gap-5" style={{ minHeight: height }}>
-			{header ?? <View />}
+		<View className="justify-between gap-5" style={{ minHeight: card ? undefined : height }}>
+			{header ?? (card ? null : <View />)}
+			{card && (
+				<View className="self-center" style={{ width: Math.min(Math.round(width * 0.6), 280) }}>
+					<Cover thumbnail={card.thumbnail} title={title} detail progress={card.progress} />
+				</View>
+			)}
 			<View className="items-center gap-2">
 				<Text className="text-center text-3xl font-extrabold tablet:text-4xl">{title}</Text>
 				{children}

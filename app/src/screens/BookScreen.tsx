@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { type BookDetailDto, BookKind, collectionsBatch, useBooksGet } from '~/api/generated'
+import { readingPercentage } from '~/components/browse/Cover'
 import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
@@ -55,6 +56,7 @@ export default function BookScreen() {
 			compactTitle={data?.title ?? ''}
 			backTo={data ? href.series(data.seriesId!) : href.root}
 			cover={data?.thumbnail?.url}
+			dimCover
 			onRefresh={book.refetch}
 			refreshing={book.isRefetching}
 			actions={
@@ -77,7 +79,7 @@ export default function BookScreen() {
 			{book.isError && <Text className="text-fill-danger">This book isn't available.</Text>}
 			{data && (
 				<>
-					<DetailTop title={data.title ?? ''}>
+					<DetailTop title={data.title ?? ''} card={{ thumbnail: data.thumbnail, progress: readingPercentage(data.progress) }}>
 						<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link">
 							<DetailLine>{[data.seriesName + (data.number ? ` #${data.number}` : ''), ...subtitle(data)].join(' · ')}</DetailLine>
 						</Pressable>

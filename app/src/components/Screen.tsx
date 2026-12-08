@@ -67,9 +67,11 @@ type ScreenProps = Props & {
 	backdrop?: string | null
 	/** A cover behind the whole page (a book), fixed while it scrolls; instead of the backdrop or glow. */
 	cover?: string | null
+	/** Tone the cover's top down too (the page shows the cover itself on top). */
+	dimCover?: boolean
 }
 
-export function Screen({ children, onRefresh, refreshing = false, wide, backdrop, cover, ...header }: ScreenProps) {
+export function Screen({ children, onRefresh, refreshing = false, wide, backdrop, cover, dimCover, ...header }: ScreenProps) {
 	const insets = useSafeAreaInsets()
 	const desktop = useDesktopLayout()
 	const chrome = usePageChrome()
@@ -77,7 +79,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 	return (
 		<PageHeaderContext.Provider value={chrome.setHeader}>
 			<View className="flex-1 bg-background">
-				{cover && <PageCover url={cover} scrollY={chrome.scrollY} />}
+				{cover && <PageCover url={cover} scrollY={chrome.scrollY} dim={dimCover} />}
 				<ScrollView
 					className="flex-1"
 					// Phones: room below the content for the floating tab bar

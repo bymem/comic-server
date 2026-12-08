@@ -190,8 +190,9 @@ export function useHeroHeight() {
  * A book's or series' cover behind the whole page, barely blurred and fixed while the page scrolls.
  * A shade over it scrolls with the page: clear at the top (the cover shows as a hero), fading in towards
  * the title, then the page's colour for the rest, see-through enough that the cover still shows.
+ * `dim`: the top is toned down too, for a page that shows the cover itself on top (a book).
  */
-export function PageCover({ url, scrollY }: { url: string; scrollY: RNAnimated.Value }) {
+export function PageCover({ url, scrollY, dim }: { url: string; scrollY: RNAnimated.Value; dim?: boolean }) {
 	const background = usePageBackground()
 	const hero = useHeroHeight()
 	// Moves up as the page scrolls down (never down past its start on a pull-to-refresh bounce)
@@ -200,7 +201,7 @@ export function PageCover({ url, scrollY }: { url: string; scrollY: RNAnimated.V
 		<View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
 			<Image source={{ uri: url }} blurRadius={2} transition={300} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} />
 			<RNAnimated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: hero, transform: [{ translateY }] }}>
-				<LinearGradient colors={[`${background}00`, `${background}b3`, `${background}d9`]} locations={[0.35, 0.7, 1]} style={StyleSheet.absoluteFill} />
+				<LinearGradient colors={[`${background}${dim ? '8c' : '00'}`, `${background}b3`, `${background}d9`]} locations={[0.35, 0.7, 1]} style={StyleSheet.absoluteFill} />
 				<View style={{ position: 'absolute', top: hero, left: 0, right: 0, height: 100000, backgroundColor: `${background}d9` }} />
 			</RNAnimated.View>
 		</View>
