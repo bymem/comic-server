@@ -156,7 +156,7 @@ function SearchPanel() {
 												className="squircle flex-row items-center gap-3 rounded-2xl p-1.5 active:bg-background-surface web:hover:bg-background-surface"
 											>
 												<View className="w-12">
-													<Cover thumbnail={book.thumbnail} title={book.title ?? ''} small />
+													<Cover thumbnail={book.thumbnail} title={book.title ?? ''} />
 												</View>
 												<View className="flex-1">
 													<Text className="font-medium" numberOfLines={1}>

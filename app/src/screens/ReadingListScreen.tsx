@@ -160,7 +160,7 @@ function BookRow({ book }: { book: BookDto }) {
 	return (
 		<View className="flex-1 flex-row items-center gap-3">
 			<View className="w-10">
-				<Cover thumbnail={book.thumbnail} title={book.title ?? ''} small />
+				<Cover thumbnail={book.thumbnail} title={book.title ?? ''} />
 			</View>
 			<View className="flex-1">
 				<Text className="font-medium" numberOfLines={1}>

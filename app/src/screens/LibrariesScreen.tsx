@@ -59,8 +59,9 @@ function LibraryCard({ library }: { library: LibraryDto }) {
 			)}
 			{width > 0 &&
 				items.map((series, index) => (
-					<View key={series.id} style={{ position: 'absolute', left: 16 + index * step, top: 28, width: coverWidth }}>
-						<Cover thumbnail={series.cover} title={series.name ?? ''} />
+					// Bottoms line up below the card's edge, so taller covers reach higher (each keeps its own shape)
+					<View key={series.id} style={{ position: 'absolute', left: 16 + index * step, bottom: cardHeight - 28 - coverHeight, width: coverWidth }}>
+						<Cover thumbnail={series.cover} title={series.name ?? ''} natural />
 					</View>
 				))}
 			{/* Darkens the bottom so the name reads over any cover */}

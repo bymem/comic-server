@@ -163,7 +163,8 @@ function HeroCard({ book, width, active, onPress }: { book: BookDto; width: numb
 			className={cn('web:hover:opacity-95', !active && 'opacity-60')}
 		>
 			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} detail />
-			<View className="squircle absolute inset-0 justify-end overflow-hidden rounded-[20px]" pointerEvents="none">
+			{/* Same corners as the cover under it (they scale with its width) */}
+			<View className="squircle absolute inset-0 justify-end overflow-hidden" style={{ borderRadius: Math.round(width * 0.12) }} pointerEvents="none">
 				<LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} style={[StyleSheet.absoluteFill, { top: '45%' }]} />
 				<View className="gap-1.5 p-4">
 					<Text className="text-xl font-bold text-white" numberOfLines={2}>

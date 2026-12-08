@@ -47,7 +47,7 @@ export default function MarkedForDeletionScreen() {
 							key={book.id}
 							leading={
 								<View className="w-10">
-									<Cover thumbnail={book.thumbnail} title={book.title ?? ''} small />
+									<Cover thumbnail={book.thumbnail} title={book.title ?? ''} />
 								</View>
 							}
 							label={book.title ?? ''}
