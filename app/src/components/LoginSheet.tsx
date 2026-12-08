@@ -71,8 +71,8 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 			</Animated.View>
 			<KeyboardAvoidingView
 				behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-				// Floats free of the edges, aligned to the bottom (above the home bar); wider screens: centred
-				style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', padding: wide ? 32 : 12, paddingBottom: wide ? 32 : Math.max(insets.bottom, 12) }}
+				// Floats free of the edges with the pages' padding around it, aligned to the bottom (above the home bar); wider screens: centred
+				style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', padding: wide ? 32 : 20, paddingBottom: wide ? 32 : Math.max(insets.bottom, 20) }}
 				pointerEvents="box-none"
 			>
 				<Animated.View style={{ width: '100%', maxWidth: wide ? 440 : undefined, transform: [{ translateY: slide }] }}>

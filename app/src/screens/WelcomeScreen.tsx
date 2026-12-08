@@ -55,9 +55,9 @@ export function WelcomeScreen() {
 	return (
 		<View className="flex-1 bg-background">
 			<Image source={collage} contentFit="cover" style={StyleSheet.absoluteFill} />
-			{/* The collage fades into the page towards the bottom, where the text sits */}
-			<LinearGradient colors={[`${background}00`, `${background}cc`, background]} locations={[0.2, 0.55, 0.8]} style={StyleSheet.absoluteFill} />
-			<ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
+			{/* The collage fades towards the bottom, where the text sits, but never to solid: it still shows behind the buttons */}
+			<LinearGradient colors={[`${background}00`, `${background}99`, `${background}cc`]} locations={[0.2, 0.55, 1]} style={StyleSheet.absoluteFill} />
+			<ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: Math.max(insets.bottom, 12) }}>
 				<View className="w-full max-w-md gap-6 self-center px-6">
 					<View className="gap-2">
 						<Text className="text-center text-2xl font-extrabold tablet:text-3xl">Your comics, at your fingertips</Text>
@@ -90,16 +90,18 @@ export function WelcomeScreen() {
 						</View>
 					)}
 
-					<View className="gap-2">
+					<View className="items-center gap-1">
 						{!editing && (
-							<Button variant="brand" className="h-12 rounded-full" onPress={() => setOpen({ password: '' })}>
+							<Button variant="brand" className="h-12 w-full rounded-full" onPress={() => setOpen({ password: '' })}>
 								<Text>Sign in</Text>
 							</Button>
 						)}
 						{deviceUsers.length > 0 && (
-							<Button variant="ghost" onPress={() => setEditing(!editing)}>
-								<Text className="text-foreground-brand">{editing ? 'Done' : 'Edit'}</Text>
-							</Button>
+							<Pressable onPress={() => setEditing(!editing)} role="button" className="px-3 py-1.5">
+								<Text size="sm" className="font-semibold text-foreground-brand">
+									{editing ? 'Done' : 'Edit'}
+								</Text>
+							</Pressable>
 						)}
 					</View>
 				</View>
