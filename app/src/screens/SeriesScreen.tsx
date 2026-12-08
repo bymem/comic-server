@@ -167,8 +167,8 @@ function SeriesTitle({ series, center }: { series: SeriesDetailDto; center?: boo
 function SeriesActions({ series, center }: { series: SeriesDetailDto; center?: boolean }) {
 	const next = series.continue
 	return (
-		<View className={cn('flex-row items-start gap-6', center && 'justify-center')}>
-			<MarkToggle mark="favorite" target="series" id={series.id!} on={series.favorite} caption />
+		<View className={cn('flex-row items-center gap-6', center && 'justify-center')}>
+			<MarkToggle mark="favorite" target="series" id={series.id!} on={series.favorite} />
 			{next && (
 				<Button
 					variant="brand"
@@ -185,7 +185,7 @@ function SeriesActions({ series, center }: { series: SeriesDetailDto; center?: b
 					</Text>
 				</Button>
 			)}
-			<MarkToggle mark="wantToRead" target="series" id={series.id!} on={series.wantToRead} caption />
+			<MarkToggle mark="wantToRead" target="series" id={series.id!} on={series.wantToRead} />
 		</View>
 	)
 }

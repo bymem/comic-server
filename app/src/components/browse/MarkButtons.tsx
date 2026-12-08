@@ -29,8 +29,8 @@ export function MarkButtons({ target, id, favorite = false, wantToRead = false }
 	)
 }
 
-/** One mark as a round toggle: the heart (Favorite) or the bookmark (Want to read); `caption` shows its name under it. */
-export function MarkToggle({ mark, target, id, on = false, caption }: { mark: Mark; target: MarkTarget; id: string; on?: boolean; caption?: boolean }) {
+/** One mark as a round toggle: the heart (Favorite) or the bookmark (Want to read). */
+export function MarkToggle({ mark, target, id, on = false }: { mark: Mark; target: MarkTarget; id: string; on?: boolean }) {
 	const setMark = useSetMark()
 	const [checked, setChecked] = useState(on)
 	useEffect(() => setChecked(on), [on])
@@ -46,8 +46,8 @@ export function MarkToggle({ mark, target, id, on = false, caption }: { mark: Ma
 	}
 
 	return mark === 'favorite' ? (
-		<RoundButton icon={Heart} label="Favorite" caption={caption} checked={checked} activeClassName="text-fill-danger" fillWhenChecked onPress={toggle} />
+		<RoundButton icon={Heart} label="Favorite" checked={checked} activeClassName="text-fill-danger" fillWhenChecked onPress={toggle} />
 	) : (
-		<RoundButton icon={checked ? BookmarkCheck : BookmarkPlus} label="Want to read" caption={caption} checked={checked} onPress={toggle} />
+		<RoundButton icon={checked ? BookmarkCheck : BookmarkPlus} label="Want to read" checked={checked} onPress={toggle} />
 	)
 }

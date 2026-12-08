@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { Pressable } from 'react-native'
 
 import { FrostedCircle } from '~/components/FrostedCircle'
-import { Icon, Text } from '~/components/ui'
+import { Icon } from '~/components/ui'
 import { cn } from '~/lib/utils'
 
 type Props = {
@@ -17,12 +17,10 @@ type Props = {
 	fillWhenChecked?: boolean
 	disabled?: boolean
 	size?: number
-	/** Show the label as small text under the circle (e.g. beside a page's main button). */
-	caption?: boolean
 }
 
 /** A round frosted icon button: the app's FrostedCircle with an icon, e.g. Favorite or About on a series page. */
-export function RoundButton({ icon, label, onPress, checked, activeClassName = 'text-foreground-brand', fillWhenChecked, disabled, size = 44, caption }: Props) {
+export function RoundButton({ icon, label, onPress, checked, activeClassName = 'text-foreground-brand', fillWhenChecked, disabled, size = 44 }: Props) {
 	return (
 		<Pressable
 			onPress={onPress}
@@ -30,16 +28,11 @@ export function RoundButton({ icon, label, onPress, checked, activeClassName = '
 			role={checked === undefined ? 'button' : 'checkbox'}
 			aria-checked={checked}
 			aria-label={label}
-			className={cn('items-center gap-1 web:hover:opacity-80', disabled && 'opacity-50')}
+			className={cn('web:hover:opacity-80', disabled && 'opacity-50')}
 		>
 			<FrostedCircle size={size}>
 				<Icon as={icon} size={size * 0.45} className={checked ? activeClassName : 'text-foreground'} fill={checked && fillWhenChecked ? 'currentColor' : 'none'} />
 			</FrostedCircle>
-			{caption && (
-				<Text size="xs" className="text-foreground-muted" aria-hidden>
-					{label}
-				</Text>
-			)}
 		</Pressable>
 	)
 }
