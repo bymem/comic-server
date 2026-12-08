@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, LogOut, ScrollText, Server, Tag, Trash2, Users } from 'lucide-react-native'
+import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, ListOrdered, LogOut, ScrollText, Server, Tag, Trash2, Users } from 'lucide-react-native'
 import { Pressable, View } from 'react-native'
 
 import { useLibrariesList } from '~/api/generated'
@@ -33,6 +33,7 @@ export default function SettingsScreen() {
 					onPress={() => router.push('/settings/account')}
 				/>
 				<ListRow icon={ChartColumn} label="Reading stats" description="Time read, pages and finished books" onPress={() => router.push('/settings/stats')} />
+				<ListRow icon={ListOrdered} label="Lists" description="New lists and their order on Home" onPress={() => router.push('/settings/lists')} />
 				<ListRow icon={KeyRound} label="App passwords" description="For reader apps like Panels or Chunky" onPress={() => router.push('/settings/app-passwords')} />
 			</ListGroup>
 

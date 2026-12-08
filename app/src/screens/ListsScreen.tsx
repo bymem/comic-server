@@ -1,38 +1,34 @@
 import { router } from 'expo-router'
-import { ArrowUpDown, BookmarkCheck, Heart, ListFilter, ListOrdered, Plus } from 'lucide-react-native'
-import { useState } from 'react'
+import { Settings2 } from 'lucide-react-native'
 import { View } from 'react-native'
 
-import { readingListsCreate, useReadingListsList, useSmartListsList } from '~/api/generated'
-import { useRefreshReadingLists } from '~/components/browse/ReadingListPicker'
-import { ListGroup, ListRow } from '~/components/List'
-import { ReorderList } from '~/components/ReorderList'
+import {
+	type MarkedItemsDto,
+	type ReadingListDto,
+	type SmartListDto,
+	useCollectionsFavorites,
+	useCollectionsWantToRead,
+	useReadingListsGet,
+	useReadingListsList,
+	useSmartListsBooks,
+	useSmartListsList,
+} from '~/api/generated'
+import { type CardCover, CoverCard, maxCardCovers } from '~/components/browse/CoverCard'
+import { RoundButton } from '~/components/RoundButton'
 import { Screen } from '~/components/Screen'
-import { Sheet } from '~/components/Sheet'
-import { Button, Icon, RawInput, Text } from '~/components/ui'
-import { useSmartListPins } from '~/hooks/useSmartListPins'
+import { Text } from '~/components/ui'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 
-/** The Lists tab (spec 6.7), also Library → Lists: Favorites and Want to read first, then smart lists, then reading lists. */
+/**
+ * The Lists tab (spec 6.7), also Library → Lists: a card per list, like the libraries. Favorites and
+ * Want to read first, then smart lists, then reading lists. Making lists is in Settings → Lists.
+ */
 export default function ListsScreen() {
 	const lists = useReadingListsList()
 	const smartLists = useSmartListsList()
-	const pins = useSmartListPins()
-	const [ordering, setOrdering] = useState(false)
-	const refresh = useRefreshReadingLists()
+	const favorites = useCollectionsFavorites()
+	const wantToRead = useCollectionsWantToRead()
 	const href = useBrowseHref()
-	const [name, setName] = useState('')
-
-	const create = async () => {
-		const clean = name.trim()
-		if (!clean) {
-			return
-		}
-		const list = await readingListsCreate({ name: clean })
-		setName('')
-		await refresh()
-		router.push(href.list(`reading-list/${list.id}`))
-	}
 
 	return (
 		<Screen
@@ -40,82 +36,62 @@ export default function ListsScreen() {
 			// Opened from the Library page: a back button to it (the Lists tab is a tab's first page)
 			backTo={href.lists === '/lists' ? undefined : '/library'}
 			backLabel="Library"
+			actions={<RoundButton icon={Settings2} label="List settings" onPress={() => router.push('/settings/lists')} />}
 			onRefresh={() => {
 				lists.refetch()
 				smartLists.refetch()
+				favorites.refetch()
+				wantToRead.refetch()
 			}}
 			refreshing={lists.isRefetching || smartLists.isRefetching}
 		>
-			<ListGroup plain>
-				<ListRow icon={Heart} label="Favorites" onPress={() => router.push(href.list('favorites'))} />
-				<ListRow icon={BookmarkCheck} label="Want to read" onPress={() => router.push(href.list('want-to-read'))} />
-			</ListGroup>
+			<CoverCard title="Favorites" covers={markedCovers(favorites.data)} onPress={() => router.push(href.list('favorites'))} />
+			<CoverCard title="Want to read" covers={markedCovers(wantToRead.data)} onPress={() => router.push(href.list('want-to-read'))} />
 
-			<View className="gap-4">
-				<ListGroup plain title="Smart lists">
-					{smartLists.data?.map((list) => (
-						<ListRow
-							key={list.id}
-							icon={ListFilter}
-							label={list.name ?? ''}
-							description={[list.pinPosition != null ? 'On Home' : undefined, list.description].filter(Boolean).join(' · ') || undefined}
-							onPress={() => router.push(href.list(`smart/${list.id}`))}
-						/>
-					))}
-					{pins.pinned.length > 1 && <ListRow icon={ArrowUpDown} label="Order on Home" onPress={() => setOrdering(true)} />}
-				</ListGroup>
-				{smartLists.data?.length === 0 && <Text className="text-foreground-muted">Smart lists collect books by rules, e.g. "unread books by Alan Moore".</Text>}
-				<Button variant="outline" onPress={() => router.push(href.list('smart/new'))} className="flex-row gap-2 self-start">
-					<Icon as={Plus} size={18} className="text-foreground" />
-					<Text>New smart list</Text>
-				</Button>
-			</View>
+			<Section title="Smart lists" empty={smartLists.data?.length === 0 ? 'Smart lists collect books by rules, e.g. "unread books by Alan Moore". Make one in Settings → Lists.' : undefined}>
+				{smartLists.data?.map((list) => (
+					<SmartListCard key={list.id} list={list} />
+				))}
+			</Section>
 
-			<View className="gap-4">
-				<ListGroup plain title="Reading lists">
-					{lists.data?.map((list) => (
-						<ListRow
-							key={list.id}
-							icon={ListOrdered}
-							label={list.name ?? ''}
-							description={progressText(list.bookCount ?? 0, list.finishedCount ?? 0)}
-							onPress={() => router.push(href.list(`reading-list/${list.id}`))}
-						/>
-					))}
-				</ListGroup>
-				{lists.data?.length === 0 && <Text className="text-foreground-muted">No reading lists yet. Make one below, or use "Add to list" on a book.</Text>}
-				<View className="flex-row gap-2 pt-1">
-					<RawInput value={name} onChangeText={setName} placeholder="New reading list" aria-label="New reading list name" onSubmitEditing={create} className="flex-1" />
-					<Button variant="brand" onPress={create} disabled={!name.trim()}>
-						<Text>Create</Text>
-					</Button>
-				</View>
-			</View>
-			{ordering && (
-				<Sheet title="Order on Home" onClose={() => setOrdering(false)}>
-					<View className="squircle overflow-hidden rounded-xl bg-background-surface">
-						<ReorderList
-							key={pins.pinned.map((list) => list.id).join()}
-							items={pins.pinned}
-							keyOf={(list) => list.id!}
-							rowHeight={52}
-							onReorder={(ordered) => pins.reorder(ordered.map((list) => list.id!))}
-							renderRow={(list) => <Text className="px-4">{list.name}</Text>}
-						/>
-					</View>
-				</Sheet>
-			)}
+			<Section title="Reading lists" empty={lists.data?.length === 0 ? 'No reading lists yet. Make one in Settings → Lists, or use "Add to list" on a book.' : undefined}>
+				{lists.data?.map((list) => (
+					<ReadingListCard key={list.id} list={list} />
+				))}
+			</Section>
 		</Screen>
 	)
 }
 
-/** "Empty", "12 books", "3 of 12 read", "All 12 read" */
-function progressText(books: number, finished: number): string {
-	if (books === 0) {
-		return 'Empty'
-	}
-	if (finished === 0) {
-		return books === 1 ? '1 book' : `${books} books`
-	}
-	return finished === books ? `All ${books} read` : `${finished} of ${books} read`
+/** A heading with its cards (the plain list's heading style). */
+function Section({ title, empty, children }: { title: string; empty?: string; children: React.ReactNode }) {
+	return (
+		<View className="gap-4">
+			<Text className="text-2xl font-extrabold">{title}</Text>
+			{empty && <Text className="text-foreground-muted">{empty}</Text>}
+			{children}
+		</View>
+	)
+}
+
+/** Favorites / Want to read: series first, then books, as on their pages. */
+function markedCovers(data: MarkedItemsDto | undefined): CardCover[] {
+	return [
+		...(data?.series ?? []).map((series) => ({ key: `s${series.id}`, title: series.name ?? '', thumbnail: series.cover })),
+		...(data?.books ?? []).map((book) => ({ key: `b${book.id}`, title: book.title ?? '', thumbnail: book.thumbnail })),
+	]
+}
+
+function SmartListCard({ list }: { list: SmartListDto }) {
+	const href = useBrowseHref()
+	const books = useSmartListsBooks(list.id!, { limit: maxCardCovers })
+	const covers = (books.data?.items ?? []).map((item) => ({ key: item.book!.id!, title: item.book!.title ?? '', thumbnail: item.book!.thumbnail }))
+	return <CoverCard title={list.name ?? ''} covers={covers} onPress={() => router.push(href.list(`smart/${list.id}`))} />
+}
+
+function ReadingListCard({ list }: { list: ReadingListDto }) {
+	const href = useBrowseHref()
+	const detail = useReadingListsGet(list.id!)
+	const covers = (detail.data?.books ?? []).slice(0, maxCardCovers).map((book) => ({ key: book.id!, title: book.title ?? '', thumbnail: book.thumbnail }))
+	return <CoverCard title={list.name ?? ''} covers={covers} onPress={() => router.push(href.list(`reading-list/${list.id}`))} />
 }
