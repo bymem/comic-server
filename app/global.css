@@ -17,7 +17,8 @@
 		--background-surface-secondary: #f2f2f3;
 		--background-opaque: hsla(0, 0%, 100%, 0.65);
 
-		--edge: #e9eaeb;
+		/* Translucent, so lines and faded text take on the backdrop's colour (gradients, blurred covers) */
+		--edge: rgba(0, 0, 0, 0.09);
 		--edge-brand: #cf9977;
 		--edge-danger: #b02a29;
 		--edge-info: #3f89ca;
@@ -46,7 +47,7 @@
 		--foreground: #000000;
 		--foreground-brand: #c48259;
 		--foreground-disabled: #93979d;
-		--foreground-muted: #414347;
+		--foreground-muted: rgba(0, 0, 0, 0.7);
 		--foreground-on-inverse: #f6f6f7;
 		--foreground-on-fill: #ffffff;
 		--foreground-subtle: #3a3b3e;
@@ -70,7 +71,8 @@
 		--background-surface-secondary: #1d1a1c;
 		--background-opaque: hsla(0, 0%, 0%, 0.65);
 
-		--edge: #262125;
+		/* Translucent white: grey on black, tinted over gradients and blurred covers */
+		--edge: rgba(255, 255, 255, 0.12);
 		--edge-brand: #cf9977;
 		--edge-danger: #b02a29;
 		--edge-info: #3f89ca;
@@ -99,7 +101,7 @@
 		--foreground: #f5f3ef;
 		--foreground-brand: #c48259;
 		--foreground-disabled: #898d94;
-		--foreground-muted: #898d94;
+		--foreground-muted: rgba(255, 255, 255, 0.6);
 		--foreground-on-inverse: #161719;
 		--foreground-on-fill: #ffffff;
 		--foreground-subtle: #d1d3d5;
