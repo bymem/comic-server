@@ -138,6 +138,9 @@ function SeriesHero({ series, header }: { series?: SeriesDetailDto; header: Reac
 	)
 }
 
+/** Genre pills under a series' name: its most common ones (the server sends them most common first). */
+const maxGenres = 3
+
 /** Name, "library · n books" and the genres as pills (centred on phones, over the cover). */
 function SeriesTitle({ series, center }: { series: SeriesDetailDto; center?: boolean }) {
 	const align = center ? 'text-center' : undefined
@@ -147,9 +150,11 @@ function SeriesTitle({ series, center }: { series: SeriesDetailDto; center?: boo
 			<Text className={cn('text-foreground-muted', align)}>{[series.libraryName, count(series.bookCount, 'book')].filter(Boolean).join(' · ')}</Text>
 			{!!series.genres?.length && (
 				<View className={cn('flex-row flex-wrap gap-2 pt-1', center && 'justify-center')}>
-					{series.genres.map((genre) => (
-						<FrostedPill key={genre} className="px-3 py-1">
-							<Text size="sm">{genre}</Text>
+					{series.genres.slice(0, maxGenres).map((genre) => (
+						<FrostedPill key={genre} className="max-w-full px-3 py-1">
+							<Text size="sm" numberOfLines={1}>
+								{genre}
+							</Text>
 						</FrostedPill>
 					))}
 				</View>
@@ -165,10 +170,18 @@ function SeriesActions({ series, center }: { series: SeriesDetailDto; center?: b
 		<View className={cn('flex-row items-start gap-6', center && 'justify-center')}>
 			<MarkToggle mark="favorite" target="series" id={series.id!} on={series.favorite} caption />
 			{next && (
-				<Button variant="brand" size="lg" onPress={() => router.push(`/read/${next.bookId}`)} className="h-14 min-w-40 max-w-56 flex-row gap-2">
+				<Button
+					variant="brand"
+					size="lg"
+					onPress={() => router.push(`/read/${next.bookId}`)}
+					// Books without a number would put their whole title here: just "Read" / "Continue" then
+					aria-label={`${next.started ? 'Continue' : 'Read'} ${next.number ? `#${next.number}` : next.title}`}
+					className="h-14 min-w-40 shrink flex-row gap-2"
+					style={{ maxWidth: 224 }}
+				>
 					<Icon as={BookOpen} size={20} className="text-foreground-on-fill" />
 					<Text numberOfLines={1} className="shrink">
-						{`${next.started ? 'Continue' : 'Read'} ${next.number ? `#${next.number}` : next.title}`}
+						{`${next.started ? 'Continue' : 'Read'}${next.number ? ` #${next.number}` : ''}`}
 					</Text>
 				</Button>
 			)}

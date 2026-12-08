@@ -50,7 +50,7 @@ public class SeriesDetailDto : SeriesDto
 
     public List<string> Tags { get; set; }
 
-    /// <summary>Every genre its books have (from their metadata), each once, A–Z.</summary>
+    /// <summary>Every genre its books have (from their metadata), each once, the most common first.</summary>
     public List<string> Genres { get; set; }
 
     /// <summary>The logged-in user's heart and "want to read" on this series.</summary>

@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://cs-test-app/"
+      "url": "http://cs-test-app:80/"
     }
   ],
   "paths": {

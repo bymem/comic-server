@@ -147,17 +147,27 @@ public class SeriesService : ContextService
 
         await AddReadingStateAsync(userId, series);
 
-        // The series has no genres of its own: gather its books' (case differences count as one)
-        var genres = await _db.Books.AsNoTracking()
+        // The series has no genres of its own: gather its books', most common first
+        var bookGenres = await _db.Books.AsNoTracking()
             .Where(x => x.SeriesId == series.Id)
-            .SelectMany(x => x.Metadata.Genres)
-            .Distinct()
+            .Select(x => x.Metadata.Genres)
             .ToListAsync();
-        series.Genres = genres
-            .DistinctBy(x => x.ToLowerInvariant())
-            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+        series.Genres = bookGenres
+            // Count each genre once per book; EPUB subjects like "Fantasy fiction -- Juvenile fiction" keep their first part
+            .SelectMany(genres => genres.Select(CleanGenre).Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+            .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(x => x.Count())
+            .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(x => x.Key)
             .ToList();
         return series;
+    }
+
+    /// <summary>A genre as shown: library-catalogue subjects ("Fantasy fiction -- Juvenile fiction") cut to their first part.</summary>
+    private static string CleanGenre(string genre)
+    {
+        int cut = genre.IndexOf(" -- ", StringComparison.Ordinal);
+        return (cut >= 0 ? genre[..cut] : genre).Trim();
     }
 
     /// <summary>Fills in how many books the user finished and which book "Continue" opens.</summary>
