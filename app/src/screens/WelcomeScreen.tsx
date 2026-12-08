@@ -20,8 +20,8 @@ import { installId } from '~/lib/installId'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
-// A placeholder until the real collage: never real covers from the server, they'd show what's on it to anyone
-const collage = require('../../assets/login-collage-placeholder.jpg')
+// Invented covers: never real covers from the server, they'd show what's on it to anyone who opens the page
+const collage = require('../../assets/login-collage.jpg')
 // Web has no native animation driver
 const native = Platform.OS !== 'web'
 
@@ -60,7 +60,7 @@ export function WelcomeScreen() {
 			<ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
 				<View className="w-full max-w-md gap-6 self-center px-6">
 					<View className="gap-2">
-						<Text className="text-center text-3xl font-extrabold tablet:text-4xl">Your comics, at your fingertips</Text>
+						<Text className="text-center text-2xl font-extrabold tablet:text-3xl">Your comics, at your fingertips</Text>
 						<Text className="text-center text-foreground-muted">Your own comic server, wherever you read.</Text>
 					</View>
 
@@ -70,12 +70,12 @@ export function WelcomeScreen() {
 								<Pressable
 									key={user.id}
 									onPress={() => pick(user)}
-									className="w-20 items-center gap-2 web:hover:opacity-80"
+									className="w-16 items-center gap-1.5 web:hover:opacity-80"
 									role="button"
 									aria-label={editing ? `Remove ${user.username}` : (user.username ?? '')}
 								>
 									<View>
-										<Avatar user={user} size={64} />
+										<Avatar user={user} size={52} />
 										{editing && (
 											<View className="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full bg-fill-danger">
 												<Icon as={X} size={14} className="text-white" />
@@ -92,7 +92,7 @@ export function WelcomeScreen() {
 
 					<View className="gap-2">
 						{!editing && (
-							<Button variant="brand" size="lg" className="h-14 rounded-full" onPress={() => setOpen({ password: '' })}>
+							<Button variant="brand" className="h-12 rounded-full" onPress={() => setOpen({ password: '' })}>
 								<Text>Sign in</Text>
 							</Button>
 						)}
@@ -182,12 +182,12 @@ function PinPanel({ user, onUsePassword }: { user: DeviceUserDto; onUsePassword:
 	}, [])
 
 	return (
-		<View className="items-center gap-5 pt-2">
-			<View className="items-center gap-3">
-				<Avatar user={user} size={64} />
+		<View className="items-center gap-3 pt-1">
+			<View className="items-center gap-2">
+				<Avatar user={user} size={48} />
 				<Text>Enter your PIN</Text>
 				<Animated.View
-					style={{ flexDirection: 'row', gap: 24, paddingVertical: 8, transform: [{ translateX: shake }] }}
+					style={{ flexDirection: 'row', gap: 20, paddingVertical: 4, transform: [{ translateX: shake }] }}
 					role="img"
 					aria-label={`${pin.length} of ${PIN_LENGTH} digits entered`}
 				>
@@ -196,12 +196,12 @@ function PinPanel({ user, onUsePassword }: { user: DeviceUserDto; onUsePassword:
 					))}
 				</Animated.View>
 				{/* Fixed height, so a message doesn't push the keypad */}
-				<Text size="sm" className={cn('min-h-6 text-center', message ? 'text-fill-danger' : 'text-foreground-muted')} aria-live="polite">
+				<Text size="sm" className={cn('min-h-5 text-center', message ? 'text-fill-danger' : 'text-foreground-muted')} aria-live="polite">
 					{checking ? 'Checking…' : (message ?? '')}
 				</Text>
 			</View>
 			<NumericKeypad onPress={press} onDelete={erase} canDelete={pin.length > 0} disabled={checking} />
-			<Pressable onPress={onUsePassword} role="button" className="-mt-2 min-h-11 justify-center px-2">
+			<Pressable onPress={onUsePassword} role="button" className="min-h-10 justify-center px-2">
 				<Text size="sm" className="font-semibold text-foreground-brand">
 					Use password
 				</Text>
@@ -226,7 +226,7 @@ function PasswordPanel({ username: initial }: { username: string }) {
 	}
 
 	return (
-		<View className="gap-4 pt-2">
+		<View className="gap-3 pt-1">
 			<Input
 				label="Username"
 				value={username}
@@ -239,7 +239,7 @@ function PasswordPanel({ username: initial }: { username: string }) {
 			/>
 			<Input label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoFocus={!!initial} onSubmitEditing={submit} />
 			{login.isError && <Text className="text-fill-danger">{errorMessage(login.error)}</Text>}
-			<Button variant="brand" size="lg" className="h-14 rounded-full" onPress={submit} disabled={!username || !password || login.isPending}>
+			<Button variant="brand" className="h-12 rounded-full" onPress={submit} disabled={!username || !password || login.isPending}>
 				<Text>{login.isPending ? 'Signing in…' : 'Sign in'}</Text>
 			</Button>
 		</View>

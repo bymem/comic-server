@@ -71,7 +71,8 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 			</Animated.View>
 			<KeyboardAvoidingView
 				behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-				style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', padding: wide ? 32 : 0 }}
+				// Floats free of the edges, aligned to the bottom (above the home bar); wider screens: centred
+				style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', padding: wide ? 32 : 12, paddingBottom: wide ? 32 : Math.max(insets.bottom, 12) }}
 				pointerEvents="box-none"
 			>
 				<Animated.View style={{ width: '100%', maxWidth: wide ? 440 : undefined, transform: [{ translateY: slide }] }}>
@@ -79,14 +80,14 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 						raised
 						intensity={60}
 						opacity={0.75}
-						className={wide ? 'rounded-[32px] border border-edge' : 'rounded-t-[32px] border-x border-t border-edge'}
-						style={{ paddingBottom: wide ? 24 : Math.max(insets.bottom, 16) }}
+						className="rounded-[32px] border border-edge"
+						style={{ paddingBottom: 16 }}
 					>
 						<View role="dialog" aria-label={heading}>
 							<View {...pan.panHandlers} className="px-5 pt-2">
 								{!wide && <View className="mx-auto h-1 w-10 rounded-full bg-foreground-muted" />}
 								<View className="flex-row items-center justify-between gap-4 pt-2">
-									<Text className="shrink text-xl font-bold" numberOfLines={1}>
+									<Text className="shrink text-lg font-bold" numberOfLines={1}>
 										{heading}
 									</Text>
 									<Pressable onPress={close} role="button" className="min-h-11 justify-center px-2">
