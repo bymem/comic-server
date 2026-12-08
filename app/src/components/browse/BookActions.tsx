@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { BookCheck, BookmarkCheck, BookmarkMinus, BookmarkPlus, BookOpen, BookX, Heart, HeartOff, ListPlus, ShieldCheck, Tag, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { ActivityIndicator } from 'react-native'
+import { ActivityIndicator, ScrollView } from 'react-native'
 
 import { type BookBatchAction, collectionsBatch, seriesSetAgeRating, tagsSetBookTags, tagsSetSeriesTags, useBooksGet, useSeriesGet } from '~/api/generated'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
@@ -51,7 +51,8 @@ export function BookMenuSheet({ bookId, onClose }: { bookId: string; onClose: ()
 		<Sheet title={data?.title ?? ''} onClose={onClose}>
 			{!data && <ActivityIndicator />}
 			{data && (
-				<ListGroup>
+				<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="px-5 tablet:px-6">
+<ListGroup plain>
 					<ListRow icon={BookOpen} label={data.progress && !finished ? 'Continue reading' : 'Read'} onPress={() => run(async () => router.push(`/read/${bookId}`))} />
 					<ListRow
 						icon={data.favorite ? HeartOff : Heart}
@@ -74,6 +75,7 @@ export function BookMenuSheet({ bookId, onClose }: { bookId: string; onClose: ()
 						<ListRow icon={Trash2} label="Mark for deletion" destructive onPress={() => markForDeletion([bookId]).then((marked) => marked && onClose())} />
 					)}
 				</ListGroup>
+</ScrollView>
 			)}
 		</Sheet>
 	)
@@ -95,7 +97,7 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 	}
 	if (rating && data) {
 		return (
-			<Sheet title="Age rating" onClose={onClose} doneLabel="Cancel">
+			<Sheet title="Age rating" onClose={onClose}>
 				<Text className="text-foreground-muted">Wins over the ratings inside the files, for every book in “{data.name}”.</Text>
 				<Chips
 					options={[{ value: -1, label: 'From the files' }, ...ageChoices.map((age) => ({ value: age, label: ageLabel(age) }))]}
@@ -120,7 +122,8 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 		<Sheet title={data?.name ?? ''} onClose={onClose}>
 			{!data && <ActivityIndicator />}
 			{data && (
-				<ListGroup>
+				<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="px-5 tablet:px-6">
+<ListGroup plain>
 					<ListRow
 						icon={data.favorite ? HeartOff : Heart}
 						label={data.favorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -141,6 +144,7 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 						/>
 					)}
 				</ListGroup>
+</ScrollView>
 			)}
 		</Sheet>
 	)
@@ -185,8 +189,9 @@ export function BatchActionsSheet({ bookIds, onClose, onDone }: { bookIds: strin
 	}
 
 	return (
-		<Sheet title={bookIds.length === 1 ? '1 book' : `${bookIds.length} books`} onClose={onClose} doneLabel="Cancel">
-			<ListGroup>
+		<Sheet title={bookIds.length === 1 ? '1 book' : `${bookIds.length} books`} onClose={onClose}>
+			<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="px-5 tablet:px-6">
+<ListGroup plain>
 				<ListRow icon={ListPlus} label="Add to reading list" onPress={() => setStep('list')} />
 				{batchActions.map((item) => (
 					<ListRow key={item.action} icon={item.icon} label={item.label} onPress={busy ? undefined : () => run(item.action)} />
@@ -196,6 +201,7 @@ export function BatchActionsSheet({ bookIds, onClose, onDone }: { bookIds: strin
 					<ListRow icon={Trash2} label="Mark for deletion" destructive onPress={busy ? undefined : () => markForDeletion(bookIds).then((marked) => marked && onDone())} />
 				)}
 			</ListGroup>
+</ScrollView>
 			{busy && <ActivityIndicator />}
 			{error && <Text className="text-fill-danger">{error}</Text>}
 		</Sheet>

@@ -1,40 +1,64 @@
+import { X } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { Modal, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Button, Text } from '~/components/ui'
+import { Frosted } from '~/components/Frosted'
+import { Button, Icon, Text } from '~/components/ui'
 
 type Props = {
 	title: string
 	onClose: () => void
-	/** Text of the button top right. */
+	/** A text button top right that also closes, e.g. "Save"; without it a round ✕ closes. */
 	doneLabel?: string
 	children: ReactNode
 }
 
-/** A sheet from the bottom on the phone, a centred dialog on wider screens. Tapping outside closes it. */
-export function Sheet({ title, onClose, doneLabel = 'Done', children }: Props) {
+/**
+ * A frosted glass sheet floating above the bottom edge on the phone (like the tab bar), a centred
+ * dialog on wider screens. Tapping outside closes it. Its padding matches the page's, so plain
+ * ListGroups line up inside it as on a page.
+ */
+export function Sheet({ title, onClose, doneLabel, children }: Props) {
 	const insets = useSafeAreaInsets()
 	return (
 		<Modal transparent animationType="fade" onRequestClose={onClose}>
-			<Pressable className="flex-1 justify-end bg-black/40 tablet:items-center tablet:justify-center" onPress={onClose} aria-label="Close">
+			<Pressable
+				className="flex-1 justify-end bg-black/20 px-3 tablet:items-center tablet:justify-center"
+				style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+				onPress={onClose}
+				aria-label="Close"
+			>
 				<Pressable
 					// Taps inside the sheet don't close it
 					onPress={() => {}}
-					className="squircle max-h-[85%] w-full gap-4 rounded-t-2xl bg-background p-4 tablet:max-w-md tablet:rounded-2xl"
-					style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+					className="max-h-[85%] w-full tablet:max-w-md"
 					role="dialog"
 					aria-label={title}
 				>
-					<View className="flex-row items-center justify-between gap-3">
-						<Text size="lg" className="shrink font-semibold" numberOfLines={1}>
-							{title}
-						</Text>
-						<Button variant="ghost" size="sm" onPress={onClose}>
-							<Text className="text-foreground-brand">{doneLabel}</Text>
-						</Button>
-					</View>
-					{children}
+					<Frosted raised intensity={60} opacity={0.75} className="shrink gap-5 rounded-[32px] border border-edge p-5 tablet:p-6">
+						<View className="flex-row items-center justify-between gap-3">
+							<Text className="shrink text-2xl font-extrabold" numberOfLines={1}>
+								{title}
+							</Text>
+							{doneLabel ? (
+								<Button variant="ghost" size="sm" onPress={onClose}>
+									<Text className="font-semibold text-foreground-brand">{doneLabel}</Text>
+								</Button>
+							) : (
+								// The round glass button's look without its own blur: a blur inside the sheet's blur shows square corners in Chromium
+								<Pressable
+									onPress={onClose}
+									role="button"
+									aria-label="Close"
+									className="h-10 w-10 items-center justify-center rounded-full border border-edge bg-black/5 web:hover:opacity-80 dark:bg-white/10"
+								>
+									<Icon as={X} size={18} className="text-foreground" />
+								</Pressable>
+							)}
+						</View>
+						{children}
+					</Frosted>
 				</Pressable>
 			</Pressable>
 		</Modal>

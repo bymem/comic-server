@@ -51,17 +51,18 @@ export function ReadingListPicker({ bookIds, onClose }: { bookIds: string[]; onC
 			{lists.isLoading && <ActivityIndicator />}
 			{lists.data?.length === 0 && <Text className="text-foreground-muted">You have no reading lists yet. Make one below.</Text>}
 			{!!lists.data?.length && (
-				<ScrollView className="squircle grow-0 rounded-xl bg-background-surface">
+				<ScrollView className="-mx-5 grow-0 tablet:-mx-6">
 					{lists.data.map((list, index) => (
+						<View key={list.id}>
+						{index > 0 && <View className="mx-5 border-t border-edge tablet:mx-6" />}
 						<Pressable
-							key={list.id}
 							disabled={busy}
 							onPress={() =>
 								many
 									? run(() => readingListsAddBooks(list.id!, { bookIds })).then(() => setAdded((current) => [...current, list.id!]))
 									: run(() => (list.containsBook ? readingListsRemoveBook(list.id!, bookId) : readingListsAddBooks(list.id!, { bookIds: [bookId] })))
 							}
-							className={`min-h-12 flex-row items-center gap-3 px-4 py-2 ${index > 0 ? 'border-t border-edge' : ''}`}
+							className="min-h-14 flex-row items-center gap-4 px-5 py-3 tablet:px-6"
 							role="checkbox"
 							aria-checked={many ? added.includes(list.id!) : !!list.containsBook}
 						>
@@ -73,6 +74,7 @@ export function ReadingListPicker({ bookIds, onClose }: { bookIds: string[]; onC
 							</View>
 							{(many ? added.includes(list.id!) : list.containsBook) && <Icon as={Check} size={20} className="text-foreground-brand" />}
 						</Pressable>
+						</View>
 					))}
 				</ScrollView>
 			)}

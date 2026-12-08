@@ -179,7 +179,7 @@ export function ApplyTagsSheet({ bookIds, onClose }: { bookIds: string[]; onClos
 	const toggleRemove = (name: string) => setRemove((current) => (current.includes(name) ? current.filter((item) => item !== name) : [...current, name]))
 
 	return (
-		<Sheet title={`Tags for ${bookIds.length === 1 ? '1 book' : `${bookIds.length} books`}`} onClose={onClose} doneLabel="Cancel">
+		<Sheet title={`Tags for ${bookIds.length === 1 ? '1 book' : `${bookIds.length} books`}`} onClose={onClose}>
 			<View className="gap-2">
 				<Text size="sm" className="font-semibold uppercase tracking-wide text-foreground-muted">
 					Add

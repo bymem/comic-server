@@ -99,8 +99,8 @@ function DeleteSheet({ book, onClose, onDeleted }: { book: MarkedBookDto; onClos
 	}
 
 	return (
-		<Sheet title={`Delete “${book.title}”?`} onClose={onClose} doneLabel="Cancel">
-			<ListGroup footer="Reading history is kept either way.">
+		<Sheet title={`Delete “${book.title}”?`} onClose={onClose}>
+			<ListGroup plain footer="Reading history is kept either way.">
 				<ListRow
 					icon={HardDrive}
 					label="Delete the file from disk"

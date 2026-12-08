@@ -298,7 +298,7 @@ function ListValues({ rule, onChange }: { rule: SmartListRuleDto; onChange: (rul
 /** Choose what a rule looks at, by section (Book, Book details, Series, Library). */
 function FieldPicker({ onPick, onClose }: { onPick: (field: NonNullable<SmartListField>) => void; onClose: () => void }) {
 	return (
-		<Sheet title="Choose a field" onClose={onClose} doneLabel="Cancel">
+		<Sheet title="Choose a field" onClose={onClose}>
 			<ScrollView className="grow-0">
 				<View className="gap-4">
 					{fieldSections.map((section) => (
