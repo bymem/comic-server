@@ -11,14 +11,16 @@ import { Screen } from '~/components/Screen'
 import { Sheet } from '~/components/Sheet'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { useSmartListPins } from '~/hooks/useSmartListPins'
+import { useBrowseHref } from '~/lib/useBrowseHref'
 
-/** The Lists tab (spec 6.7): Favorites and Want to read first, then smart lists, then reading lists. */
+/** The Lists tab (spec 6.7), also Library → Lists: Favorites and Want to read first, then smart lists, then reading lists. */
 export default function ListsScreen() {
 	const lists = useReadingListsList()
 	const smartLists = useSmartListsList()
 	const pins = useSmartListPins()
 	const [ordering, setOrdering] = useState(false)
 	const refresh = useRefreshReadingLists()
+	const href = useBrowseHref()
 	const [name, setName] = useState('')
 
 	const create = async () => {
@@ -29,68 +31,59 @@ export default function ListsScreen() {
 		const list = await readingListsCreate({ name: clean })
 		setName('')
 		await refresh()
-		router.push(`/lists/reading-list/${list.id}`)
+		router.push(href.list(`reading-list/${list.id}`))
 	}
 
 	return (
 		<Screen
 			title="Lists"
+			// Opened from the Library page: a back button to it (the Lists tab is a tab's first page)
+			backTo={href.lists === '/lists' ? undefined : '/library'}
+			backLabel="Library"
 			onRefresh={() => {
 				lists.refetch()
 				smartLists.refetch()
 			}}
 			refreshing={lists.isRefetching || smartLists.isRefetching}
 		>
-			<ListGroup>
-				<ListRow icon={Heart} label="Favorites" onPress={() => router.push('/lists/favorites')} />
-				<ListRow icon={BookmarkCheck} label="Want to read" onPress={() => router.push('/lists/want-to-read')} />
+			<ListGroup plain>
+				<ListRow icon={Heart} label="Favorites" onPress={() => router.push(href.list('favorites'))} />
+				<ListRow icon={BookmarkCheck} label="Want to read" onPress={() => router.push(href.list('want-to-read'))} />
 			</ListGroup>
 
-			<View className="gap-1.5">
-				<Text size="sm" className="px-1 font-semibold uppercase tracking-wide text-foreground-muted">
-					Smart lists
-				</Text>
-				{smartLists.data?.length === 0 && <Text className="px-1 text-foreground-muted">Smart lists collect books by rules, e.g. "unread books by Alan Moore".</Text>}
-				{!!smartLists.data?.length && (
-					<ListGroup>
-						{smartLists.data.map((list) => (
-							<ListRow
-								key={list.id}
-								icon={ListFilter}
-								label={list.name ?? ''}
-								description={[list.pinPosition != null ? 'On Home' : undefined, list.description].filter(Boolean).join(' · ') || undefined}
-								onPress={() => router.push(`/lists/smart/${list.id}`)}
-							/>
-						))}
-						{pins.pinned.length > 1 && <ListRow icon={ArrowUpDown} label="Order on Home" onPress={() => setOrdering(true)} />}
-					</ListGroup>
-				)}
-				<Button variant="outline" onPress={() => router.push('/lists/smart/new')} className="flex-row gap-2 self-start">
+			<View className="gap-3">
+				<ListGroup plain title="Smart lists">
+					{smartLists.data?.map((list) => (
+						<ListRow
+							key={list.id}
+							icon={ListFilter}
+							label={list.name ?? ''}
+							description={[list.pinPosition != null ? 'On Home' : undefined, list.description].filter(Boolean).join(' · ') || undefined}
+							onPress={() => router.push(href.list(`smart/${list.id}`))}
+						/>
+					))}
+					{pins.pinned.length > 1 && <ListRow icon={ArrowUpDown} label="Order on Home" onPress={() => setOrdering(true)} />}
+				</ListGroup>
+				{smartLists.data?.length === 0 && <Text className="text-foreground-muted">Smart lists collect books by rules, e.g. "unread books by Alan Moore".</Text>}
+				<Button variant="outline" onPress={() => router.push(href.list('smart/new'))} className="flex-row gap-2 self-start">
 					<Icon as={Plus} size={18} className="text-foreground" />
 					<Text>New smart list</Text>
 				</Button>
 			</View>
 
-			<View className="gap-1.5">
-				<Text size="sm" className="px-1 font-semibold uppercase tracking-wide text-foreground-muted">
-					Reading lists
-				</Text>
-				{lists.data?.length === 0 && (
-					<Text className="px-1 text-foreground-muted">No reading lists yet. Make one below, or use "Add to list" on a book.</Text>
-				)}
-				{!!lists.data?.length && (
-					<ListGroup>
-						{lists.data.map((list) => (
-							<ListRow
-								key={list.id}
-								icon={ListOrdered}
-								label={list.name ?? ''}
-								description={progressText(list.bookCount ?? 0, list.finishedCount ?? 0)}
-								onPress={() => router.push(`/lists/reading-list/${list.id}`)}
-							/>
-						))}
-					</ListGroup>
-				)}
+			<View className="gap-3">
+				<ListGroup plain title="Reading lists">
+					{lists.data?.map((list) => (
+						<ListRow
+							key={list.id}
+							icon={ListOrdered}
+							label={list.name ?? ''}
+							description={progressText(list.bookCount ?? 0, list.finishedCount ?? 0)}
+							onPress={() => router.push(href.list(`reading-list/${list.id}`))}
+						/>
+					))}
+				</ListGroup>
+				{lists.data?.length === 0 && <Text className="text-foreground-muted">No reading lists yet. Make one below, or use "Add to list" on a book.</Text>}
 				<View className="flex-row gap-2 pt-1">
 					<RawInput value={name} onChangeText={setName} placeholder="New reading list" aria-label="New reading list name" onSubmitEditing={create} className="flex-1" />
 					<Button variant="brand" onPress={create} disabled={!name.trim()}>

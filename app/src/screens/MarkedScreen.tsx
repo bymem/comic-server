@@ -7,6 +7,7 @@ import { SelectButtons, SelectionProvider, useSelection } from '~/components/bro
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import type { Mark } from '~/hooks/useMarks'
+import { useBrowseHref } from '~/lib/useBrowseHref'
 
 type Item = { series: SeriesDto } | { book: BookDto }
 
@@ -21,6 +22,7 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 	const favorites = useCollectionsFavorites({ query: { enabled: mark === 'favorite' } })
 	const wantToRead = useCollectionsWantToRead({ query: { enabled: mark === 'wantToRead' } })
 	const query = mark === 'favorite' ? favorites : wantToRead
+	const href = useBrowseHref()
 	const items: Item[] = [
 		...(query.data?.series ?? []).map((series) => ({ series })),
 		...(query.data?.books ?? []).map((book) => ({ book })),
@@ -36,7 +38,7 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 					keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
 					renderItem={(item) => ('series' in item ? <SeriesCard series={item.series} /> : <BookCard book={item.book} subtitle={item.book.seriesName} />)}
 					header={
-						<ScreenHeader title={titles[mark].title} backTo="/lists" backLabel="Lists" actions={<SelectButtons selection={selection} allIds={bookIds} />} />
+						<ScreenHeader title={titles[mark].title} backTo={href.root} backLabel="Back" actions={<SelectButtons selection={selection} allIds={bookIds} />} />
 					}
 					empty={<Text className="px-2 text-foreground-muted">{titles[mark].empty}</Text>}
 					isLoading={query.isLoading}

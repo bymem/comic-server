@@ -23,6 +23,7 @@ import { Button, RawInput, Text } from '~/components/ui'
 import { useRefreshSmartLists } from '~/hooks/useSmartListPins'
 import { confirm } from '~/lib/confirm'
 import { count } from '~/lib/format'
+import { useBrowseHref } from '~/lib/useBrowseHref'
 
 const empty: SaveSmartListRequest = { name: '', description: '', filter: { joiner: 'And', groups: [] }, grouping: 'None', sortBy: 'Name', sortDescending: false }
 
@@ -39,6 +40,7 @@ export default function SmartListEditorScreen() {
 	const { id } = useLocalSearchParams<{ id?: string }>()
 	const existing = useSmartListsGet(id ?? '', { query: { enabled: !!id } })
 	const refresh = useRefreshSmartLists()
+	const href = useBrowseHref()
 	const [draft, setDraft] = useState<SaveSmartListRequest | undefined>(id ? undefined : empty)
 	const [error, setError] = useState<string>()
 	const [saving, setSaving] = useState(false)
@@ -74,7 +76,7 @@ export default function SmartListEditorScreen() {
 			if (id) {
 				router.back()
 			} else {
-				router.replace(`/lists/smart/${saved.id}`)
+				router.replace(href.list(`smart/${saved.id}`))
 			}
 		} catch (e) {
 			setError(errorMessage(e))
@@ -87,12 +89,12 @@ export default function SmartListEditorScreen() {
 		if (id && (await confirm('Delete this smart list?', `"${existing.data?.name}" is deleted. The books stay in the library.`, 'Delete'))) {
 			await smartListsDelete(id)
 			await refresh()
-			router.dismissTo('/lists')
+			router.dismissTo(href.lists)
 		}
 	}
 
 	return (
-		<Screen title={id ? 'Edit smart list' : 'New smart list'} backTo={id ? `/lists/smart/${id}` : '/lists'} backLabel={id ? 'Back' : 'Lists'}>
+		<Screen title={id ? 'Edit smart list' : 'New smart list'} backTo={id ? href.list(`smart/${id}`) : href.lists} backLabel={id ? 'Back' : 'Lists'}>
 			{!draft && <ActivityIndicator />}
 			{draft && (
 				<View className="gap-6">

@@ -34,7 +34,7 @@ export default function LibraryScreen() {
 			renderItem={(item) => <SeriesCard series={item} />}
 			header={
 				<View className="gap-3">
-					<ScreenHeader title={library.data?.name ?? ''} backTo="/library" backLabel="Library" />
+					<ScreenHeader title={library.data?.name ?? ''} backTo="/library/libraries" backLabel="Libraries" />
 					<View className="flex-row flex-wrap items-center justify-between gap-3">
 						<Text className="text-foreground-muted">{library.data ? count(library.data.seriesCount, 'series', 'series') : ' '}</Text>
 						<View className="w-48">

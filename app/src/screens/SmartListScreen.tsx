@@ -66,7 +66,7 @@ export default function SmartListScreen() {
 						<View className="gap-3">
 							<ScreenHeader
 								title={data?.name ?? ''}
-								backTo="/lists"
+								backTo={href.lists}
 								backLabel="Lists"
 								actions={
 									<View className="flex-row items-center">
@@ -82,7 +82,7 @@ export default function SmartListScreen() {
 												>
 													<Icon as={pinned ? PinOff : Pin} size={20} className="text-foreground-brand" />
 												</Pressable>
-												<Button variant="ghost" size="sm" onPress={() => router.push(`/lists/smart/${id}/edit`)}>
+												<Button variant="ghost" size="sm" onPress={() => router.push(href.list(`smart/${id}/edit`))}>
 													<Text className="text-foreground-brand">Edit</Text>
 												</Button>
 											</>

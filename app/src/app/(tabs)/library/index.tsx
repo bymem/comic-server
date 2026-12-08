@@ -1,1 +1,1 @@
-export { default } from '~/screens/LibrariesScreen'
+export { default } from '~/screens/BrowseScreen'

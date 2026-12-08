@@ -63,14 +63,14 @@ export default function ReadingListScreen() {
 		if (await confirm('Delete this reading list?', `"${data?.name}" is deleted. The books stay in the library.`, 'Delete')) {
 			await readingListsDelete(id)
 			await refresh()
-			router.dismissTo('/lists')
+			router.dismissTo(href.lists)
 		}
 	}
 
 	return (
 		<Screen
 			title={editing ? '' : (data?.name ?? '')}
-			backTo="/lists"
+			backTo={href.lists}
 			backLabel="Lists"
 			onRefresh={list.refetch}
 			refreshing={list.isRefetching}

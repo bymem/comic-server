@@ -1,5 +1,5 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native'
-import { Children, type ReactNode } from 'react'
+import { Children, createContext, type ReactNode, useContext } from 'react'
 import { Pressable, Switch, View } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
@@ -10,11 +10,39 @@ type GroupProps = {
 	/** Small print under the group. */
 	footer?: string
 	children: ReactNode
+	/** Browsing pages: rows straight on the page with thin lines between them, no box, under a big heading. */
+	plain?: boolean
 }
 
+/** True inside a plain ListGroup: rows line up with the page's padding. */
+const PlainContext = createContext(false)
+
 /** A rounded group of rows with an optional heading, like an iOS settings section. */
-export function ListGroup({ title, footer, children }: GroupProps) {
+export function ListGroup({ title, footer, children, plain }: GroupProps) {
 	const rows = Children.toArray(children).filter(Boolean)
+	if (plain) {
+		return (
+			<View className="gap-2">
+				{title && <Text className="text-2xl font-extrabold">{title}</Text>}
+				{/* Out to the screen's edge, so the press highlight runs full width; rows pad back in */}
+				<View className="-mx-4 tablet:-mx-6">
+					<PlainContext.Provider value={true}>
+						{rows.map((row, index) => (
+							<View key={index}>
+								{index > 0 && <View className="mx-4 border-t border-edge tablet:mx-6" />}
+								{row}
+							</View>
+						))}
+					</PlainContext.Provider>
+				</View>
+				{footer && (
+					<Text size="sm" className="text-foreground-muted">
+						{footer}
+					</Text>
+				)}
+			</View>
+		)
+	}
 	return (
 		<View className="gap-1.5">
 			{title && (
@@ -74,7 +102,8 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 		</>
 	)
 
-	const className = 'min-h-12 flex-row items-center gap-3 px-4 py-3'
+	const plain = useContext(PlainContext)
+	const className = cn('min-h-12 flex-row items-center gap-3 px-4 py-3', plain && 'tablet:px-6')
 	if (!onPress) {
 		return <View className={className}>{content}</View>
 	}
