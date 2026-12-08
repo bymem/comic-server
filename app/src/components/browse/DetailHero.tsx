@@ -19,17 +19,20 @@ const frameHeader = 44 + 24
  * The top of a book or series page: open, so the page's cover shows through (PageCover), with the header
  * at the top and the title centred at its foot, then the page's lines and genre pills (children).
  * Pass `header` when the page draws its own (a grid page); without it the frame's header sits above.
- * With `card` the whole cover is shown as a centred card above the title instead (a book).
+ * With `card` the whole cover is shown as a centred card above the title instead (a book), and `belowCard`
+ * (its buttons) right under it, so they stay in place however long the title is.
  */
 export function DetailTop({
 	header,
 	title,
 	card,
+	belowCard,
 	children,
 }: {
 	header?: ReactNode
 	title: string
 	card?: { thumbnail?: ThumbnailDto | null; progress?: number }
+	belowCard?: ReactNode
 	children?: ReactNode
 }) {
 	const insets = useSafeAreaInsets()
@@ -45,6 +48,7 @@ export function DetailTop({
 					<Cover thumbnail={card.thumbnail} title={title} detail progress={card.progress} />
 				</View>
 			)}
+			{card && belowCard}
 			<View className="items-center gap-2">
 				<Text className="text-center text-3xl font-extrabold tablet:text-4xl">{title}</Text>
 				{children}

@@ -79,17 +79,22 @@ export default function BookScreen() {
 			{book.isError && <Text className="text-fill-danger">This book isn't available.</Text>}
 			{data && (
 				<>
-					<DetailTop title={data.title ?? ''} card={{ thumbnail: data.thumbnail, progress: readingPercentage(data.progress) }}>
+					<DetailTop
+						title={data.title ?? ''}
+						card={{ thumbnail: data.thumbnail, progress: readingPercentage(data.progress) }}
+						belowCard={
+							<View className="items-center gap-2">
+								<DetailActions target="book" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead} pill={<ReadPill label={readLabel(data)} onPress={() => router.push(`/read/${data.id}`)} />} />
+								{!!progressText(data) && <Text className="text-foreground-muted">{progressText(data)}</Text>}
+							</View>
+						}
+					>
 						<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link">
 							<DetailLine>{[data.seriesName + (data.number ? ` #${data.number}` : ''), ...subtitle(data)].join(' · ')}</DetailLine>
 						</Pressable>
 						{!!creators(data) && <DetailLine>By {creators(data)}</DetailLine>}
 						<GenrePills genres={data.genres} />
 					</DetailTop>
-					<View className="items-center gap-2">
-						<DetailActions target="book" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead} pill={<ReadPill label={readLabel(data)} onPress={() => router.push(`/read/${data.id}`)} />} />
-						{!!progressText(data) && <Text className="text-foreground-muted">{progressText(data)}</Text>}
-					</View>
 					<Summary text={data.summary} />
 					<EditableTags target="book" id={data.id!} tags={data.tags ?? []} />
 					<Credits book={data} />
