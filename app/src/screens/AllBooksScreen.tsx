@@ -1,22 +1,17 @@
 import type { Href } from 'expo-router'
 import { useState } from 'react'
-import { View } from 'react-native'
 
-import { BookSort, useBooksListInfinite } from '~/api/generated'
+import { BookSort, useBooksListInfinite, useLibrariesList } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { type SortValue, SortMenu } from '~/components/browse/SortMenu'
 import { ScreenHeader } from '~/components/Screen'
-import { Segmented } from '~/components/Segmented'
 import { Text } from '~/components/ui'
-
-const sortOptions = [
-	{ value: 'name', label: 'A–Z' },
-	{ value: 'added', label: 'Newest' },
-] as const
+import { count } from '~/lib/format'
 
 type Props = {
 	/** The sort it opens with: Home's "Recently added" opens it newest first. */
-	initialSort?: 'name' | 'added'
+	initialSort?: SortValue
 	backTo: Href
 	backLabel: string
 }
@@ -24,6 +19,8 @@ type Props = {
 /** Every book in every library, as a cover grid: A–Z or newest first. */
 export default function AllBooksScreen({ initialSort = 'name', backTo, backLabel }: Props) {
 	const [sort, setSort] = useState(initialSort)
+	// Totals of every library the user can see (the list pages have no count of their own)
+	const libraries = useLibrariesList()
 	const books = useBooksListInfinite(
 		{ sort: sort === 'name' ? BookSort.Title : BookSort.Added, descending: sort === 'added', limit: 60 },
 		{ query: { initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
@@ -36,12 +33,13 @@ export default function AllBooksScreen({ initialSort = 'name', backTo, backLabel
 			keyOf={(item) => item.id!}
 			renderItem={(item) => <BookCard book={item} subtitle={item.seriesName} />}
 			header={
-				<View className="gap-3">
-					<ScreenHeader title="Books" backTo={backTo} backLabel={backLabel} />
-					<View className="w-48 self-end">
-						<Segmented options={sortOptions} value={sort} onChange={setSort} />
-					</View>
-				</View>
+				<ScreenHeader
+					title="Books"
+					backTo={backTo}
+					backLabel={backLabel}
+					subtitle={libraries.data ? count(libraries.data.reduce((sum, library) => sum + (library.bookCount ?? 0), 0), 'book', 'books') : ' '}
+					actions={<SortMenu value={sort} onChange={setSort} />}
+				/>
 			}
 			empty={<Text className="p-2 text-foreground-muted">No books yet.</Text>}
 			isLoading={books.isLoading}

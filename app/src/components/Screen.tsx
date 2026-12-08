@@ -13,15 +13,17 @@ type Props = {
 	/** Shows a back button: back within this tab, or to this parent page when there's nothing to go back to (opened by link or reloaded). */
 	backTo?: Href
 	backLabel?: string
-	/** Shown next to the title, e.g. an "Add" button. */
+	/** The page's buttons: beside the back button when there is one, else next to the title (a tab's first page). */
 	actions?: ReactNode
+	/** A grey line under the title, e.g. "56 series · 1,234 books". */
+	subtitle?: string
 	/** The compact bar's title when the page shows its own (title=""), e.g. a series name. */
 	compactTitle?: string
 	children?: ReactNode
 }
 
 /** Round back button + large title + actions; the top of every page (also used as a list header). */
-export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compactTitle }: Omit<Props, 'children'>) {
+export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compactTitle, subtitle }: Omit<Props, 'children'>) {
 	// Tell the page frame what its compact bar should show once scrolled
 	const setHeader = useContext(PageHeaderContext)
 	const barTitle = title || compactTitle || ''
@@ -33,19 +35,22 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 
 	return (
 		<View className="gap-4">
-			{/* Without a title (the page shows its own), the actions share the back button's row */}
+			{/* Sub-pages: the actions share the back button's row, the title sits below; so do pages showing their own title */}
 			{(backTo || (!title && actions)) && (
 				<View className="flex-row items-center gap-4">
 					{backTo && <BackButton backTo={backTo} label={backLabel} />}
 					{/* Actions sit on the right; they can fill the row themselves (flex-1) */}
-					{!title && <View className="flex-1 flex-row justify-end">{actions}</View>}
+					<View className="flex-1 flex-row justify-end">{actions}</View>
 				</View>
 			)}
 			{!!title && (
 				// A tab's first page (no back button) on touch layouts: room above the title, like iOS large titles
 				<View className={cn('flex-row items-center justify-between gap-4', !backTo && !desktop && 'pt-12')}>
-					<Text className="shrink text-3xl font-extrabold tablet:text-4xl">{title}</Text>
-					{actions}
+					<View className="shrink gap-1">
+						<Text className="text-3xl font-extrabold tablet:text-4xl">{title}</Text>
+						{!!subtitle && <Text className="text-foreground-muted">{subtitle}</Text>}
+					</View>
+					{!backTo && actions}
 				</View>
 			)}
 		</View>

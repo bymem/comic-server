@@ -67,6 +67,7 @@ export default function SmartListScreen() {
 						<View className="gap-3">
 							<ScreenHeader
 								title={data?.name ?? ''}
+								subtitle={total != null ? `${count(total, 'book')}${pinned ? ' · on Home' : ''}` : undefined}
 								backTo={href.lists}
 								backLabel="Lists"
 								actions={
@@ -98,12 +99,6 @@ export default function SmartListScreen() {
 							/>
 							{list.isError && <Text className="text-fill-danger">This smart list isn't available.</Text>}
 							{data?.description && <Text className="text-foreground-muted">{data.description}</Text>}
-							{total != null && (
-								<Text size="sm" className="text-foreground-muted">
-									{count(total, 'book')}
-									{pinned ? ' · on Home' : ''}
-								</Text>
-							)}
 						</View>
 					}
 					empty={<Text className="px-2 text-foreground-muted">No books match this smart list.</Text>}
