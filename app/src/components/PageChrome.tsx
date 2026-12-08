@@ -16,6 +16,12 @@ import { useTabBar } from '~/stores/tabBar'
 /** Same as --background in global.css, for gradients drawn in JS. */
 const backgrounds = { dark: '#0b090a', light: '#ffffff' }
 
+/** The page background as a hex colour (for gradients that fade into the page). */
+export function usePageBackground() {
+	const { colorScheme } = useColorScheme()
+	return colorScheme === 'dark' ? backgrounds.dark : backgrounds.light
+}
+
 /** What the compact bar shows: set by the page's ScreenHeader. */
 export type HeaderInfo = { title: string; backTo?: Href; backLabel?: string; actions?: ReactNode }
 

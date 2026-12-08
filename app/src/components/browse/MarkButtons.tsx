@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
-import { Button, Icon, Text } from '~/components/ui'
+import { RoundButton } from '~/components/RoundButton'
 import { type Mark, type MarkTarget, useSetMark } from '~/hooks/useMarks'
 
 type Props = {
@@ -35,29 +35,9 @@ export function MarkButtons({ target, id, favorite = false, wantToRead = false }
 
 	return (
 		<View className="flex-row flex-wrap gap-2">
-			<Button variant="outline" size="md" onPress={() => toggle('favorite')} role="checkbox" aria-checked={marks.favorite} className="flex-row gap-2">
-				<Icon
-					as={Heart}
-					size={18}
-					className={marks.favorite ? 'text-fill-danger' : 'text-foreground'}
-					fill={marks.favorite ? 'currentColor' : 'none'}
-				/>
-				<Text>Favorite</Text>
-			</Button>
-			<Button variant="outline" size="md" onPress={() => toggle('wantToRead')} role="checkbox" aria-checked={marks.wantToRead} className="flex-row gap-2">
-				<Icon
-					as={marks.wantToRead ? BookmarkCheck : BookmarkPlus}
-					size={18}
-					className={marks.wantToRead ? 'text-foreground-brand' : 'text-foreground'}
-				/>
-				<Text>Want to read</Text>
-			</Button>
-			{target === 'book' && (
-				<Button variant="outline" size="md" onPress={() => setPicking(true)} className="flex-row gap-2">
-					<Icon as={ListPlus} size={18} className="text-foreground" />
-					<Text>Add to list</Text>
-				</Button>
-			)}
+			<RoundButton icon={Heart} label="Favorite" checked={marks.favorite} activeClassName="text-fill-danger" fillWhenChecked onPress={() => toggle('favorite')} />
+			<RoundButton icon={marks.wantToRead ? BookmarkCheck : BookmarkPlus} label="Want to read" checked={marks.wantToRead} onPress={() => toggle('wantToRead')} />
+			{target === 'book' && <RoundButton icon={ListPlus} label="Add to list" onPress={() => setPicking(true)} />}
 			{picking && <ReadingListPicker bookIds={[id]} onClose={() => setPicking(false)} />}
 		</View>
 	)

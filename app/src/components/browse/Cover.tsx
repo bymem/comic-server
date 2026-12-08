@@ -4,7 +4,7 @@ import { createContext, useContext, useState } from 'react'
 import { View } from 'react-native'
 
 import type { ThumbnailDto } from '~/api/generated'
-import { Frosted } from '~/components/Frosted'
+import { FrostedPill } from '~/components/FrostedPill'
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 
@@ -70,11 +70,11 @@ export function Cover({ thumbnail, title, detail, progress, badge, natural, clas
 					</View>
 				)}
 				{!!badge && (
-					<Frosted intensity={30} opacity={0.5} className="absolute left-2 top-2 rounded-full px-2 py-0.5">
+					<FrostedPill className="absolute left-2 top-2">
 						<Text className="font-semibold text-foreground" style={{ fontSize: 11, lineHeight: 16 }}>
 							{badge}
 						</Text>
-					</Frosted>
+					</FrostedPill>
 				)}
 				{progress !== undefined && (
 					<View className="absolute inset-x-0 bottom-0 h-1 bg-black/40">
