@@ -1,70 +1,62 @@
 import { type Href, router } from 'expo-router'
-import { ActivityIndicator, Pressable, View } from 'react-native'
+import { BookCopy, Layers, LibraryBig } from 'lucide-react-native'
+import { ActivityIndicator, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { type LibraryDto, useLibrariesList, useSeriesList } from '~/api/generated'
-import { Cover } from '~/components/browse/Cover'
+import { SeriesSort, useLibrariesList, useSeriesList } from '~/api/generated'
+import { SeriesCard } from '~/components/browse/Cards'
+import { CoverRow } from '~/components/browse/CoverRow'
+import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { count } from '~/lib/format'
 
-/** Library tab: the libraries; each opens its series. */
+/** Library tab: every book, every series, each library, and the newest series. */
 export default function LibrariesScreen() {
 	const libraries = useLibrariesList()
+	const newest = useSeriesList({ sort: SeriesSort.Added, descending: true, limit: 20 })
+	const all = libraries.data ?? []
+	const bookCount = all.reduce((sum, library) => sum + (library.bookCount ?? 0), 0)
+	const seriesCount = all.reduce((sum, library) => sum + (library.seriesCount ?? 0), 0)
 
 	return (
-		<Screen title="Library" onRefresh={libraries.refetch} refreshing={libraries.isRefetching}>
+		<Screen
+			title="Library"
+			onRefresh={() => {
+				libraries.refetch()
+				newest.refetch()
+			}}
+			refreshing={libraries.isRefetching}
+		>
 			{libraries.isLoading && <ActivityIndicator />}
 			{libraries.isError && <Text className="text-fill-danger">{errorMessage(libraries.error)}</Text>}
 			{libraries.data?.length === 0 && <Text className="text-foreground-muted">There are no libraries yet.</Text>}
-			{!!libraries.data?.length && (
-				<View className="flex-row flex-wrap gap-4">
-					{libraries.data.map((library) => (
-						<LibraryCard key={library.id} library={library} />
-					))}
+			{all.length > 0 && (
+				<View className="gap-8">
+					<ListGroup>
+						<ListRow label="Books" icon={BookCopy} value={String(bookCount)} onPress={() => router.push('/library/books')} />
+						<ListRow label="Series" icon={Layers} value={String(seriesCount)} onPress={() => router.push('/library/series')} />
+					</ListGroup>
+					<ListGroup title="Libraries">
+						{all.map((library) => (
+							<ListRow
+								key={library.id}
+								label={library.name ?? ''}
+								icon={LibraryBig}
+								description={`${count(library.seriesCount, 'series', 'series')} · ${count(library.bookCount, 'book')}`}
+								onPress={() => router.push(`/library/${library.id}` as Href)}
+							/>
+						))}
+					</ListGroup>
+					<CoverRow
+						title="Recently added series"
+						onTitlePress={() => router.push('/library/series?sort=added')}
+						items={newest.data?.items ?? []}
+						keyOf={(item) => item.id!}
+						renderItem={(item, width) => <SeriesCard series={item} width={width} />}
+					/>
 				</View>
 			)}
 		</Screen>
-	)
-}
-
-/** A library as a card: its three newest series' covers, fanned, over the name and counts. */
-function LibraryCard({ library }: { library: LibraryDto }) {
-	const newest = useSeriesList({ libraryId: library.id, sort: 'Added', descending: true, limit: 3 })
-	const items = newest.data?.items ?? []
-	// The newest in the middle and in front, the next two tucked behind it on either side
-	const covers = [items[1], items[0], items[2]].filter((series) => !!series)
-
-	return (
-		<Pressable
-			onPress={() => router.push(`/library/${library.id}` as Href)}
-			role="button"
-			aria-label={library.name ?? ''}
-			className="squircle w-full gap-4 rounded-xl border border-edge bg-background-surface p-4 web:hover:border-edge-brand tablet:w-72"
-		>
-			<View className="h-32 flex-row items-end justify-center">
-				{covers.map((series, index) => (
-					<View
-						key={series.id}
-						style={{
-							width: 80,
-							marginLeft: index === 0 ? 0 : -24,
-							zIndex: series === items[0] ? 2 : 1,
-							transform: [{ scale: series === items[0] ? 1 : 0.88 }],
-						}}
-					>
-						<Cover thumbnail={series.cover} title={series.name ?? ''} />
-					</View>
-				))}
-			</View>
-			<View className="gap-0.5">
-				<Text className="font-semibold" numberOfLines={1}>
-					{library.name}
-				</Text>
-				<Text size="sm" className="text-foreground-muted">
-					{count(library.seriesCount, 'series', 'series')} · {count(library.bookCount, 'book')}
-				</Text>
-			</View>
-		</Pressable>
 	)
 }
