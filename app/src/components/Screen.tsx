@@ -3,7 +3,7 @@ import { type ReactNode, useContext, useEffect } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Backdrop, BackButton, CompactBar, Glow, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
+import { Backdrop, BackButton, CompactBar, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
 import { Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
@@ -65,9 +65,11 @@ type ScreenProps = Props & {
 	wide?: boolean
 	/** A cover URL: shown blurred behind the top of the page instead of the accent glow. */
 	backdrop?: string | null
+	/** A cover behind the whole page (a book), fixed while it scrolls; instead of the backdrop or glow. */
+	cover?: string | null
 }
 
-export function Screen({ children, onRefresh, refreshing = false, wide, backdrop, ...header }: ScreenProps) {
+export function Screen({ children, onRefresh, refreshing = false, wide, backdrop, cover, ...header }: ScreenProps) {
 	const insets = useSafeAreaInsets()
 	const desktop = useDesktopLayout()
 	const chrome = usePageChrome()
@@ -75,6 +77,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 	return (
 		<PageHeaderContext.Provider value={chrome.setHeader}>
 			<View className="flex-1 bg-background">
+				{cover && <PageCover url={cover} />}
 				<ScrollView
 					className="flex-1"
 					// Phones: room below the content for the floating tab bar
@@ -84,7 +87,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 					scrollEventThrottle={32}
 					refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
 				>
-					{backdrop ? <Backdrop url={backdrop} /> : <Glow />}
+					{cover ? null : backdrop ? <Backdrop url={backdrop} /> : <Glow />}
 					<View className={cn('w-full gap-6 p-5 tablet:p-6', !wide && 'max-w-3xl')}>
 						<ScreenHeader {...header} />
 						{children}

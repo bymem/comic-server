@@ -117,12 +117,15 @@ export function CompactBar({ store, visible }: { store: HeaderStore; visible: bo
 	const insets = useSafeAreaInsets()
 	const { colorScheme } = useColorScheme()
 	const header = useSyncExternalStore(store.subscribe, store.get, store.get)
+	// The title stays centred but clear of the buttons on the right, however many there are
+	const [actionsWidth, setActionsWidth] = useState(0)
 	if (!visible || !header || (!header.title && !header.backTo)) {
 		return null
 	}
 
 	const background = colorScheme === 'dark' ? backgrounds.dark : backgrounds.light
 	const solid = insets.top + 56
+	const side = Math.max(80, 20 + actionsWidth + 12)
 	return (
 		<Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.bar} pointerEvents="box-none">
 			<LinearGradient
@@ -133,10 +136,12 @@ export function CompactBar({ store, visible }: { store: HeaderStore; visible: bo
 			/>
 			<View className="h-14 flex-row items-center gap-4 px-5 tablet:px-6" style={{ marginTop: insets.top }}>
 				{header.backTo && <BackButton backTo={header.backTo} label={header.backLabel} />}
-				<Text numberOfLines={1} className="absolute left-20 right-20 text-center font-semibold" aria-hidden>
+				<Text numberOfLines={1} className="absolute text-center font-semibold" style={{ left: side, right: side }} aria-hidden>
 					{header.title}
 				</Text>
-				<View className="flex-1 flex-row justify-end">{header.actions}</View>
+				<View className="flex-1 flex-row justify-end">
+					<View onLayout={(event) => setActionsWidth(event.nativeEvent.layout.width)}>{header.actions}</View>
+				</View>
 			</View>
 		</Animated.View>
 	)
@@ -168,6 +173,20 @@ export function Backdrop({ url, height = 560 }: { url: string; height?: number }
 		<View style={{ position: 'absolute', top: 0, left: 0, right: 0, height }} pointerEvents="none">
 			<Image source={{ uri: url }} blurRadius={60} transition={300} contentFit="cover" style={[StyleSheet.absoluteFill, { opacity: colorScheme === 'dark' ? 0.55 : 0.4 }]} />
 			<LinearGradient colors={[`${background}33`, `${background}99`, background]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+		</View>
+	)
+}
+
+/**
+ * A book's or series' cover behind the whole page, a little blurred and toned down to the theme
+ * (darkened in dark mode, washed light in light mode) so the page's text reads over it. Fixed while the page scrolls.
+ */
+export function PageCover({ url }: { url: string }) {
+	const background = usePageBackground()
+	return (
+		<View style={StyleSheet.absoluteFill} pointerEvents="none">
+			<Image source={{ uri: url }} blurRadius={6} transition={300} contentFit="cover" style={StyleSheet.absoluteFill} />
+			<View style={[StyleSheet.absoluteFill, { backgroundColor: `${background}bf` }]} />
 		</View>
 	)
 }

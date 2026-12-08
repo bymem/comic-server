@@ -164,7 +164,7 @@ public class SeriesService : ContextService
     }
 
     /// <summary>A genre as shown: library-catalogue subjects ("Fantasy fiction -- Juvenile fiction") cut to their first part.</summary>
-    private static string CleanGenre(string genre)
+    public static string CleanGenre(string genre)
     {
         int cut = genre.IndexOf(" -- ", StringComparison.Ordinal);
         return (cut >= 0 ? genre[..cut] : genre).Trim();

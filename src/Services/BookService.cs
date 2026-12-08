@@ -317,6 +317,12 @@ public class BookService : ContextService
 
         // Only the name is shown; the server's folder layout stays private
         book.FileName = System.IO.Path.GetFileName(book.FileName);
+        // As on the series page: catalogue subjects cut to their first part, each once
+        book.Genres = book.Genres?
+            .Select(SeriesService.CleanGenre)
+            .Where(x => x.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         return book;
     }
 }

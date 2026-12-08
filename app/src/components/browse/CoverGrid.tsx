@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Backdrop, CompactBar, Glow, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
+import { Backdrop, CompactBar, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
 
@@ -25,13 +25,15 @@ type Props<T> = {
 	fullWidth?: (item: T) => boolean
 	/** A cover URL: shown blurred behind the top of the page instead of the accent glow. */
 	backdrop?: string | null
+	/** A cover behind the whole page (a series), instead of the backdrop or glow. */
+	cover?: string | null
 }
 
 /**
  * A page that is one big recycling cover grid (FlashList), loading the next page as you near the end.
  * Smooth with thousands of items, since only visible cells are rendered.
  */
-export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh, fullWidth, backdrop }: Props<T>) {
+export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh, fullWidth, backdrop, cover }: Props<T>) {
 	const { columns, padding, gap } = useGrid()
 	const insets = useSafeAreaInsets()
 	const desktop = useDesktopLayout()
@@ -41,7 +43,7 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 		<PageHeaderContext.Provider value={chrome.setHeader}>
 			<View className="flex-1 bg-background">
 				{/* Behind the list, fixed while the grid scrolls over it */}
-				{backdrop ? <Backdrop url={backdrop} /> : <Glow />}
+				{cover ? <PageCover url={cover} /> : backdrop ? <Backdrop url={backdrop} /> : <Glow />}
 				<FlashList
 					onScroll={chrome.onScroll}
 					scrollEventThrottle={32}
