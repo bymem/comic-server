@@ -1,9 +1,10 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Frosted } from '~/components/Frosted'
 import { Text } from '~/components/ui'
+import { useWebKeyboard } from '~/hooks/useLoginPage'
 
 /** How far a swipe down on the handle closes the sheet. */
 const swipeClose = 80
@@ -39,24 +40,8 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 	const closeRef = useRef(close)
 	closeRef.current = close
 
-	// Safari on the iPhone doesn't move the page for the keyboard: the keyboard and the passwords bar slide
-	// over the bottom, where the sheet is. The visible area tells how much they cover; the sheet lifts by that.
-	// (The installed app's KeyboardAvoidingView does this there.)
-	const [keyboard, setKeyboard] = useState(0)
-	useEffect(() => {
-		if (Platform.OS !== 'web' || !window.visualViewport) {
-			return
-		}
-		const viewport = window.visualViewport
-		const update = () => setKeyboard(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)))
-		viewport.addEventListener('resize', update)
-		viewport.addEventListener('scroll', update)
-		update()
-		return () => {
-			viewport.removeEventListener('resize', update)
-			viewport.removeEventListener('scroll', update)
-		}
-	}, [])
+	// Safari on the iPhone doesn't move the page for the keyboard: the sheet lifts above it
+	const keyboard = useWebKeyboard()
 
 	// Escape closes it on the web
 	useEffect(() => {

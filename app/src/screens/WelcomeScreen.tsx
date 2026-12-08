@@ -1,27 +1,24 @@
 import * as Haptics from 'expo-haptics'
-import { Image } from 'expo-image'
-import { LinearGradient } from 'expo-linear-gradient'
 import { X } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Animated, Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { errorMessage } from '~/api/fetcher'
 import { authPinLogin, type DeviceUserDto, useAuthLogin } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
+import { CollageBackground } from '~/components/CollageBackground'
 import { LoginSheet } from '~/components/LoginSheet'
 import { NumericKeypad } from '~/components/NumericKeypad'
-import { usePageBackground } from '~/components/PageChrome'
 import { PIN_LENGTH } from '~/components/PinBoxes'
 import { Button, Icon, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { webDeviceName } from '~/lib/deviceName'
+import { useNoZoom, smallViewport } from '~/hooks/useLoginPage'
 import { installId } from '~/lib/installId'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
-// Invented covers: never real covers from the server, they'd show what's on it to anyone who opens the page
-const collage = require('../../assets/login-collage.jpg')
 // Web has no native animation driver
 const native = Platform.OS !== 'web'
 
@@ -35,27 +32,13 @@ type Open = { pin: DeviceUserDto } | { password: string } | null
  */
 export function WelcomeScreen() {
 	const insets = useSafeAreaInsets()
-	const background = usePageBackground()
 	const deviceUsers = useAuthStore((state) => state.deviceUsers)
 	const forgetUser = useAuthStore((state) => state.forgetUser)
 	const picked = useAuthStore((state) => state.loginUsername)
 	const [open, setOpen] = useState<Open>(picked ? { password: picked } : null)
 	const [editing, setEditing] = useState(false)
 
-	// No zooming on the login page (Safari zooms into fields and on taps); back to normal once signed in
-	useEffect(() => {
-		if (Platform.OS !== 'web') {
-			return
-		}
-		const meta = document.querySelector('meta[name="viewport"]')
-		const before = meta?.getAttribute('content')
-		meta?.setAttribute('content', `${before ?? 'width=device-width, initial-scale=1'}, maximum-scale=1, user-scalable=no`)
-		return () => {
-			if (before != null) {
-				meta?.setAttribute('content', before)
-			}
-		}
-	}, [])
+	useNoZoom()
 
 	const pick = async (user: DeviceUserDto) => {
 		if (editing) {
@@ -69,17 +52,14 @@ export function WelcomeScreen() {
 
 	return (
 		<View className="flex-1 bg-background">
-			<Image source={collage} contentFit="cover" style={StyleSheet.absoluteFill} />
-			{/* The collage fades towards the bottom, where the text sits, but never to solid: it still shows behind the buttons */}
-			<LinearGradient colors={[`${background}00`, `${background}99`, `${background}cc`]} locations={[0.2, 0.55, 1]} style={StyleSheet.absoluteFill} />
+			<CollageBackground />
 			<ScrollView
 				contentContainerStyle={{
 					flexGrow: 1,
 					justifyContent: 'flex-end',
 					paddingBottom: Math.max(insets.bottom, 12),
-					// Web: only the height left with the browser's bars showing, so Safari's floating bottom bar
-					// doesn't cover Edit on first load (the collage behind still fills the whole screen)
-					...(Platform.OS === 'web' && { flexGrow: 0, minHeight: '100svh' as unknown as number }),
+					// Safari's floating bottom bar mustn't cover Edit on first load (the collage still fills the screen)
+					...smallViewport,
 				}}
 			>
 				<View className="w-full max-w-md gap-6 self-center px-6">

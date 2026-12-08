@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { librariesScan, useAuthSetup, useLibrariesCreate } from '~/api/generated'
@@ -64,7 +64,7 @@ function AdminStep() {
 				onSubmitEditing={submit}
 			/>
 			{setup.isError && <Text className="text-fill-danger">{errorMessage(setup.error)}</Text>}
-			<Button variant="brand" onPress={submit} disabled={!canSubmit}>
+			<Button variant="brand" className="h-12 rounded-full" onPress={submit} disabled={!canSubmit}>
 				<Text>{setup.isPending ? 'Creating…' : 'Create admin account'}</Text>
 			</Button>
 		</AuthLayout>
@@ -101,13 +101,15 @@ function AddLibraryStep() {
 
 			{create.isError && <Text className="text-fill-danger">{errorMessage(create.error)}</Text>}
 
-			<View className="gap-2">
-				<Button variant="brand" onPress={submit} disabled={!!problem || create.isPending}>
+			<View className="items-center gap-1">
+				<Button variant="brand" className="h-12 w-full rounded-full" onPress={submit} disabled={!!problem || create.isPending}>
 					<Text>{create.isPending ? 'Adding…' : (problem ?? 'Add library and scan')}</Text>
 				</Button>
-				<Button variant="ghost" onPress={finishOnboarding}>
-					<Text className="text-foreground-muted">Skip for now</Text>
-				</Button>
+				<Pressable onPress={finishOnboarding} role="button" className="px-3 py-1.5">
+					<Text size="sm" className="font-semibold text-foreground-muted">
+						Skip for now
+					</Text>
+				</Pressable>
 			</View>
 		</AuthLayout>
 	)
