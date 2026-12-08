@@ -1085,6 +1085,8 @@ export interface SeriesDetailDto {
   ageRatingOverride?: number | null;
   /** @nullable */
   tags?: string[] | null;
+  /** @nullable */
+  genres?: string[] | null;
   favorite?: boolean;
   wantToRead?: boolean;
   finishedCount?: number;

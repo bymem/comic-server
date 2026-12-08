@@ -18,27 +18,36 @@ type Props = {
  * Toggles show at once and go back if the server says no.
  */
 export function MarkButtons({ target, id, favorite = false, wantToRead = false }: Props) {
-	const setMark = useSetMark()
-	const [marks, setMarks] = useState({ favorite, wantToRead })
 	const [picking, setPicking] = useState(false)
-	useEffect(() => setMarks({ favorite, wantToRead }), [favorite, wantToRead])
-
-	const toggle = async (mark: Mark) => {
-		const on = !marks[mark]
-		setMarks((current) => ({ ...current, [mark]: on }))
-		try {
-			await setMark(mark, target, id, on)
-		} catch {
-			setMarks((current) => ({ ...current, [mark]: !on }))
-		}
-	}
-
 	return (
 		<View className="flex-row flex-wrap gap-2">
-			<RoundButton icon={Heart} label="Favorite" checked={marks.favorite} activeClassName="text-fill-danger" fillWhenChecked onPress={() => toggle('favorite')} />
-			<RoundButton icon={marks.wantToRead ? BookmarkCheck : BookmarkPlus} label="Want to read" checked={marks.wantToRead} onPress={() => toggle('wantToRead')} />
+			<MarkToggle mark="favorite" target={target} id={id} on={favorite} />
+			<MarkToggle mark="wantToRead" target={target} id={id} on={wantToRead} />
 			{target === 'book' && <RoundButton icon={ListPlus} label="Add to list" onPress={() => setPicking(true)} />}
 			{picking && <ReadingListPicker bookIds={[id]} onClose={() => setPicking(false)} />}
 		</View>
+	)
+}
+
+/** One mark as a round toggle: the heart (Favorite) or the bookmark (Want to read); `caption` shows its name under it. */
+export function MarkToggle({ mark, target, id, on = false, caption }: { mark: Mark; target: MarkTarget; id: string; on?: boolean; caption?: boolean }) {
+	const setMark = useSetMark()
+	const [checked, setChecked] = useState(on)
+	useEffect(() => setChecked(on), [on])
+
+	const toggle = async () => {
+		const next = !checked
+		setChecked(next)
+		try {
+			await setMark(mark, target, id, next)
+		} catch {
+			setChecked(!next)
+		}
+	}
+
+	return mark === 'favorite' ? (
+		<RoundButton icon={Heart} label="Favorite" caption={caption} checked={checked} activeClassName="text-fill-danger" fillWhenChecked onPress={toggle} />
+	) : (
+		<RoundButton icon={checked ? BookmarkCheck : BookmarkPlus} label="Want to read" caption={caption} checked={checked} onPress={toggle} />
 	)
 }

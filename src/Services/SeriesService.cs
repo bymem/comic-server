@@ -146,6 +146,17 @@ public class SeriesService : ContextService
             ?? throw ApiException.NotFound("Series not found.");
 
         await AddReadingStateAsync(userId, series);
+
+        // The series has no genres of its own: gather its books' (case differences count as one)
+        var genres = await _db.Books.AsNoTracking()
+            .Where(x => x.SeriesId == series.Id)
+            .SelectMany(x => x.Metadata.Genres)
+            .Distinct()
+            .ToListAsync();
+        series.Genres = genres
+            .DistinctBy(x => x.ToLowerInvariant())
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .ToList();
         return series;
     }
 

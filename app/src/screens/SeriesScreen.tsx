@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
-import { BookOpen, CircleCheck, Info, RotateCcw } from 'lucide-react-native'
+import { BookOpen, CircleCheck, Ellipsis, RotateCcw } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
-import { StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { errorMessage } from '~/api/fetcher'
@@ -12,20 +12,20 @@ import { BookSort, type SeriesDetailDto, seriesMarkRead, seriesMarkUnread, useBo
 import { BookCard } from '~/components/browse/Cards'
 import { Cover } from '~/components/browse/Cover'
 import { CoverGrid } from '~/components/browse/CoverGrid'
-import { MarkButtons } from '~/components/browse/MarkButtons'
+import { MarkToggle } from '~/components/browse/MarkButtons'
 import { SelectButtons, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { EditableTags } from '~/components/browse/Tags'
 import { FrostedPill } from '~/components/FrostedPill'
 import { usePageBackground } from '~/components/PageChrome'
-import { RoundButton } from '~/components/RoundButton'
+import { MenuButton, MenuItem } from '~/components/MenuButton'
 import { ScreenHeader } from '~/components/Screen'
-import { Sheet } from '~/components/Sheet'
 import { Button, Icon, Text } from '~/components/ui'
-import { confirm } from '~/lib/confirm'
+import { confirm, showError } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
+import { cn } from '~/lib/utils'
 
 /** A series: its cover and details, then its books in reading order. Phones: the cover fills the top of the page. */
 export default function SeriesScreen() {
@@ -43,7 +43,17 @@ export default function SeriesScreen() {
 	const { width } = useWindowDimensions()
 	const phone = !desktop && width < 640
 	const header = (
-		<ScreenHeader title="" compactTitle={data?.name ?? ''} backTo={href.root} actions={<SelectButtons selection={selection} allIds={items.map((book) => book.id!)} />} />
+		<ScreenHeader
+			title=""
+			compactTitle={data?.name ?? ''}
+			backTo={href.root}
+			actions={
+				<View className="flex-row items-center gap-3">
+					<SelectButtons selection={selection} allIds={items.map((book) => book.id!)} />
+					{data && <SeriesMenu series={data} />}
+				</View>
+			}
+		/>
 	)
 
 	return (
@@ -74,7 +84,8 @@ export default function SeriesScreen() {
 								</>
 							)}
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{data && <SeriesActions series={data} />}
+							{data && <SeriesActions series={data} center={phone} />}
+							{data && <SeriesAbout series={data} />}
 							{items.length > 0 && <Text className="text-2xl font-extrabold">Books</Text>}
 						</View>
 					}
@@ -119,25 +130,26 @@ function SeriesHero({ series, header }: { series?: SeriesDetailDto; header: Reac
 			<LinearGradient colors={[`${background}00`, `${background}b3`, background]} locations={[0.35, 0.7, 1]} style={StyleSheet.absoluteFill} />
 			<View style={{ position: 'absolute', top: insets.top + padding, left: padding, right: padding }}>{header}</View>
 			{series && (
-				<View className="gap-2" style={{ position: 'absolute', bottom: 0, left: padding, right: padding }}>
-					<SeriesTitle series={series} />
+				<View className="items-center gap-2" style={{ position: 'absolute', bottom: 0, left: padding, right: padding }}>
+					<SeriesTitle series={series} center />
 				</View>
 			)}
 		</View>
 	)
 }
 
-/** Name, "library · n books" and the tags as pills. */
-function SeriesTitle({ series }: { series: SeriesDetailDto }) {
+/** Name, "library · n books" and the genres as pills (centred on phones, over the cover). */
+function SeriesTitle({ series, center }: { series: SeriesDetailDto; center?: boolean }) {
+	const align = center ? 'text-center' : undefined
 	return (
 		<>
-			<Text className="text-3xl font-extrabold tablet:text-4xl">{series.name}</Text>
-			<Text className="text-foreground-muted">{[series.libraryName, count(series.bookCount, 'book')].filter(Boolean).join(' · ')}</Text>
-			{!!series.tags?.length && (
-				<View className="flex-row flex-wrap gap-2 pt-1">
-					{series.tags.map((tag) => (
-						<FrostedPill key={tag} className="px-3 py-1">
-							<Text size="sm">{tag}</Text>
+			<Text className={cn('text-3xl font-extrabold tablet:text-4xl', align)}>{series.name}</Text>
+			<Text className={cn('text-foreground-muted', align)}>{[series.libraryName, count(series.bookCount, 'book')].filter(Boolean).join(' · ')}</Text>
+			{!!series.genres?.length && (
+				<View className={cn('flex-row flex-wrap gap-2 pt-1', center && 'justify-center')}>
+					{series.genres.map((genre) => (
+						<FrostedPill key={genre} className="px-3 py-1">
+							<Text size="sm">{genre}</Text>
 						</FrostedPill>
 					))}
 				</View>
@@ -146,59 +158,67 @@ function SeriesTitle({ series }: { series: SeriesDetailDto }) {
 	)
 }
 
-/**
- * "Continue #3" (or "Read" to start), then round buttons: Favorite, Want to read, Mark all read (or unread
- * once everything is read) and About (summary and tag editing).
- */
-function SeriesActions({ series }: { series: SeriesDetailDto }) {
-	const queryClient = useQueryClient()
-	const [busy, setBusy] = useState(false)
-	const [error, setError] = useState<string>()
-	const [about, setAbout] = useState(false)
+/** "Continue #3" (or "Read" to start) as a big pill between the heart and the bookmark, like the reference. */
+function SeriesActions({ series, center }: { series: SeriesDetailDto; center?: boolean }) {
 	const next = series.continue
+	return (
+		<View className={cn('flex-row items-start gap-6', center && 'justify-center')}>
+			<MarkToggle mark="favorite" target="series" id={series.id!} on={series.favorite} caption />
+			{next && (
+				<Button variant="brand" size="lg" onPress={() => router.push(`/read/${next.bookId}`)} className="h-14 min-w-40 max-w-56 flex-row gap-2">
+					<Icon as={BookOpen} size={20} className="text-foreground-on-fill" />
+					<Text numberOfLines={1} className="shrink">
+						{`${next.started ? 'Continue' : 'Read'} ${next.number ? `#${next.number}` : next.title}`}
+					</Text>
+				</Button>
+			)}
+			<MarkToggle mark="wantToRead" target="series" id={series.id!} on={series.wantToRead} caption />
+		</View>
+	)
+}
+
+/** The summary (three lines; tap for all of it) and the tags, with editing for those who may. */
+function SeriesAbout({ series }: { series: SeriesDetailDto }) {
+	const [open, setOpen] = useState(false)
+	return (
+		<View className="gap-3">
+			{!!series.summary && (
+				<Pressable onPress={() => setOpen(!open)} role="button" aria-label={open ? 'Show less' : 'Show the whole summary'} aria-expanded={open}>
+					<Text className="leading-relaxed text-foreground-muted" numberOfLines={open ? undefined : 3}>
+						{series.summary}
+					</Text>
+				</Pressable>
+			)}
+			<EditableTags target="series" id={series.id!} tags={series.tags ?? []} />
+		</View>
+	)
+}
+
+/** The header's "…" menu: Mark all read, or Mark all unread once everything is read. */
+function SeriesMenu({ series }: { series: SeriesDetailDto }) {
+	const queryClient = useQueryClient()
 	const allRead = !!series.bookCount && series.finishedCount === series.bookCount
 
 	const mark = async (read: boolean) => {
 		if (!read && !(await confirm('Mark all unread?', `Your progress in all ${series.bookCount} books of ${series.name} is removed. Reading stats stay.`, 'Mark unread'))) {
 			return
 		}
-		setBusy(true)
-		setError(undefined)
 		try {
 			await (read ? seriesMarkRead(series.id!) : seriesMarkUnread(series.id!))
 			// Progress shows on Home, lists and this page
 			queryClient.invalidateQueries()
 		} catch (e) {
-			setError(errorMessage(e))
-		} finally {
-			setBusy(false)
+			showError("Couldn't change it", errorMessage(e))
 		}
 	}
 
 	return (
-		<View className="gap-2">
-			<View className="flex-row flex-wrap items-center gap-2">
-				{next && (
-					<Button variant="brand" onPress={() => router.push(`/read/${next.bookId}`)} className="max-w-full flex-row gap-2">
-						<Icon as={BookOpen} size={18} className="text-foreground-on-fill" />
-						<Text numberOfLines={1} className="shrink">
-							{`${next.started ? 'Continue' : 'Read'} ${next.number ? `#${next.number}` : next.title}`}
-						</Text>
-					</Button>
-				)}
-				<MarkButtons target="series" id={series.id!} favorite={series.favorite} wantToRead={series.wantToRead} />
-				<RoundButton icon={allRead ? RotateCcw : CircleCheck} label={allRead ? 'Mark all unread' : 'Mark all read'} onPress={() => mark(!allRead)} disabled={busy} />
-				<RoundButton icon={Info} label="About" onPress={() => setAbout(true)} />
-			</View>
-			{error && <Text className="text-fill-danger">{error}</Text>}
-			{about && (
-				<Sheet title={series.name ?? 'About'} onClose={() => setAbout(false)}>
-					<View className="gap-4">
-						{series.summary ? <Text className="leading-relaxed">{series.summary}</Text> : <Text className="text-foreground-muted">No summary.</Text>}
-						<EditableTags target="series" id={series.id!} tags={series.tags ?? []} />
-					</View>
-				</Sheet>
-			)}
-		</View>
+		<MenuButton
+			label="More"
+			size={44}
+			menu={<MenuItem icon={allRead ? RotateCcw : CircleCheck} label={allRead ? 'Mark all unread' : 'Mark all read'} onPress={() => mark(!allRead)} />}
+		>
+			<Icon as={Ellipsis} size={20} className="text-foreground" />
+		</MenuButton>
 	)
 }

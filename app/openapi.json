@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:18081/"
+      "url": "http://cs-test-app/"
     }
   ],
   "paths": {
@@ -6597,6 +6597,15 @@
             "format": "int32"
           },
           "tags": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "genres": {
             "type": [
               "null",
               "array"

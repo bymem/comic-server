@@ -13,3 +13,12 @@ export function confirm(title: string, message: string, confirmLabel: string): P
 		]),
 	)
 }
+
+/** Tells the user something went wrong (e.g. an action in a menu, where there's no room for an error line). */
+export function showError(title: string, message: string) {
+	if (Platform.OS === 'web') {
+		window.alert(`${title}\n\n${message}`)
+	} else {
+		Alert.alert(title, message)
+	}
+}
