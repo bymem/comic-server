@@ -7,8 +7,9 @@ import { errorMessage } from '~/api/fetcher'
 import { BookSort, type SeriesDetailDto, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
-import { DetailActions, DetailHero, DetailLine, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
+import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
+import { OptionsMenu } from '~/components/browse/SortMenu'
 import { EditableTags } from '~/components/browse/Tags'
 import { MenuItem } from '~/components/MenuButton'
 import { ScreenHeader } from '~/components/Screen'
@@ -17,7 +18,7 @@ import { confirm, showError } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 
-/** A series: its cover behind the page, the cover card with "Continue", its details, then its books in reading order. */
+/** A series: its cover behind the page (clear at the top), title, "Continue", details, then its books in reading order. */
 export default function SeriesScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const series = useSeriesGet(id)
@@ -41,24 +42,40 @@ export default function SeriesScreen() {
 					renderItem={(book) => <BookCard book={book} />}
 					header={
 						<View className="gap-5 pb-2">
-							<ScreenHeader
-								title=""
-								compactTitle={data?.name ?? ''}
-								backTo={href.root}
-								actions={
-									data && (
-										<DetailActions target="series" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead}>
-											<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
-											<MarkAllReadItem series={data} />
-										</DetailActions>
-									)
+							<DetailTop
+								title={data?.name ?? ''}
+								header={
+									<ScreenHeader
+										title=""
+										compactTitle={data?.name ?? ''}
+										backTo={href.root}
+										actions={
+											data && (
+												<OptionsMenu>
+													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
+													<MarkAllReadItem series={data} />
+												</OptionsMenu>
+											)
+										}
+									/>
 								}
-							/>
+							>
+								{data && (
+									<>
+										<DetailLine>
+											{[data.libraryName, count(data.bookCount, 'book'), data.finishedCount ? `${data.finishedCount} read` : undefined].filter(Boolean).join(' · ')}
+										</DetailLine>
+										<GenrePills genres={data.genres} />
+									</>
+								)}
+							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
 							{data && (
-								<DetailHero
-									thumbnail={data.cover}
-									title={data.name ?? ''}
+								<DetailActions
+									target="series"
+									id={data.id!}
+									favorite={data.favorite}
+									wantToRead={data.wantToRead}
 									pill={
 										next && (
 											<ReadPill
@@ -69,12 +86,7 @@ export default function SeriesScreen() {
 											/>
 										)
 									}
-								>
-									<DetailLine>
-										{[data.libraryName, count(data.bookCount, 'book'), data.finishedCount ? `${data.finishedCount} read` : undefined].filter(Boolean).join(' · ')}
-									</DetailLine>
-									<GenrePills genres={data.genres} />
-								</DetailHero>
+								/>
 							)}
 							{data && <Summary text={data.summary} />}
 							{data && <EditableTags target="series" id={data.id!} tags={data.tags ?? []} />}

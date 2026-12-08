@@ -6,8 +6,8 @@ import { Pressable, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { type BookDetailDto, BookKind, collectionsBatch, useBooksGet } from '~/api/generated'
-import { readingPercentage } from '~/components/browse/Cover'
-import { DetailActions, DetailHero, DetailLine, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
+import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
+import { OptionsMenu } from '~/components/browse/SortMenu'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
 import { EditableTags } from '~/components/browse/Tags'
 import { MenuItem } from '~/components/MenuButton'
@@ -27,7 +27,7 @@ const kindLabels: Record<BookKind, string> = {
 	ImageFolder: 'Image folder',
 }
 
-/** A book: its cover behind the page, the cover card with the read pill, then everything the file told us about it. */
+/** A book: its cover behind the page (clear at the top), title, the read pill, then everything the file told us about it. */
 export default function BookScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const book = useBooksGet(id)
@@ -59,7 +59,7 @@ export default function BookScreen() {
 			refreshing={book.isRefetching}
 			actions={
 				data && (
-					<DetailActions target="book" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead}>
+					<OptionsMenu>
 						<MenuItem icon={ListPlus} label="Add to reading list" onPress={() => setPicking(true)} />
 						<MenuItem icon={finished ? BookX : BookCheck} label={finished ? 'Mark as unread' : 'Mark as read'} onPress={markRead} />
 						{isAdmin && (
@@ -70,20 +70,24 @@ export default function BookScreen() {
 								onPress={() => markForDeletion([data.id!]).then((marked) => marked && router.replace(href.series(data.seriesId!)))}
 							/>
 						)}
-					</DetailActions>
+					</OptionsMenu>
 				)
 			}
 		>
 			{book.isError && <Text className="text-fill-danger">This book isn't available.</Text>}
 			{data && (
 				<>
-					<DetailHero thumbnail={data.thumbnail} title={data.title ?? ''} progress={readingPercentage(data.progress)} pill={<BookReadPill book={data} />}>
+					<DetailTop title={data.title ?? ''}>
 						<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link">
 							<DetailLine>{[data.seriesName + (data.number ? ` #${data.number}` : ''), ...subtitle(data)].join(' · ')}</DetailLine>
 						</Pressable>
-						{creators(data) && <DetailLine>By {creators(data)}</DetailLine>}
+						{!!creators(data) && <DetailLine>By {creators(data)}</DetailLine>}
 						<GenrePills genres={data.genres} />
-					</DetailHero>
+					</DetailTop>
+					<View className="items-center gap-2">
+						<DetailActions target="book" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead} pill={<ReadPill label={readLabel(data)} onPress={() => router.push(`/read/${data.id}`)} />} />
+						{!!progressText(data) && <Text className="text-foreground-muted">{progressText(data)}</Text>}
+					</View>
 					<Summary text={data.summary} />
 					<EditableTags target="book" id={data.id!} tags={data.tags ?? []} />
 					<Credits book={data} />
@@ -104,14 +108,22 @@ export default function BookScreen() {
 	)
 }
 
-/** Read / Continue · Page 12 of 40 (e-books: 45% read) / Read again. */
-function BookReadPill({ book }: { book: BookDetailDto }) {
-	const isEpub = book.kind === 'Epub'
+function readLabel(book: BookDetailDto): string {
 	const progress = book.progress
-	const reading = progress && !progress.finished
-	const label = reading ? 'Continue' : progress?.finished ? 'Read again' : 'Read'
-	const detail = reading ? (isEpub ? `${Math.round(progress.percentage ?? 0)}% read` : `Page ${progress.page} of ${book.pageCount}`) : progress?.finished || isEpub ? undefined : `${book.pageCount} pages`
-	return <ReadPill label={label} detail={detail} onPress={() => router.push(`/read/${book.id}`)} />
+	return progress && !progress.finished ? 'Continue' : progress?.finished ? 'Read again' : 'Read'
+}
+
+/** Under the read pill: "Page 12 of 40" (e-books: "45% read"), "Finished" or "40 pages". */
+function progressText(book: BookDetailDto): string | undefined {
+	const progress = book.progress
+	const isEpub = book.kind === 'Epub'
+	if (progress && !progress.finished) {
+		return isEpub ? `${Math.round(progress.percentage ?? 0)}% read` : `Page ${progress.page} of ${book.pageCount}`
+	}
+	if (progress?.finished) {
+		return 'Finished'
+	}
+	return isEpub ? undefined : `${book.pageCount} pages`
 }
 
 /** "Alan Moore, Brian Bolland": writers, then artists, at most three. */

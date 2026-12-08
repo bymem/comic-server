@@ -77,7 +77,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 	return (
 		<PageHeaderContext.Provider value={chrome.setHeader}>
 			<View className="flex-1 bg-background">
-				{cover && <PageCover url={cover} />}
+				{cover && <PageCover url={cover} scrollY={chrome.scrollY} />}
 				<ScrollView
 					className="flex-1"
 					// Phones: room below the content for the floating tab bar

@@ -43,7 +43,7 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 		<PageHeaderContext.Provider value={chrome.setHeader}>
 			<View className="flex-1 bg-background">
 				{/* Behind the list, fixed while the grid scrolls over it */}
-				{cover ? <PageCover url={cover} /> : backdrop ? <Backdrop url={backdrop} /> : <Glow />}
+				{cover ? <PageCover url={cover} scrollY={chrome.scrollY} /> : backdrop ? <Backdrop url={backdrop} /> : <Glow />}
 				<FlashList
 					onScroll={chrome.onScroll}
 					scrollEventThrottle={32}

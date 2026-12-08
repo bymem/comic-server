@@ -4,7 +4,7 @@ import { type Href, router, useNavigation } from 'expo-router'
 import { ChevronLeft } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
 import { createContext, type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react'
-import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, View } from 'react-native'
+import { Animated as RNAnimated, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -85,9 +85,12 @@ export function BackButton({ backTo, label = 'Back', size = 44 }: { backTo?: Hre
 export function usePageChrome() {
 	const [store] = useState(createHeaderStore)
 	const [compact, setCompact] = useState(false)
+	// How far the page has scrolled, for layers that move with it without re-rendering (the page cover's shade)
+	const [scrollY] = useState(() => new RNAnimated.Value(0))
 	const lastY = useRef(0)
 	const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
 		const y = event.nativeEvent.contentOffset.y
+		scrollY.setValue(y)
 		// Only re-render when crossing the line, not on every scroll event
 		const past = y > 64
 		setCompact((current) => (current === past ? current : past))
@@ -102,8 +105,8 @@ export function usePageChrome() {
 		} else if (delta > 6) {
 			tabBar.fold()
 		}
-	}, [])
-	return { store, setHeader: store.set, compact, onScroll }
+	}, [scrollY])
+	return { store, setHeader: store.set, compact, onScroll, scrollY }
 }
 
 /** How far the compact bar's fade runs below its row. */
@@ -177,16 +180,29 @@ export function Backdrop({ url, height = 560 }: { url: string; height?: number }
 	)
 }
 
+/** The open top of a book or series page, where its cover shows clearly (from the screen's top edge). */
+export function useHeroHeight() {
+	const { width } = useWindowDimensions()
+	return Math.min(Math.round(width * 1.2), 520)
+}
+
 /**
- * A book's or series' cover behind the whole page, a little blurred and toned down to the theme
- * (darkened in dark mode, washed light in light mode) so the page's text reads over it. Fixed while the page scrolls.
+ * A book's or series' cover behind the whole page, barely blurred and fixed while the page scrolls.
+ * A shade over it scrolls with the page: clear at the top (the cover shows as a hero), fading in towards
+ * the title, then the page's colour for the rest, see-through enough that the cover still shows.
  */
-export function PageCover({ url }: { url: string }) {
+export function PageCover({ url, scrollY }: { url: string; scrollY: RNAnimated.Value }) {
 	const background = usePageBackground()
+	const hero = useHeroHeight()
+	// Moves up as the page scrolls down (never down past its start on a pull-to-refresh bounce)
+	const translateY = scrollY.interpolate({ inputRange: [0, 100000], outputRange: [0, -100000], extrapolate: 'clamp' })
 	return (
-		<View style={StyleSheet.absoluteFill} pointerEvents="none">
-			<Image source={{ uri: url }} blurRadius={6} transition={300} contentFit="cover" style={StyleSheet.absoluteFill} />
-			<View style={[StyleSheet.absoluteFill, { backgroundColor: `${background}bf` }]} />
+		<View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
+			<Image source={{ uri: url }} blurRadius={2} transition={300} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} />
+			<RNAnimated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: hero, transform: [{ translateY }] }}>
+				<LinearGradient colors={[`${background}00`, `${background}b3`, `${background}d9`]} locations={[0.35, 0.7, 1]} style={StyleSheet.absoluteFill} />
+				<View style={{ position: 'absolute', top: hero, left: 0, right: 0, height: 100000, backgroundColor: `${background}d9` }} />
+			</RNAnimated.View>
 		</View>
 	)
 }
