@@ -23,7 +23,7 @@ export default function BrowseScreen() {
 			keyOf={(item) => item.id!}
 			renderItem={(item) => <SeriesCard series={item} />}
 			header={
-				<View className="gap-10">
+				<View className="gap-6">
 					<ScreenHeader title="Library" />
 					<ListGroup plain>
 						<ListRow label="Books" icon={BookCopy} onPress={() => router.push('/library/books')} />

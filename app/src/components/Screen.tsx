@@ -25,6 +25,7 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 	// Tell the page frame what its compact bar should show once scrolled
 	const setHeader = useContext(PageHeaderContext)
 	const barTitle = title || compactTitle || ''
+	const desktop = useDesktopLayout()
 	useEffect(() => {
 		setHeader?.({ title: barTitle, backTo, backLabel })
 		// backTo is a new string/object each render; the title and label are what change
@@ -42,7 +43,8 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 				</View>
 			)}
 			{!!title && (
-				<View className="flex-row items-center justify-between gap-4">
+				// A tab's first page (no back button) on touch layouts: room above the title, like iOS large titles
+				<View className={cn('flex-row items-center justify-between gap-4', !backTo && !desktop && 'pt-12')}>
 					<Text className="shrink text-3xl font-extrabold tablet:text-4xl">{title}</Text>
 					{actions}
 				</View>

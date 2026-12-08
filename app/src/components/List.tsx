@@ -85,10 +85,11 @@ type RowProps = {
 
 /** One row in a ListGroup; pressable rows get a chevron. */
 export function ListRow({ label, description, value, icon, destructive, onPress, right, descriptionLines = 2, leading }: RowProps) {
+	const plain = useContext(PlainContext)
 	const content = (
 		<>
 			{leading}
-			{icon && <Icon as={icon} size={20} className={destructive ? 'text-fill-danger' : 'text-foreground-muted'} />}
+			{icon && <Icon as={icon} size={plain ? 22 : 20} className={destructive ? 'text-fill-danger' : plain ? 'text-foreground' : 'text-foreground-muted'} />}
 			<View className="flex-1 gap-0.5">
 				<Text className={cn(destructive && 'text-fill-danger')}>{label}</Text>
 				{description && (
@@ -102,7 +103,6 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 		</>
 	)
 
-	const plain = useContext(PlainContext)
 	// Plain rows: taller and roomier, lined up with the page's padding
 	const className = plain ? 'min-h-14 flex-row items-center gap-4 px-5 py-4 tablet:px-6' : 'min-h-12 flex-row items-center gap-3 px-4 py-3'
 	if (!onPress) {
