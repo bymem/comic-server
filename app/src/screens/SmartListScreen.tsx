@@ -5,7 +5,8 @@ import { Pressable, View } from 'react-native'
 import { type SmartListItemDto, useSmartListsBooksInfinite, useSmartListsGet } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
-import { SelectButtons, SelectionProvider, useSelection } from '~/components/browse/Selection'
+import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
+import { MoreMenu } from '~/components/MenuButton'
 import { ScreenHeader } from '~/components/Screen'
 import { Button, Icon, Text } from '~/components/ui'
 import { useSmartListPins } from '~/hooks/useSmartListPins'
@@ -70,7 +71,6 @@ export default function SmartListScreen() {
 								backLabel="Lists"
 								actions={
 									<View className="flex-row items-center">
-										<SelectButtons selection={selection} allIds={results.map((item) => item.book!.id!)} />
 										{!selection.selecting && data && (
 											<>
 												<Pressable
@@ -86,6 +86,12 @@ export default function SmartListScreen() {
 													<Text className="text-foreground-brand">Edit</Text>
 												</Button>
 											</>
+										)}
+										{/* Select books is its only item: no menu without books or while selecting */}
+										{results.length > 0 && !selection.selecting && (
+											<MoreMenu>
+												<SelectMenuItem selection={selection} allIds={results.map((item) => item.book!.id!)} />
+											</MoreMenu>
 										)}
 									</View>
 								}

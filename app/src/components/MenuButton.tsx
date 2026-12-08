@@ -1,4 +1,4 @@
-import { Check, type LucideIcon } from 'lucide-react-native'
+import { Check, Ellipsis, type LucideIcon } from 'lucide-react-native'
 import { type ComponentRef, createContext, type ReactNode, useContext, useRef, useState } from 'react'
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native'
 
@@ -101,4 +101,13 @@ export function MenuHeading({ children }: { children: string }) {
 /** A thin line between groups of menu items. */
 export function MenuDivider() {
 	return <View className="mx-3 my-1 h-px bg-edge" />
+}
+
+/** A page header's "…" button and its menu (Select books, Mark all read, …). */
+export function MoreMenu({ children }: { children: ReactNode }) {
+	return (
+		<MenuButton label="More" size={44} menu={children}>
+			<Icon as={Ellipsis} size={20} className="text-foreground" />
+		</MenuButton>
+	)
 }

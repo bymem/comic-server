@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
-import { BookOpen, CircleCheck, Ellipsis, RotateCcw } from 'lucide-react-native'
+import { BookOpen, CircleCheck, RotateCcw } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -13,11 +13,11 @@ import { BookCard } from '~/components/browse/Cards'
 import { Cover } from '~/components/browse/Cover'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { MarkToggle } from '~/components/browse/MarkButtons'
-import { SelectButtons, SelectionProvider, useSelection } from '~/components/browse/Selection'
+import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { EditableTags } from '~/components/browse/Tags'
 import { FrostedPill } from '~/components/FrostedPill'
 import { usePageBackground } from '~/components/PageChrome'
-import { MenuButton, MenuItem } from '~/components/MenuButton'
+import { MenuItem, MoreMenu } from '~/components/MenuButton'
 import { ScreenHeader } from '~/components/Screen'
 import { Button, Icon, Text } from '~/components/ui'
 import { confirm, showError } from '~/lib/confirm'
@@ -48,10 +48,12 @@ export default function SeriesScreen() {
 			compactTitle={data?.name ?? ''}
 			backTo={href.root}
 			actions={
-				<View className="flex-row items-center gap-3">
-					<SelectButtons selection={selection} allIds={items.map((book) => book.id!)} />
-					{data && <SeriesMenu series={data} />}
-				</View>
+				data && (
+					<MoreMenu>
+						<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
+						<MarkAllReadItem series={data} />
+					</MoreMenu>
+				)
 			}
 		/>
 	)
@@ -207,8 +209,8 @@ function SeriesAbout({ series }: { series: SeriesDetailDto }) {
 	)
 }
 
-/** The header's "…" menu: Mark all read, or Mark all unread once everything is read. */
-function SeriesMenu({ series }: { series: SeriesDetailDto }) {
+/** For the header's "…" menu: Mark all read, or Mark all unread once everything is read. */
+function MarkAllReadItem({ series }: { series: SeriesDetailDto }) {
 	const queryClient = useQueryClient()
 	const allRead = !!series.bookCount && series.finishedCount === series.bookCount
 
@@ -225,13 +227,5 @@ function SeriesMenu({ series }: { series: SeriesDetailDto }) {
 		}
 	}
 
-	return (
-		<MenuButton
-			label="More"
-			size={44}
-			menu={<MenuItem icon={allRead ? RotateCcw : CircleCheck} label={allRead ? 'Mark all unread' : 'Mark all read'} onPress={() => mark(!allRead)} />}
-		>
-			<Icon as={Ellipsis} size={20} className="text-foreground" />
-		</MenuButton>
-	)
+	return <MenuItem icon={allRead ? RotateCcw : CircleCheck} label={allRead ? 'Mark all unread' : 'Mark all read'} onPress={() => mark(!allRead)} />
 }
