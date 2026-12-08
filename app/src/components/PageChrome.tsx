@@ -3,12 +3,11 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { type Href, router, useNavigation } from 'expo-router'
 import { ChevronLeft } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
-import { createContext, useCallback, useRef, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import { type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Frosted } from '~/components/Frosted'
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
@@ -18,7 +17,30 @@ import { useTabBar } from '~/stores/tabBar'
 const backgrounds = { dark: '#0b090a', light: '#ffffff' }
 
 /** What the compact bar shows: set by the page's ScreenHeader. */
-export type HeaderInfo = { title: string; backTo?: Href; backLabel?: string }
+export type HeaderInfo = { title: string; backTo?: Href; backLabel?: string; actions?: ReactNode }
+
+/**
+ * Holds the page's header info for its compact bar. ScreenHeader sends it on every render (so the
+ * bar's buttons stay current); only the bar re-renders, never the page, so this can't loop.
+ */
+function createHeaderStore() {
+	let header: HeaderInfo | null = null
+	const listeners = new Set<() => void>()
+	return {
+		set: (next: HeaderInfo) => {
+			header = next
+			listeners.forEach((listener) => listener())
+		},
+		get: () => header,
+		subscribe: (listener: () => void) => {
+			listeners.add(listener)
+			return () => {
+				listeners.delete(listener)
+			}
+		},
+	}
+}
+export type HeaderStore = ReturnType<typeof createHeaderStore>
 
 /** Lets ScreenHeader tell the page frame (Screen, CoverGrid) its title, for the compact bar. */
 export const PageHeaderContext = createContext<((header: HeaderInfo) => void) | null>(null)
@@ -55,7 +77,7 @@ export function BackButton({ backTo, label = 'Back', size = 44 }: { backTo?: Hre
  * past its big title (then the compact bar shows). Its scrolling also folds and unfolds the phone tab bar.
  */
 export function usePageChrome() {
-	const [header, setHeader] = useState<HeaderInfo | null>(null)
+	const [store] = useState(createHeaderStore)
 	const [compact, setCompact] = useState(false)
 	const lastY = useRef(0)
 	const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -75,26 +97,41 @@ export function usePageChrome() {
 			tabBar.fold()
 		}
 	}, [])
-	return { header, setHeader, compact, onScroll }
+	return { store, setHeader: store.set, compact, onScroll }
 }
 
-/** Once scrolled: a frosted bar at the top with the page title in the middle and the back button. */
-export function CompactBar({ header, visible }: { header: HeaderInfo | null; visible: boolean }) {
+/** How far the compact bar's fade runs below its row. */
+const barFade = 32
+
+/**
+ * Once scrolled: a bar at the top with the back button, the page title in the middle and the page's
+ * buttons on the right, over the page colour fading out downwards (the content scrolls softly under it).
+ */
+export function CompactBar({ store, visible }: { store: HeaderStore; visible: boolean }) {
 	const insets = useSafeAreaInsets()
+	const { colorScheme } = useColorScheme()
+	const header = useSyncExternalStore(store.subscribe, store.get, store.get)
 	if (!visible || !header || (!header.title && !header.backTo)) {
 		return null
 	}
 
+	const background = colorScheme === 'dark' ? backgrounds.dark : backgrounds.light
+	const solid = insets.top + 56
 	return (
-		<Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.bar}>
-			<Frosted intensity={50} opacity={0.7} className="border-b border-edge" style={{ paddingTop: insets.top }}>
-				<View className="h-14 flex-row items-center px-5 tablet:px-6">
-					{header.backTo && <BackButton backTo={header.backTo} label={header.backLabel} size={36} />}
-					<Text numberOfLines={1} className="absolute left-16 right-16 text-center font-semibold" aria-hidden>
-						{header.title}
-					</Text>
-				</View>
-			</Frosted>
+		<Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.bar} pointerEvents="box-none">
+			<LinearGradient
+				colors={[background, `${background}e6`, `${background}00`]}
+				locations={[0, solid / (solid + barFade), 1]}
+				style={{ position: 'absolute', top: 0, left: 0, right: 0, height: solid + barFade }}
+				pointerEvents="none"
+			/>
+			<View className="h-14 flex-row items-center gap-4 px-5 tablet:px-6" style={{ marginTop: insets.top }}>
+				{header.backTo && <BackButton backTo={header.backTo} label={header.backLabel} />}
+				<Text numberOfLines={1} className="absolute left-20 right-20 text-center font-semibold" aria-hidden>
+					{header.title}
+				</Text>
+				<View className="flex-1 flex-row justify-end">{header.actions}</View>
+			</View>
 		</Animated.View>
 	)
 }

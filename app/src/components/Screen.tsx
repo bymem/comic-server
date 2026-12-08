@@ -27,10 +27,9 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 	const barTitle = title || compactTitle || ''
 	const desktop = useDesktopLayout()
 	useEffect(() => {
-		setHeader?.({ title: barTitle, backTo, backLabel })
-		// backTo is a new string/object each render; the title and label are what change
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [setHeader, barTitle, backLabel])
+		// Every render, so the bar's copy of the actions stays current (only the bar re-renders)
+		setHeader?.({ title: barTitle, backTo, backLabel, actions })
+	})
 
 	return (
 		<View className="gap-4">
@@ -86,7 +85,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 						{children}
 					</View>
 				</ScrollView>
-				<CompactBar header={chrome.header} visible={chrome.compact} />
+				<CompactBar store={chrome.store} visible={chrome.compact} />
 			</View>
 		</PageHeaderContext.Provider>
 	)
