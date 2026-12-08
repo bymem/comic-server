@@ -12,6 +12,17 @@ module.exports = {
 				// Poppins (OFL, bundled in public/fonts; web loads it in src/lib/fonts.web.css)
 				sans: ['Poppins', 'system-ui', 'sans-serif'],
 			},
+			// One step smaller than Tailwind's default scale (about 10%), so long titles and buttons fit on phones
+			fontSize: {
+				xs: ['11px', '16px'],
+				sm: ['13px', '18px'],
+				base: ['15px', '22px'],
+				lg: ['16px', '24px'],
+				xl: ['18px', '26px'],
+				'2xl': ['21px', '28px'],
+				'3xl': ['26px', '32px'],
+				'4xl': ['30px', '36px'],
+			},
 			colors: {
 				accent: {
 					50: 'rgb(var(--accent-50) / <alpha-value>)',

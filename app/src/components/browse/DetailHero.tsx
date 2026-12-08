@@ -41,7 +41,7 @@ export function DetailTop({
 		<View className="justify-between gap-5" style={{ minHeight: card ? undefined : height }}>
 			{header ?? (card ? null : <View />)}
 			{card && (
-				<View className="self-center" style={{ width: Math.min(Math.round(width * 0.6), 280) }}>
+				<View className="self-center" style={{ width: Math.min(Math.round(width * 0.5), 240) }}>
 					<Cover thumbnail={card.thumbnail} title={title} detail progress={card.progress} />
 				</View>
 			)}
@@ -53,9 +53,13 @@ export function DetailTop({
 	)
 }
 
-/** A small grey line under the title ("comics · 3 books", "By Alan Moore"). */
+/** A small grey line under the title ("comics · 3 books", "By Alan Moore"); at most two lines. */
 export function DetailLine({ children }: { children: ReactNode }) {
-	return <Text className="text-center text-foreground-muted">{children}</Text>
+	return (
+		<Text className="text-center text-foreground-muted" numberOfLines={2}>
+			{children}
+		</Text>
+	)
 }
 
 /** Genre pills under the title: the first few (the server sends the most common first). */
