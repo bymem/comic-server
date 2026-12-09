@@ -1,10 +1,7 @@
-import { ArrowLeft, ArrowRight, BookOpen, GalleryHorizontal, GalleryVertical, Maximize, MoveHorizontal, MoveVertical } from 'lucide-react-native'
-import { View } from 'react-native'
-
+import { ArrowLeft, ArrowRight, GalleryHorizontal, GalleryVertical, Maximize, MoveHorizontal, MoveVertical } from 'lucide-react-native'
 import type { ReaderSettingsDto } from '~/api/generated'
-import { IconToggle } from '~/components/IconToggle'
+import { ListGroup, SwitchRow } from '~/components/List'
 import { OptionTiles } from '~/components/OptionTiles'
-import { Text } from '~/components/ui'
 
 type Props = {
 	settings: ReaderSettingsDto
@@ -15,7 +12,7 @@ type Props = {
 
 /**
  * Reader settings; they apply at once and become this library's defaults for the user (spec 4.7).
- * Layout, page size and direction as samples, then two-page spreads as a small square button.
+ * Layout, page size and direction as samples, then two-page spreads as a switch.
  */
 export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 	const paged = settings.mode === 'Paged'
@@ -54,20 +51,15 @@ export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 						onChange={(direction) => onChange({ direction })}
 					/>
 
-					<View className="gap-2">
-						<IconToggle
-							icon={BookOpen}
-							label="Two pages side by side"
-							showLabel
-							selected={!!settings.spreads}
-							onPress={() => onChange({ spreads: !settings.spreads })}
-						/>
-						{!wideScreen && (
-							<Text size="xs" className="text-foreground-muted">
-								On wide screens only, like an iPad in landscape or a computer.
-							</Text>
-						)}
-					</View>
+					<ListGroup
+						footer={
+							wideScreen
+								? 'On wide screens. The cover and wide pages are shown on their own.'
+								: 'Used on wide screens only, like an iPad in landscape or a computer.'
+						}
+					>
+						<SwitchRow label="Two pages side by side" value={!!settings.spreads} onChange={(spreads) => onChange({ spreads })} />
+					</ListGroup>
 				</>
 			)}
 		</>
