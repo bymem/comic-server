@@ -28,7 +28,7 @@ type Props = {
 	onNext: () => void
 	onPrevious: () => void
 	onToggleBars: () => void
-	/** The controls are showing: a tap on the sides closes them instead of turning the page. */
+	/** The controls are showing: the page doesn't turn (no swiping; a tap on the sides closes them). */
 	barsShown: boolean
 	onInteraction: () => void
 	/** A panel is open over the reader: taps, swipes and zoom do nothing. */
@@ -149,7 +149,8 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	}
 
 	const pan = usePanGesture({
-		enabled: !locked,
+		// Off while the controls are up: no turning then
+		enabled: !locked && !barsShown,
 		minDistance: 10,
 		onActivate: () => {
 			'worklet'
@@ -214,7 +215,7 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 			}
 			return
 		}
-		// With the controls open, a tap that misses them only closes them (swiping still turns)
+		// With the controls open, a tap that misses them only closes them
 		if (barsShown) {
 			onToggleBars()
 			return

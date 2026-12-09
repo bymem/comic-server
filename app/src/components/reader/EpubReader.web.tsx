@@ -392,8 +392,10 @@ export function EpubReader({ book, startLocator, settings, defaults, onSettingsC
 
 			{showBars && !atEnd && loaded && (
 				<>
-					{/* The page dims a little while the controls are up; taps still reach it (they hide the controls) */}
-					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${backdrop}, 0.35)` }]} />
+					{/* The page dims a little while the controls are up and takes the touches: a tap hides the controls, nothing turns the page */}
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${backdrop}, 0.35)` }]}>
+						<Pressable className="flex-1" onPress={() => setShowBars(false)} aria-label="Hide controls" />
+					</Animated.View>
 
 					{/* Top: close, bookmark and options over a fade, then the title */}
 					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
