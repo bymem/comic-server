@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://cs-test-app:80/"
+      "url": "http://127.0.0.1:18080/"
     }
   ],
   "paths": {
@@ -1366,6 +1366,77 @@
                 }
               },
               "image/gif": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileResult"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{id}/pages/{number}/thumbnail": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "BooksPageThumbnail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/webp": {
                 "schema": {
                   "$ref": "#/components/schemas/FileResult"
                 }
@@ -6072,6 +6143,12 @@
             "format": "int32"
           },
           "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "thumbnailUrl": {
             "type": [
               "null",
               "string"

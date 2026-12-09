@@ -1,0 +1,82 @@
+import { Image } from 'expo-image'
+import { useEffect, useRef } from 'react'
+import { FlatList, Pressable, useWindowDimensions, View } from 'react-native'
+
+import type { PageDto } from '~/api/generated'
+import { Text } from '~/components/ui'
+import { cn } from '~/lib/utils'
+
+/** Every thumbnail takes the same room, so the list can jump straight to a page without measuring. */
+const thumbWidth = 56
+const thumbHeight = 84
+const gap = 10
+const itemWidth = thumbWidth + gap
+
+type Props = {
+	pages: PageDto[]
+	/** The page on screen (1-based): shown bigger and kept in the middle. */
+	page: number
+	rtl: boolean
+	onPick: (page: number) => void
+}
+
+/**
+ * The reader's page strip: small page images in a row, the current one raised and bigger. Uses the
+ * server's small page images (200 px WebP), loaded only as they scroll into view.
+ */
+export function PageStrip({ pages, page, rtl, onPick }: Props) {
+	const list = useRef<FlatList<PageDto>>(null)
+	const { width } = useWindowDimensions()
+	// Padding of half the screen each side: any page, the first and last too, can sit in the middle,
+	// and then page n is centred at an offset of exactly (n - 1) × itemWidth
+	const side = Math.max(gap, (width - itemWidth) / 2)
+
+	// Keep the current page in the middle; not animated on the first show, so it opens in place
+	const first = useRef(true)
+	useEffect(() => {
+		list.current?.scrollToOffset({ offset: (page - 1) * itemWidth, animated: !first.current })
+		first.current = false
+	}, [page])
+
+	return (
+		<FlatList
+			ref={list}
+			data={pages}
+			horizontal
+			// Right-to-left books run from the right, like their pages
+			inverted={rtl}
+			showsHorizontalScrollIndicator={false}
+			keyExtractor={(item) => String(item.number)}
+			getItemLayout={(_, index) => ({ length: itemWidth, offset: side + itemWidth * index, index })}
+			contentOffset={{ x: (page - 1) * itemWidth, y: 0 }}
+			initialNumToRender={12}
+			windowSize={5}
+			// Room above for the raised current page
+			contentContainerStyle={{ paddingHorizontal: side, paddingTop: 22 }}
+			style={{ flexGrow: 0 }}
+			renderItem={({ item }) => {
+				const current = item.number === page
+				return (
+					<Pressable
+						onPress={() => onPick(item.number!)}
+						role="button"
+						aria-label={`Page ${item.number}`}
+						aria-current={current ? 'page' : undefined}
+						className="items-center gap-1.5"
+						style={{ width: itemWidth, paddingHorizontal: gap / 2 }}
+					>
+						<View
+							className={cn('overflow-hidden rounded-lg bg-white/10', current && 'border-2 border-white')}
+							style={{ width: thumbWidth, height: thumbHeight, transform: [{ scale: current ? 1.25 : 1 }, { translateY: current ? -8 : 0 }] }}
+						>
+							<Image source={{ uri: item.thumbnailUrl! }} contentFit="cover" style={{ flex: 1 }} recyclingKey={String(item.number)} />
+						</View>
+						<Text size="xs" className={cn('text-white/60', current && 'font-semibold text-white')} style={{ fontVariant: ['tabular-nums'] }}>
+							{item.number}
+						</Text>
+					</Pressable>
+				)
+			}}
+		/>
+	)
+}

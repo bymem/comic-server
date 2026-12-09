@@ -16,6 +16,9 @@ public class PageDto
 
     /// <summary>Relative to the server URL. Versioned with the file, so it is cached for a year.</summary>
     public string Url { get; set; }
+
+    /// <summary>A small version for the reader's page strip (200 px wide WebP); cached like Url.</summary>
+    public string ThumbnailUrl { get; set; }
 }
 
 /// <summary>The logged-in user's position in a book.</summary>

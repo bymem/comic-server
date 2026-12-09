@@ -30,6 +30,9 @@ public static class CoverImage
     public const int DetailWidth = 800;
     private const int WebpQuality = 80;
 
+    /// <summary>Width of the small page images in the reader's thumbnail strip.</summary>
+    public const int PageThumbnailWidth = 200;
+
     /// <summary>Writes both thumbnails. Returns null when the book has no usable cover image.</summary>
     public static ThumbnailResult CreateThumbnails(string bookPath, BookKind kind, string gridPath, string detailPath)
     {
@@ -108,13 +111,23 @@ public static class CoverImage
         throw new PlatformNotSupportedException("PDF rendering isn't available on this platform.");
     }
 
+    /// <summary>A page shrunk for the reader's thumbnail strip, as WebP.</summary>
+    public static byte[] CreatePageThumbnail(byte[] page)
+    {
+        using var decoded = Decode(page, PageThumbnailWidth) ?? throw new InvalidDataException("The page image is empty.");
+        using var small = Resize(decoded, PageThumbnailWidth);
+        using var image = SKImage.FromBitmap(small);
+        using var data = image.Encode(SKEncodedImageFormat.Webp, WebpQuality);
+        return data.ToArray();
+    }
+
     // ---------------------------------------------------------------- Images
 
     /// <summary>
     /// Decodes an image, letting the decoder shrink it on the way (JPEG can decode at 1/2, 1/4, 1/8 size)
     /// so big pages don't need a full-size decode just to make an 800 px thumbnail.
     /// </summary>
-    private static SKBitmap Decode(byte[] data)
+    private static SKBitmap Decode(byte[] data, int maxWidth = DetailWidth)
     {
         if (data == null || data.Length == 0)
         {
@@ -128,9 +141,9 @@ public static class CoverImage
         }
 
         var size = codec.Info.Size;
-        if (size.Width > DetailWidth)
+        if (size.Width > maxWidth)
         {
-            size = codec.GetScaledDimensions(DetailWidth / (float)size.Width);
+            size = codec.GetScaledDimensions(maxWidth / (float)size.Width);
         }
 
         var info = new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul);

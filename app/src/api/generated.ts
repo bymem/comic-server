@@ -738,6 +738,8 @@ export interface PageDto {
   height?: number;
   /** @nullable */
   url?: string | null;
+  /** @nullable */
+  thumbnailUrl?: string | null;
 }
 
 export type PageFit = typeof PageFit[keyof typeof PageFit];
@@ -1296,6 +1298,10 @@ export type BooksOnDeckParams = {
 };
 
 export type BooksPageParams = {
+  v?: number;
+};
+
+export type BooksPageThumbnailParams = {
   v?: number;
 };
 
@@ -3962,6 +3968,123 @@ export function useBooksPage<TData = Awaited<ReturnType<typeof booksPage>>, TErr
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBooksPageQueryOptions(id,number,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBooksPageThumbnailUrl = (id: string,
+    number: number,
+    params?: BooksPageThumbnailParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/books/${id}/pages/${number}/thumbnail?${stringifiedParams}` : `/api/v1/books/${id}/pages/${number}/thumbnail`
+}
+
+export const booksPageThumbnail = async (id: string,
+    number: number,
+    params?: BooksPageThumbnailParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getBooksPageThumbnailUrl(id,number,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBooksPageThumbnailQueryKey = (id: string,
+    number: number,
+    params?: BooksPageThumbnailParams,) => {
+    return [
+    `/api/v1/books/${id}/pages/${number}/thumbnail`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBooksPageThumbnailQueryOptions = <TData = Awaited<ReturnType<typeof booksPageThumbnail>>, TError = void | ProblemDetails>(id: string,
+    number: number,
+    params?: BooksPageThumbnailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPageThumbnail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBooksPageThumbnailQueryKey(id,number,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof booksPageThumbnail>>> = ({ signal }) => booksPageThumbnail(id,number,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof booksPageThumbnail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BooksPageThumbnailQueryResult = NonNullable<Awaited<ReturnType<typeof booksPageThumbnail>>>
+export type BooksPageThumbnailQueryError = void | ProblemDetails
+
+
+export function useBooksPageThumbnail<TData = Awaited<ReturnType<typeof booksPageThumbnail>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params: undefined |  BooksPageThumbnailParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPageThumbnail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPageThumbnail>>,
+          TError,
+          Awaited<ReturnType<typeof booksPageThumbnail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPageThumbnail<TData = Awaited<ReturnType<typeof booksPageThumbnail>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params?: BooksPageThumbnailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPageThumbnail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPageThumbnail>>,
+          TError,
+          Awaited<ReturnType<typeof booksPageThumbnail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPageThumbnail<TData = Awaited<ReturnType<typeof booksPageThumbnail>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params?: BooksPageThumbnailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPageThumbnail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPageThumbnail<TData = Awaited<ReturnType<typeof booksPageThumbnail>>, TError = void | ProblemDetails>(
+ id: string,
+    number: number,
+    params?: BooksPageThumbnailParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPageThumbnail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBooksPageThumbnailQueryOptions(id,number,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

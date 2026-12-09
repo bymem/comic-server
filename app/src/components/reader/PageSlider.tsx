@@ -10,13 +10,15 @@ type Props = {
 	onChange: (page: number) => void
 	/** What the counter shows; default "page / pages". */
 	format?: (page: number) => string
+	/** The counter beside the bar; off where the page number is shown elsewhere (the comic reader). */
+	counter?: boolean
 }
 
 /**
  * Position slider: tap or drag to a page. Shows the target page while dragging and only jumps on release,
  * so dragging across a book doesn't load every page. Right-to-left books fill from the right.
  */
-export function PageSlider({ page, pageCount, rtl, onChange, format }: Props) {
+export function PageSlider({ page, pageCount, rtl, onChange, format, counter = true }: Props) {
 	const track = useRef<ComponentRef<typeof View>>(null)
 	const box = useRef({ x: 0, width: 1 })
 	const [dragPage, setDragPage] = useState<number | null>(null)
@@ -31,9 +33,11 @@ export function PageSlider({ page, pageCount, rtl, onChange, format }: Props) {
 
 	return (
 		<View className="flex-row items-center gap-3">
-			<Text size="sm" className="w-16 text-center text-white" style={{ fontVariant: ['tabular-nums'] }}>
-				{format ? format(shown) : `${shown} / ${pageCount}`}
-			</Text>
+			{counter && (
+				<Text size="sm" className="w-16 text-center text-white" style={{ fontVariant: ['tabular-nums'] }}>
+					{format ? format(shown) : `${shown} / ${pageCount}`}
+				</Text>
+			)}
 			<View
 				ref={track}
 				className="h-10 flex-1 justify-center"

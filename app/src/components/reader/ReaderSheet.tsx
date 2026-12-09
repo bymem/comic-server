@@ -1,31 +1,16 @@
 import type { ReactNode } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ScrollView } from 'react-native'
 
-import { Text } from '~/components/ui'
+import { Sheet } from '~/components/Sheet'
 
-/** A panel sliding up over the reader (settings, bookmarks). Tap outside to close. Uses the app theme, not the reader's black. */
+/** A panel over the reader (settings, bookmarks, contents): the app's glass sheet, scrolling when it's long. */
 export function ReaderSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-	const insets = useSafeAreaInsets()
 	return (
-		<View className="absolute inset-0 justify-end">
-			<Pressable className="absolute inset-0 bg-black/40" onPress={onClose} aria-label="Close" />
-			<View
-				className="squircle max-h-[80%] w-full max-w-lg self-center rounded-t-2xl bg-background"
-				style={{ paddingBottom: insets.bottom + 16 }}
-				role="dialog"
-				aria-label={title}
-			>
-				<View className="items-center pt-2">
-					<View className="h-1 w-10 rounded-full bg-edge" />
-				</View>
-				<Text size="lg" className="px-5 pb-2 pt-3 font-semibold">
-					{title}
-				</Text>
-				<ScrollView contentContainerClassName="gap-5 px-5 pb-2" keyboardShouldPersistTaps="handled">
-					{children}
-				</ScrollView>
-			</View>
-		</View>
+		<Sheet title={title} onClose={onClose}>
+			{/* Out to the sheet's edges, so rows line up as on a page; padded back in */}
+			<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="gap-5 px-5 pb-1 tablet:px-6" keyboardShouldPersistTaps="handled">
+				{children}
+			</ScrollView>
+		</Sheet>
 	)
 }

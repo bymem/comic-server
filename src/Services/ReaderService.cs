@@ -15,7 +15,8 @@ namespace ComicServer.Services;
 
 /// <summary>
 /// Serves the pages of image-based books (CBZ, CBR, image folders, PDF) to the reader.
-/// Pages are streamed straight from the file; PDF pages are rendered once and cached on disk.
+/// Pages are streamed straight from the file; PDF pages and the small pages for the reader's strip are made
+/// once and cached on disk.
 /// </summary>
 public class ReaderService : ContextService
 {
@@ -30,7 +31,7 @@ public class ReaderService : ContextService
         _pageCacheRoot = PageCacheRoot(storage.Value);
     }
 
-    /// <summary>Rendered PDF pages: config/pages/&lt;last 2 chars of id&gt;/&lt;id&gt;/&lt;version&gt;/&lt;page&gt;.webp</summary>
+    /// <summary>Rendered PDF pages and strip pages: config/pages/&lt;last 2 chars of id&gt;/&lt;id&gt;/&lt;version&gt;/&lt;page&gt;[-small].webp</summary>
     public static string PageCacheRoot(StorageSettings storage)
     {
         return Path.Combine(storage.ConfigPath, "pages");
@@ -72,7 +73,8 @@ public class ReaderService : ContextService
                 Number = n,
                 Width = sizes[(n - 1) * 2],
                 Height = sizes[(n - 1) * 2 + 1],
-                Url = $"/api/v1/books/{bookId}/pages/{n}?v={book.Version}"
+                Url = $"/api/v1/books/{bookId}/pages/{n}?v={book.Version}",
+                ThumbnailUrl = $"/api/v1/books/{bookId}/pages/{n}/thumbnail?v={book.Version}"
             })
             .ToList();
     }
@@ -93,6 +95,25 @@ public class ReaderService : ContextService
 
         var (data, contentType) = await Task.Run(() => BookPages.ReadPage(book.Path, book.Kind, PageNames(book), number));
         return (data, contentType, book.Version);
+    }
+
+    /// <summary>A page shrunk for the reader's page strip (WebP), made once and kept with the book's cached pages.</summary>
+    public async Task<(byte[] Data, long Version)> ReadPageThumbnailAsync(Guid bookId, int number)
+    {
+        var book = await FindAsync(bookId);
+        if (number < 1 || number > book.PageCount)
+        {
+            throw ApiException.NotFound("Page not found.");
+        }
+
+        var data = await CachedAsync(book, $"{number}-small.webp", async () =>
+        {
+            var page = book.Kind == BookKind.Pdf
+                ? await RenderPdfPageAsync(book, number)
+                : (await Task.Run(() => BookPages.ReadPage(book.Path, book.Kind, PageNames(book), number))).Data;
+            return await Task.Run(() => CoverImage.CreatePageThumbnail(page));
+        });
+        return (data, book.Version);
     }
 
     private async Task<BookFile> FindAsync(Guid bookId)
@@ -125,23 +146,32 @@ public class ReaderService : ContextService
         });
     }
 
-    private async Task<byte[]> RenderPdfPageAsync(BookFile book, int number)
+    private Task<byte[]> RenderPdfPageAsync(BookFile book, int number)
+    {
+        return CachedAsync(book, $"{number}.webp", () => Task.Run(() => BookPages.ReadPage(book.Path, book.Kind, null, number).Data));
+    }
+
+    /// <summary>
+    /// A file in the book's page cache (rendered PDF pages, small pages for the strip): read it when it's
+    /// there, otherwise make and store it. Files belong to the book's version, so a changed book starts over.
+    /// </summary>
+    private async Task<byte[]> CachedAsync(BookFile book, string name, Func<Task<byte[]>> make)
     {
         string bookFolder = PageCacheFolder(_pageCacheRoot, book.Id);
         string versionFolder = Path.Combine(bookFolder, book.Version.ToString());
-        string file = Path.Combine(versionFolder, $"{number}.webp");
+        string file = Path.Combine(versionFolder, name);
         if (File.Exists(file))
         {
             return await File.ReadAllBytesAsync(file);
         }
 
-        // A new version of the file: pages rendered from the old one are useless now
+        // A new version of the file: what was cached for the old one is useless now
         if (!Directory.Exists(versionFolder) && Directory.Exists(bookFolder))
         {
             Directory.Delete(bookFolder, recursive: true);
         }
 
-        var data = await Task.Run(() => BookPages.ReadPage(book.Path, book.Kind, null, number).Data);
+        var data = await make();
 
         // Via a temporary file, so a half-written page is never served
         Directory.CreateDirectory(versionFolder);

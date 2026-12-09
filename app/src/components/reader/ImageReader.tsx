@@ -1,20 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
+import { LinearGradient } from 'expo-linear-gradient'
 import { Bookmark, BookmarkCheck, ChevronRight, List, Settings2, X } from 'lucide-react-native'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, Pressable, useWindowDimensions, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { BookDetailDto, PageDto, ReaderSettingsDto } from '~/api/generated'
 import { bookmarksCreate, bookmarksDelete, getBookmarksListQueryKey, useBookmarksList, useBooksNeighbors } from '~/api/generated'
+import { OptionsMenu } from '~/components/browse/SortMenu'
+import { MenuItem } from '~/components/MenuButton'
 import { BookmarksPanel } from '~/components/reader/BookmarksPanel'
 import { buildSpreads, spreadIndexOf } from '~/components/reader/layout'
 import { type PagedHandle, PagedView } from '~/components/reader/PagedView'
 import { PageSlider } from '~/components/reader/PageSlider'
+import { PageStrip } from '~/components/reader/PageStrip'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
 import { SettingsPanel } from '~/components/reader/SettingsPanel'
 import { type VerticalHandle, VerticalView } from '~/components/reader/VerticalView'
+import { RoundButton } from '~/components/RoundButton'
 import { Button, Icon, Text } from '~/components/ui'
 import { useReadingProgress } from '~/hooks/useReadingProgress'
 
@@ -187,31 +193,57 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 
 			{showBars && !atEnd && (
 				<>
-					<View className="absolute inset-x-0 top-0 flex-row items-center gap-1 bg-black/75 px-2 pb-2" style={{ paddingTop: insets.top + 8 }}>
-						<BarButton label="Close reader" onPress={onClose}>
-							<Icon as={X} size={24} className="text-white" />
-						</BarButton>
-						<View className="flex-1 px-1">
-							<Text className="font-semibold text-white" numberOfLines={1}>
-								{book.title}
-							</Text>
-							<Text size="sm" className="text-white/70" numberOfLines={1}>
-								{book.seriesName}
-							</Text>
-						</View>
-						<BarButton label={shownBookmark ? 'Remove bookmark' : 'Bookmark this page'} onPress={toggleBookmark}>
-							<Icon as={shownBookmark ? BookmarkCheck : Bookmark} size={22} className={shownBookmark ? 'text-fill-brand' : 'text-white'} />
-						</BarButton>
-						<BarButton label="Bookmarks" onPress={() => setSheet('bookmarks')}>
-							<Icon as={List} size={22} className="text-white" />
-						</BarButton>
-						<BarButton label="Reader settings" onPress={() => setSheet('settings')}>
-							<Icon as={Settings2} size={22} className="text-white" />
-						</BarButton>
-					</View>
-					<View className="absolute inset-x-0 bottom-0 bg-black/75 px-4 pt-2" style={{ paddingBottom: insets.bottom + 8 }}>
-						<PageSlider page={page} pageCount={pageCount} rtl={rtl} onChange={goTo} />
-					</View>
+					{/* The page dims a little while the controls are up; taps still reach it (they hide the controls) */}
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0, 0, 0, 0.35)' }]} />
+
+					{/* Top: close, bookmark and options over a fade, then the title */}
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+						<LinearGradient colors={['rgba(0, 0, 0, 0.85)', 'rgba(0, 0, 0, 0)']} pointerEvents="box-none" style={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
+							<View className="flex-row items-center justify-between" pointerEvents="box-none">
+								<RoundButton icon={X} label="Close reader" onPress={onClose} />
+								<View className="flex-row gap-2">
+									<RoundButton
+										icon={shownBookmark ? BookmarkCheck : Bookmark}
+										label={shownBookmark ? 'Remove bookmark' : 'Bookmark this page'}
+										onPress={toggleBookmark}
+										checked={!!shownBookmark}
+									/>
+									<OptionsMenu>
+										<MenuItem icon={List} label="Bookmarks" onPress={() => setSheet('bookmarks')} />
+										<MenuItem icon={Settings2} label="Reader settings" onPress={() => setSheet('settings')} />
+									</OptionsMenu>
+								</View>
+							</View>
+							<View pointerEvents="none">
+								<Text className="text-2xl font-extrabold text-white" numberOfLines={2}>
+									{book.title}
+								</Text>
+								{book.seriesName && (
+									<Text className="text-white/70" numberOfLines={1}>
+										{book.seriesName}
+									</Text>
+								)}
+							</View>
+						</LinearGradient>
+					</Animated.View>
+
+					{/* Bottom: the page strip, the position bar and where you are */}
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
+						<LinearGradient colors={['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.85)']} pointerEvents="box-none" style={{ paddingTop: 32, paddingBottom: insets.bottom + 12 }}>
+							<PageStrip pages={pages} page={page} rtl={rtl} onPick={goTo} />
+							<View className="px-4">
+								<PageSlider page={page} pageCount={pageCount} rtl={rtl} onChange={goTo} counter={false} />
+								<View className="flex-row justify-between" style={{ marginTop: -6 }}>
+									<Text size="sm" className="text-white/70">
+										{Math.round((progressPage / pageCount) * 100)}%
+									</Text>
+									<Text size="sm" className="text-white/70" style={{ fontVariant: ['tabular-nums'] }}>
+										Page {page} of {pageCount}
+									</Text>
+								</View>
+							</View>
+						</LinearGradient>
+					</Animated.View>
 				</>
 			)}
 
@@ -265,8 +297,9 @@ export function EndOfBook({ book, onClose, inline }: { book: BookDetailDto; onCl
 					<Icon as={ChevronRight} size={18} className="text-white" />
 				</Button>
 			)}
-			<Button variant="outline" onPress={onClose}>
-				<Text>Close</Text>
+			{/* Always on black (the reader), whatever the app's theme */}
+			<Button onPress={onClose} className="bg-white/15">
+				<Text className="text-white">Close</Text>
 			</Button>
 		</View>
 	)

@@ -89,6 +89,23 @@ public class BooksController : ControllerBase
         return File(data, contentType, lastModified: null, new EntityTagHeaderValue($"\"{version:x}-{number}\""));
     }
 
+    /// <summary>A page shrunk for the reader's page strip (WebP). With ?v= it is cached for a year.</summary>
+    [HttpGet("{id:guid}/pages/{number:int}/thumbnail")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "image/webp")]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PageThumbnail(Guid id, int number, [FromQuery] long? v = null)
+    {
+        var (data, version) = await _reader.ReadPageThumbnailAsync(id, number);
+
+        // Replace the API's default no-cache headers (RequestMiddleware)
+        Response.Headers.Remove(HeaderNames.Pragma);
+        Response.Headers.Remove(HeaderNames.Expires);
+        Response.Headers.CacheControl = v == version ? "private, max-age=31536000, immutable" : "private, no-cache";
+
+        return File(data, "image/webp", lastModified: null, new EntityTagHeaderValue($"\"{version:x}-{number}-small\""));
+    }
+
     /// <summary>Saves the reader's position (debounced by the app, and when the reader closes).</summary>
     [HttpPut("{id:guid}/progress")]
     public async Task<ProgressDto> SaveProgress(Guid id, SaveProgressRequest request)
