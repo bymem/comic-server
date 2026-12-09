@@ -12,7 +12,7 @@ The Expo client app (phone, tablet, web) lives in `app/`; its web build is serve
 ```
 .
 ├── Dockerfile                     # Builds src/ + the web app into one runnable image
-├── docker-compose.example.yaml    # Copy to docker-compose.yaml (gitignored)
+├── docker-compose.example.yaml    # Copy to docker-compose.yaml (gitignored); runs the published image
 ├── docker-compose.dev.yaml        # Development stack with live-reloading web app
 ├── .env.example                   # Copy to .env (gitignored), used by compose
 ├── ComicServer.sln                # Points at src/ComicServer.csproj
@@ -44,20 +44,45 @@ The Expo client app (phone, tablet, web) lives in `app/`; its web build is serve
 
 ### Docker (recommended)
 
+No need to clone the repository: the server image is published for Intel/AMD and ARM
+(`ghcr.io/bymem/comic-server`).
+
+```bash
+mkdir comic-server && cd comic-server
+curl -fsSL https://raw.githubusercontent.com/bymem/comic-server/main/docker-compose.example.yaml -o docker-compose.yaml
+curl -fsSL https://raw.githubusercontent.com/bymem/comic-server/main/.env.example -o .env
+# Fill in JWT_SECRET and POSTGRES_PASSWORD in .env, and set the media volumes in docker-compose.yaml
+docker compose up -d
+```
+
+Open `http://<this machine>:8080` and follow the first-run setup. All settings the server needs to start are in
+`.env` (time zone, port, secrets, database, host paths) — each one is explained in `.env.example`. The only thing
+to edit in `docker-compose.yaml` is the media volumes. Everything else is configured in the app under Settings.
+
+This starts the server and a Postgres container; the database is only reachable from the server. Database
+migrations run automatically on startup. To use a reverse proxy on its own Docker network, uncomment the `proxy`
+lines in `docker-compose.yaml`.
+
+Update:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+`latest` follows the main branch; pin a version with `IMAGE_NAME=ghcr.io/bymem/comic-server:1.2` in `.env`.
+Installing the web app on a phone's home screen works best over HTTPS (behind a reverse proxy with a certificate):
+browsers only run the app's service worker there.
+
+### Docker, built from source
+
 ```bash
 cp .env.example .env                                # then fill in JWT_SECRET and POSTGRES_PASSWORD
-cp docker-compose.example.yaml docker-compose.yaml  # then set the media volumes for this host
+cp docker-compose.example.yaml docker-compose.yaml  # then set the media volumes, and add the build: line
 docker compose up -d --build
 ```
 
-All settings the server needs to start are in `.env` (time zone, port, secrets,
-database, host paths, network) — each one is explained in `.env.example`. The only
-thing to edit in `docker-compose.yaml` is the media volumes. Everything else is
-configured in the app under Settings.
-
-This starts the server and a Postgres container. The server joins the external
-`proxy` network for nginx; the database is only reachable from the server.
-Database migrations run automatically on startup. Updating = rebuild and restart.
+Updating = pull the repository, rebuild and restart. Images for both platforms are built by GitHub Actions
+(`.github/workflows/docker.yml`) on every push to main and on version tags (`v1.2.3`).
 
 ### Local (dotnet)
 

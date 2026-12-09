@@ -1,12 +1,11 @@
-# Copy to docker-compose.yaml (gitignored). Settings live in .env (see .env.example);
-# the only thing to edit here is the media volumes.
+# Save as docker-compose.yaml next to your .env (see .env.example); no need to clone the repository.
+# The only thing to edit here is the media volumes. Update: docker compose pull && docker compose up -d
 services:
   comicserver:
-    image: ${IMAGE_NAME:-comicserver}
+    # The published image (Intel/AMD and ARM). To build from a clone of the repository instead, add:
+    #   build: { context: ., dockerfile: Dockerfile }
+    image: ${IMAGE_NAME:-ghcr.io/bymem/comic-server:latest}
     container_name: ${CONTAINER_NAME:-comicserver}
-    build:
-      context: .
-      dockerfile: Dockerfile
     environment:
       TZ: ${TZ:-Europe/Copenhagen}
       LANG: C.UTF-8
@@ -27,8 +26,9 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - proxy
       - internal
+      # Behind a reverse proxy (nginx, Traefik…) on its own Docker network: uncomment here and below
+      # - proxy
 
   db:
     image: postgres:18-alpine
@@ -52,10 +52,10 @@ services:
       - internal
 
 networks:
-  # Shared network with the nginx reverse proxy
-  proxy:
-    name: ${PROXY_NETWORK:-proxy}
-    external: true
+  # Shared network with the reverse proxy (see above)
+  # proxy:
+  #   name: ${PROXY_NETWORK:-proxy}
+  #   external: true
   # Server <-> database only
   internal:
     name: ${CONTAINER_NAME:-comicserver}-internal

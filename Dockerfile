@@ -6,23 +6,28 @@ RUN apt-get update -yq \
 WORKDIR /app
 EXPOSE 80
 
-# The web app (Expo, app/) — the server serves it from wwwroot
-FROM node:22-slim AS web
+# Multi-platform (linux/amd64, linux/arm64): the web app and the server are built on the build machine's own
+# platform and only compiled for the target, so no slow emulation; just the final image is the target's.
+
+# The web app (Expo, app/) — the server serves it from wwwroot; the same files for every platform
+FROM --platform=$BUILDPLATFORM node:22-slim AS web
 WORKDIR /app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY app/ ./
 RUN npx expo export --platform web --output-dir dist
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Set by Docker: amd64 or arm64, which .NET calls x64 and arm64
+ARG TARGETARCH
 WORKDIR /src
 # Restore first so the NuGet layer is cached independently of the source
 COPY ["src/ComicServer.csproj", "src/"]
-# linux-x64: only the Linux native libraries (SkiaSharp, PDFium) end up in the image
-RUN dotnet restore "src/ComicServer.csproj" -r linux-x64
+# One runtime: only that platform's native libraries (SkiaSharp, PDFium) end up in the image
+RUN dotnet restore "src/ComicServer.csproj" -r linux-$(echo "$TARGETARCH" | sed 's/amd64/x64/')
 COPY src/ src/
 WORKDIR /src/src
-RUN dotnet publish "ComicServer.csproj" -c Release -r linux-x64 --self-contained false -o /app/publish --no-restore
+RUN dotnet publish "ComicServer.csproj" -c Release -r linux-$(echo "$TARGETARCH" | sed 's/amd64/x64/') --self-contained false -o /app/publish --no-restore
 
 FROM base AS final
 ENV LANG=C.UTF-8
