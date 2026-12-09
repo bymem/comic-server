@@ -28,13 +28,40 @@ const textVariants = cva('font-sans text-foreground', {
 
 type TextProps = SlottableTextProps & VariantProps<typeof textVariants>
 
+// Each size's phone class, and the same size on desktop (written out in full so Tailwind generates them)
+const phoneSize = { xs: 'text-xs', sm: 'text-sm', default: 'text-base', lg: 'text-lg', xl: 'text-xl', '2xl': 'text-2xl' } as const
+const desktopSize: Record<string, string> = {
+	'text-xs': 'desktop:text-xs',
+	'text-sm': 'desktop:text-sm',
+	'text-base': 'desktop:text-base',
+	'text-lg': 'desktop:text-lg',
+	'text-xl': 'desktop:text-xl',
+	'text-2xl': 'desktop:text-2xl',
+	'text-3xl': 'desktop:text-3xl',
+	'text-4xl': 'desktop:text-4xl',
+}
+
+/**
+ * Desktop reads at the phone size: undoes the tablet step-up, for a size given in className too.
+ * A className (or a parent's text class) with its own desktop: size keeps it.
+ */
+function desktopClass(size: TextProps['size'], className?: string, contextClass?: string) {
+	// The text's own className wins over a parent's (a button's label size)
+	const classes = `${contextClass ?? ''} ${className ?? ''}`
+	if (classes.includes('desktop:text-')) {
+		return undefined
+	}
+	const own = [...classes.matchAll(/(?:^|\s)(text-(?:xs|sm|base|lg|xl|[234]xl))(?=\s|$)/g)].pop()?.[1]
+	return desktopSize[own ?? phoneSize[size ?? 'default']]
+}
+
 const Text = React.forwardRef<TextRef, TextProps>(
 	({ className, asChild = false, size, ...props }, ref) => {
 		const textClass = React.useContext(TextClassContext)
 		const Component = asChild ? Slot.Text : RNText
 		return (
 			<Component
-				className={cn('text-foreground', textVariants({ size, className }), textClass, className)}
+				className={cn('text-foreground', textVariants({ size, className }), textClass, className, desktopClass(size, className, textClass))}
 				ref={ref}
 				{...props}
 			/>

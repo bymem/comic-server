@@ -50,7 +50,7 @@ export function DetailTop({
 			)}
 			{card && belowCard}
 			<View className="items-center gap-2">
-				<Text className="text-center text-3xl font-extrabold tablet:text-4xl">{title}</Text>
+				<Text className="text-center text-3xl font-extrabold tablet:text-4xl desktop:text-2xl">{title}</Text>
 				{children}
 			</View>
 		</View>

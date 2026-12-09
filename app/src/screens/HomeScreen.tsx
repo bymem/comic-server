@@ -66,7 +66,7 @@ export default function HomeScreen() {
 				<View className="flex-1 flex-row items-center gap-2">
 					{/* The greeting with its link right after it, on one baseline; the avatar on the far right */}
 					<View className="flex-1 flex-row items-baseline gap-2">
-						<Text className="shrink text-lg font-extrabold tablet:text-2xl" numberOfLines={1}>
+						<Text className="shrink text-lg font-extrabold tablet:text-2xl desktop:text-2xl" numberOfLines={1}>
 							{greeting()}
 						</Text>
 						{/* The hero below is the books being read: this opens all of them */}

@@ -116,6 +116,8 @@ module.exports = {
 			screens: {
 				tablet: '640px',
 				xs: '375px',
+				// A mouse or trackpad (the desktop layout, as useDesktopLayout): last, so it wins over tablet
+				desktop: { raw: '(hover: hover) and (pointer: fine)' },
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
