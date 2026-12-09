@@ -17,6 +17,7 @@ import { Text } from '~/components/ui'
 import { confirm, showError } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 
 /** A series: its cover behind the page (clear at the top), title, "Continue", details, then its books in reading order. */
 export default function SeriesScreen() {
@@ -31,6 +32,7 @@ export default function SeriesScreen() {
 	const href = useBrowseHref()
 	const selection = useSelection()
 	const next = data?.continue
+	const desktop = useDesktopLayout()
 
 	return (
 		<View className="flex-1">
@@ -44,6 +46,32 @@ export default function SeriesScreen() {
 						<View className="gap-5 pb-2">
 							<DetailTop
 								title={data?.name ?? ''}
+								// Desktop: the cover as a card beside the title (phones show it behind the page's top)
+								card={desktop && data ? { thumbnail: data.cover } : undefined}
+								more={
+									data && (
+										<>
+											<DetailActions
+												target="series"
+												id={data.id!}
+												favorite={data.favorite}
+												wantToRead={data.wantToRead}
+												pill={
+													next && (
+														<ReadPill
+															// Books without a number would put their whole title here: just "Read" / "Continue" then
+															label={`${next.started ? 'Continue' : 'Read'}${next.number ? ` #${next.number}` : ''}`}
+															ariaLabel={`${next.started ? 'Continue' : 'Read'} ${next.number ? `#${next.number}` : next.title}`}
+															onPress={() => router.push(`/read/${next.bookId}`)}
+														/>
+													)
+												}
+											/>
+											<Summary text={data.summary} />
+											<EditableTags target="series" id={data.id!} tags={data.tags ?? []} />
+										</>
+									)
+								}
 								header={
 									<ScreenHeader
 										title=""
@@ -70,27 +98,7 @@ export default function SeriesScreen() {
 								)}
 							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{data && (
-								<DetailActions
-									target="series"
-									id={data.id!}
-									favorite={data.favorite}
-									wantToRead={data.wantToRead}
-									pill={
-										next && (
-											<ReadPill
-												// Books without a number would put their whole title here: just "Read" / "Continue" then
-												label={`${next.started ? 'Continue' : 'Read'}${next.number ? ` #${next.number}` : ''}`}
-												ariaLabel={`${next.started ? 'Continue' : 'Read'} ${next.number ? `#${next.number}` : next.title}`}
-												onPress={() => router.push(`/read/${next.bookId}`)}
-											/>
-										)
-									}
-								/>
-							)}
-							{data && <Summary text={data.summary} />}
-							{data && <EditableTags target="series" id={data.id!} tags={data.tags ?? []} />}
-							{items.length > 0 && <Text className="text-2xl font-extrabold">Books</Text>}
+							{items.length > 0 && <Text className="text-2xl font-extrabold desktop:text-xl">Books</Text>}
 						</View>
 					}
 					isLoading={books.isLoading}

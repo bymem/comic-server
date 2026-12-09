@@ -52,7 +52,7 @@ export function CoverCard({ title, covers, onPress }: { title: string; covers: C
 				))}
 			{/* Darkens the bottom so the name reads over any cover */}
 			<LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} style={[StyleSheet.absoluteFill, { top: '50%' }]} />
-			<Text className="absolute bottom-4 left-5 right-5 text-3xl font-extrabold text-white" numberOfLines={1}>
+			<Text className="absolute bottom-4 left-5 right-5 text-3xl font-extrabold text-white desktop:text-2xl" numberOfLines={1}>
 				{title}
 			</Text>
 		</Pressable>

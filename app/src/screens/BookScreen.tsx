@@ -17,6 +17,7 @@ import { Text } from '~/components/ui'
 import { useMarkForDeletion } from '~/hooks/useMarkForDeletion'
 import { showError } from '~/lib/confirm'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
@@ -37,6 +38,7 @@ export default function BookScreen() {
 	const markForDeletion = useMarkForDeletion()
 	const queryClient = useQueryClient()
 	const [picking, setPicking] = useState(false)
+	const desktop = useDesktopLayout()
 	const data = book.data
 	const finished = !!data?.progress?.finished
 
@@ -57,6 +59,8 @@ export default function BookScreen() {
 			backTo={data ? href.series(data.seriesId!) : href.root}
 			cover={data?.thumbnail?.url}
 			dimCover
+			// Desktop: cover and details side by side, using the width
+			wide={desktop}
 			onRefresh={book.refetch}
 			refreshing={book.isRefetching}
 			actions={
@@ -82,8 +86,25 @@ export default function BookScreen() {
 					<DetailTop
 						title={data.title ?? ''}
 						card={{ thumbnail: data.thumbnail, progress: readingPercentage(data.progress) }}
+						more={
+							<>
+								<Summary text={data.summary} />
+								<EditableTags target="book" id={data.id!} tags={data.tags ?? []} />
+								<Credits book={data} />
+								<DetailGrid
+									title="File"
+									rows={[
+										{ label: 'Format', value: data.kind ? kindLabels[data.kind] : '—' },
+										...(data.pageCount ? [{ label: 'Pages', value: String(data.pageCount) }] : []),
+										{ label: 'Size', value: fileSize(data.sizeBytes) },
+										{ label: 'Added', value: data.createdAt ? new Date(data.createdAt).toLocaleDateString() : '—' },
+										{ label: 'File', value: data.fileName ?? '', wide: true },
+									]}
+								/>
+							</>
+						}
 						belowCard={
-							<View className="items-center gap-2">
+							<View className={cn('gap-2', desktop ? 'items-start' : 'items-center')}>
 								<DetailActions target="book" id={data.id!} favorite={data.favorite} wantToRead={data.wantToRead} pill={<ReadPill label={readLabel(data)} onPress={() => router.push(`/read/${data.id}`)} />} />
 								{!!progressText(data) && <Text className="text-foreground-muted">{progressText(data)}</Text>}
 							</View>
@@ -95,19 +116,6 @@ export default function BookScreen() {
 						{!!creators(data) && <DetailLine>By {creators(data)}</DetailLine>}
 						<GenrePills genres={data.genres} />
 					</DetailTop>
-					<Summary text={data.summary} />
-					<EditableTags target="book" id={data.id!} tags={data.tags ?? []} />
-					<Credits book={data} />
-					<DetailGrid
-						title="File"
-						rows={[
-							{ label: 'Format', value: data.kind ? kindLabels[data.kind] : '—' },
-							...(data.pageCount ? [{ label: 'Pages', value: String(data.pageCount) }] : []),
-							{ label: 'Size', value: fileSize(data.sizeBytes) },
-							{ label: 'Added', value: data.createdAt ? new Date(data.createdAt).toLocaleDateString() : '—' },
-							{ label: 'File', value: data.fileName ?? '', wide: true },
-						]}
-					/>
 					{picking && <ReadingListPicker bookIds={[data.id!]} onClose={() => setPicking(false)} />}
 				</>
 			)}
@@ -172,7 +180,7 @@ type DetailRow = { label: string; value: string; /** Takes the full width (long 
 function DetailGrid({ title, rows }: { title: string; rows: DetailRow[] }) {
 	return (
 		<View className="gap-2">
-			<Text className="text-2xl font-extrabold">{title}</Text>
+			<Text className="text-2xl font-extrabold desktop:text-xl">{title}</Text>
 			<View className="flex-row flex-wrap">
 				{rows.map((row) => (
 					<View key={row.label} className={cn('w-full gap-0.5 border-t border-edge py-3', !row.wide && 'tablet:w-1/2 tablet:pr-4')}>

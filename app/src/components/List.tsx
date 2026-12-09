@@ -29,8 +29,9 @@ export function ListGroup({ title, footer, children, plain }: GroupProps) {
 	const rows = Children.toArray(children).filter(Boolean)
 	if (plain) {
 		return (
-			<View className="gap-3">
-				{title && <Text className="text-2xl font-extrabold">{title}</Text>}
+			// Desktop: as wide as the settings column, so a row's arrow stays near its label
+			<View className="gap-3 desktop:max-w-3xl">
+				{title && <Text className="text-2xl font-extrabold desktop:text-xl">{title}</Text>}
 				{/* Out to the screen's edge, so the press highlight runs full width; rows pad back in */}
 				<View className="-mx-5 tablet:-mx-6">
 					<PlainContext.Provider value={true}>

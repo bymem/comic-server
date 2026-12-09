@@ -32,7 +32,7 @@ export default function BrowseScreen() {
 						<ListRow label="Series" icon={Layers} onPress={() => router.push('/library/series')} />
 						<ListRow label="Lists" icon={ListOrdered} onPress={() => router.push('/library/lists')} />
 					</ListGroup>
-					<Text className="text-2xl font-extrabold">Recently added series</Text>
+					<Text className="text-2xl font-extrabold desktop:text-xl">Recently added series</Text>
 				</View>
 			}
 			empty={<Text className="p-2 text-foreground-muted">No series yet. New books show up while a scan runs.</Text>}
