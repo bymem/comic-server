@@ -191,6 +191,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 					onNext={nextSpread}
 					onPrevious={previousSpread}
 					onToggleBars={toggleBars}
+					barsShown={showBars}
 					onInteraction={touch}
 				/>
 			)}

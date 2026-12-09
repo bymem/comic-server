@@ -28,6 +28,8 @@ type Props = {
 	onNext: () => void
 	onPrevious: () => void
 	onToggleBars: () => void
+	/** The controls are showing: a tap on the sides closes them instead of turning the page. */
+	barsShown: boolean
 	onInteraction: () => void
 }
 
@@ -56,7 +58,7 @@ function startOffset(size: { width: number; height: number }, screen: { width: n
  * page that slid in stays on screen as it is (a fresh image would flash black while it decodes). Zoom and
  * position start fresh on every page.
  */
-export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, onInteraction }: Props) {
+export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction }: Props) {
 	const screen = useWindowDimensions()
 	const pages = spreads[index]
 	const size = spreadSize(pages, fit, screen)
@@ -206,6 +208,11 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 				lastMiddleTap.current = now
 				barsTimer.current = setTimeout(onToggleBars, doubleTapMs)
 			}
+			return
+		}
+		// With the controls open, a tap that misses them only closes them (swiping still turns)
+		if (barsShown) {
+			onToggleBars()
 			return
 		}
 		if (fraction >= 0.7 !== rtl) {
