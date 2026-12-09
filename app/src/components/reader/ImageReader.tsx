@@ -55,6 +55,8 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 
 	const spreads = useMemo(() => buildSpreads(pages, !vertical && !!settings.spreads && wideScreen), [pages, vertical, settings.spreads, wideScreen])
 
+	const spreadPages = useMemo(() => spreads.map((spread) => spread.map((number) => pages[number - 1])), [spreads, pages])
+
 	// `page` = first page shown; with a spread the second one is shown too
 	const [page, setPage] = useState(startPage)
 	const [fromEnd, setFromEnd] = useState(false)
@@ -175,13 +177,12 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 				/>
 			) : (
 				<PagedView
-					// A new view per spread and layout: zoom and scroll position start fresh
-					// (and on reaching the end screen, so the page slid away is back behind it)
-					key={`${shown.join('-')}-${settings.fit}-${screen.width}x${screen.height}-${atEnd}`}
+					// A new view per layout; turning pages keeps it (it moves the pages along)
+					key={`${settings.fit}-${screen.width}x${screen.height}`}
 					ref={paged}
-					pages={shown.map((number) => pages[number - 1])}
-					previousPages={spreads[spreadIndex - 1]?.map((number) => pages[number - 1])}
-					nextPages={spreads[spreadIndex + 1]?.map((number) => pages[number - 1])}
+					spreads={spreadPages}
+					index={spreadIndex}
+					atEnd={atEnd}
 					fit={settings.fit ?? 'Screen'}
 					rtl={rtl}
 					fromEnd={fromEnd}

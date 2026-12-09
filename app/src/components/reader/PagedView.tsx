@@ -1,8 +1,8 @@
 import { Image } from 'expo-image'
-import { type Ref, useEffect, useImperativeHandle, useRef } from 'react'
+import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import { Platform, useWindowDimensions, View } from 'react-native'
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import type { PageDto, PageFit } from '~/api/generated'
@@ -16,11 +16,11 @@ export type PagedHandle = {
 
 type Props = {
 	ref: Ref<PagedHandle>
-	/** The page, or the two pages of a spread, shown now. */
-	pages: PageDto[]
-	/** The spreads before and after, shown sliding in while swiping; none before the first page. */
-	previousPages?: PageDto[]
-	nextPages?: PageDto[]
+	/** Every spread (one or two pages) in reading order, and the one shown now. */
+	spreads: PageDto[][]
+	index: number
+	/** On the end screen: the last page waits behind it. */
+	atEnd: boolean
 	fit: PageFit
 	rtl: boolean
 	/** Arrived by paging back: start at the end of the page (bottom / far side) instead of the start. */
@@ -52,10 +52,13 @@ function startOffset(size: { width: number; height: number }, screen: { width: n
  * bars, double-tap the middle or pinch to zoom, drag to move around a zoomed or oversized page. Swiping drags
  * the page sideways with the next or previous one sliding in beside it (from the page's edge when it's zoomed).
  * Web: ctrl + wheel (trackpad pinch) zooms, the wheel scrolls an oversized page.
- * The parent re-mounts this per spread, so zoom and position start fresh on every page.
+ * The spreads before and after stay mounted beside the current one, and turning only moves them along, so a
+ * page that slid in stays on screen as it is (a fresh image would flash black while it decodes). Zoom and
+ * position start fresh on every page.
  */
-export function PagedView({ ref, pages, previousPages, nextPages, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, onInteraction }: Props) {
+export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, onInteraction }: Props) {
 	const screen = useWindowDimensions()
+	const pages = spreads[index]
 	const size = spreadSize(pages, fit, screen)
 
 	// How far the content may move from centre at a zoom level (0 = it fits)
@@ -74,26 +77,36 @@ export function PagedView({ ref, pages, previousPages, nextPages, fit, rtl, from
 	// Oversized pages start at their beginning: the top (fit width), or the side reading starts from (fit height)
 	const { x: startX, y: startY } = startOffset(size, screen, rtl, fromEnd)
 
-	// The spreads on either side while swiping: right to left books have the next one on the left
-	const leftPages = rtl ? nextPages : previousPages
-	const rightPages = rtl ? previousPages : nextPages
-	// Swiping on past the last page leads to the end screen, so there is always somewhere forward
-	const canSlideLeft = rtl || !!previousPages
-	const canSlideRight = !rtl || !!previousPages
+	// Spreads sit in a row, each a screen (plus a gap) from the last; right to left books run leftwards.
+	// The row is moved so the current spread is on screen.
 	const slideDistance = screen.width + slideGap
+	const position = (spread: number) => (rtl ? -spread : spread) * slideDistance
+	const home = -position(index)
+	// Swiping on past the last page leads to the end screen, so there is always somewhere forward
+	const hasPrevious = index > 0
+	const canSlideLeft = rtl || hasPrevious
+	const canSlideRight = !rtl || hasPrevious
 
 	const scale = useSharedValue(1)
 	const x = useSharedValue(startX)
 	const y = useSharedValue(startY)
 	const from = useSharedValue({ scale: 1, x: startX, y: startY })
-	// The sideways slide of the page (and its neighbours) while swiping
-	const slide = useSharedValue(0)
+	// Where the row of spreads is: at `home`, or on the way to a neighbour while swiping
+	const slide = useSharedValue(home)
 	// A drag's direction, decided on its first move: 0 not yet, 1 sideways (may slide), 2 other
 	const direction = useSharedValue(0)
 
-	const animatedStyle = useAnimatedStyle(() => ({
-		transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
-	}))
+	// A new page (or back from the end screen): zoom and position start fresh, the row is brought home.
+	// Before paint, so a turned page never shows a frame at the old place.
+	const shownKey = pages.map((page) => page.number).join('-')
+	useLayoutEffect(() => {
+		scale.value = 1
+		x.value = startX
+		y.value = startY
+		slide.value = home
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [shownKey, atEnd, home])
+
 	const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }))
 
 	/** Zooms to `zoom` keeping the point (screen coordinates) under the finger/cursor where it is. */
@@ -154,23 +167,24 @@ export function PagedView({ ref, pages, previousPages, nextPages, fit, rtl, from
 			// with nothing on that side (the first page) it only gives a little
 			const beyond = wantedX - x.value
 			const possible = beyond < 0 ? canSlideRight : canSlideLeft
-			slide.value = possible ? beyond : beyond * 0.25
+			slide.value = home + (possible ? beyond : beyond * 0.25)
 		},
 		onDeactivate: (event) => {
 			'worklet'
-			const swipedLeft = slide.value < 0
+			const moved = slide.value - home
+			const swipedLeft = moved < 0
 			const possible = swipedLeft ? canSlideRight : canSlideLeft
-			const far = Math.abs(slide.value) > screen.width * turnShare
-			const flicked = Math.abs(slide.value) > 10 && Math.abs(event.velocityX) > flickVelocity && event.velocityX < 0 === swipedLeft
+			const far = Math.abs(moved) > screen.width * turnShare
+			const flicked = Math.abs(moved) > 10 && Math.abs(event.velocityX) > flickVelocity && event.velocityX < 0 === swipedLeft
 			if (direction.value === 1 && possible && (far || flicked)) {
-				// Slide the rest of the way, then turn: the new page mounts exactly where its preview was
-				slide.value = withTiming(swipedLeft ? -slideDistance : slideDistance, { duration: 200 }, (finished) => {
+				// Slide the rest of the way, then turn: the neighbour that slid in becomes the current spread in place
+				slide.value = withTiming(home + (swipedLeft ? -slideDistance : slideDistance), { duration: 200 }, (finished) => {
 					if (finished) {
 						scheduleOnRN(swipe, swipedLeft)
 					}
 				})
-			} else if (slide.value !== 0) {
-				slide.value = withTiming(0, { duration: 200 })
+			} else if (slide.value !== home) {
+				slide.value = withTiming(home, { duration: 200 })
 			}
 		},
 	})
@@ -276,13 +290,26 @@ export function PagedView({ ref, pages, previousPages, nextPages, fit, rtl, from
 	return (
 		<GestureDetector gesture={gesture}>
 			<View className="flex-1 overflow-hidden">
-				<Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, slideStyle]}>
-					{/* No pointer events on the images: on the web, dragging an <img> would start a native image drag */}
-					<Animated.View pointerEvents="none" style={animatedStyle}>
-						<Spread pages={pages} size={size} rtl={rtl} />
-					</Animated.View>
-					{leftPages && <Neighbour pages={leftPages} fit={fit} rtl={rtl} fromEnd={!rtl} offset={-slideDistance} />}
-					{rightPages && <Neighbour pages={rightPages} fit={fit} rtl={rtl} fromEnd={rtl} offset={slideDistance} />}
+				{/* No pointer events on the images: on the web, dragging an <img> would start a native image drag */}
+				<Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: screen.width, height: screen.height }, slideStyle]}>
+					{/* Keyed by their pages: the same element moves from neighbour to current on a turn */}
+					{[index - 1, index, index + 1]
+						.filter((spread) => spread >= 0 && spread < spreads.length)
+						.map((spread) => (
+							<Slot
+								key={spreads[spread].map((page) => page.number).join('-')}
+								pages={spreads[spread]}
+								fit={fit}
+								rtl={rtl}
+								// The previous spread is entered at its end, the next at its start
+								fromEnd={spread === index ? fromEnd : spread < index}
+								left={position(spread)}
+								current={spread === index}
+								scale={scale}
+								x={x}
+								y={y}
+							/>
+						))}
 				</Animated.View>
 			</View>
 		</GestureDetector>
@@ -309,20 +336,38 @@ function Spread({ pages, size, rtl }: { pages: PageDto[]; size: ReturnType<typeo
 	)
 }
 
-/** The spread beside the current one, placed where it will start once turned to, so the turn is seamless. */
-function Neighbour({ pages, fit, rtl, fromEnd, offset }: { pages: PageDto[]; fit: PageFit; rtl: boolean; fromEnd: boolean; offset: number }) {
+type SlotProps = {
+	pages: PageDto[]
+	fit: PageFit
+	rtl: boolean
+	fromEnd: boolean
+	/** Its place in the row of spreads. */
+	left: number
+	/** The current spread follows the zoom and position; the others wait at their start. */
+	current: boolean
+	scale: SharedValue<number>
+	x: SharedValue<number>
+	y: SharedValue<number>
+}
+
+/** One spread in the row, a screen wide, centred. */
+function Slot({ pages, fit, rtl, fromEnd, left, current, scale, x, y }: SlotProps) {
 	const screen = useWindowDimensions()
 	const size = spreadSize(pages, fit, screen)
 	const start = startOffset(size, screen, rtl, fromEnd)
+	const style = useAnimatedStyle(
+		() => ({
+			transform: current
+				? [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }]
+				: [{ translateX: start.x }, { translateY: start.y }, { scale: 1 }],
+		}),
+		[current, start.x, start.y],
+	)
 	return (
-		<View
-			pointerEvents="none"
-			className="absolute items-center justify-center overflow-hidden"
-			style={{ left: offset, top: 0, width: screen.width, height: screen.height }}
-		>
-			<View style={{ transform: [{ translateX: start.x }, { translateY: start.y }] }}>
+		<View className="absolute items-center justify-center overflow-hidden" style={{ left, top: 0, width: screen.width, height: screen.height }}>
+			<Animated.View style={style}>
 				<Spread pages={pages} size={size} rtl={rtl} />
-			</View>
+			</Animated.View>
 		</View>
 	)
 }
