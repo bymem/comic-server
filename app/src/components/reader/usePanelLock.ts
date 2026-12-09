@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-/** How long page turning stays off after a panel closes: iPhone Safari sends a late click after a tap. */
-const unlockDelayMs = 400
+/** How long after a tap iPhone Safari can still send its late click; taps within it are ignored where they'd do harm. */
+export const lateClickMs = 400
 
 /**
  * True while a panel (settings, bookmarks, contents) is open over a reader, and a moment after it closes,
@@ -14,7 +14,7 @@ export function usePanelLock(open: boolean) {
 			setLingering(true)
 			return
 		}
-		const timer = setTimeout(() => setLingering(false), unlockDelayMs)
+		const timer = setTimeout(() => setLingering(false), lateClickMs)
 		return () => clearTimeout(timer)
 	}, [open])
 	return open || lingering

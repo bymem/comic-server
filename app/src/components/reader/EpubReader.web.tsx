@@ -20,7 +20,7 @@ import { epubFonts, epubThemes } from '~/components/reader/epubStyles'
 import { EndOfBook } from '~/components/reader/ImageReader'
 import { PageSlider } from '~/components/reader/PageSlider'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
-import { usePanelLock } from '~/components/reader/usePanelLock'
+import { lateClickMs, usePanelLock } from '~/components/reader/usePanelLock'
 import { RoundButton } from '~/components/RoundButton'
 import { Button, Text } from '~/components/ui'
 import { useReadingProgress } from '~/hooks/useReadingProgress'
@@ -94,6 +94,13 @@ export function EpubReader({ book, startLocator, settings, defaults, onSettingsC
 	const [locator, setLocator] = useState<Locator>()
 	const [startPosition, setStartPosition] = useState<number>()
 	const [showBars, setShowBars] = useState(false)
+	// When the controls came up: the late click of the tap that showed them must not hide them again
+	const barsShownAt = useRef(0)
+	useEffect(() => {
+		if (showBars) {
+			barsShownAt.current = Date.now()
+		}
+	}, [showBars])
 	const [atEnd, setAtEnd] = useState(false)
 	// Where the slider is being dragged to, for the % below it
 	const [scrubPosition, setScrubPosition] = useState<number | null>(null)
@@ -394,7 +401,7 @@ export function EpubReader({ book, startLocator, settings, defaults, onSettingsC
 				<>
 					{/* The page dims a little while the controls are up and takes the touches: a tap hides the controls, nothing turns the page */}
 					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${backdrop}, 0.35)` }]}>
-						<Pressable className="flex-1" onPress={() => setShowBars(false)} aria-label="Hide controls" />
+						<Pressable className="flex-1" onPress={() => Date.now() - barsShownAt.current > lateClickMs && setShowBars(false)} aria-label="Hide controls" />
 					</Animated.View>
 
 					{/* Top: close, bookmark and options over a fade, then the title */}
