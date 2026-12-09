@@ -38,8 +38,9 @@ type Props = {
 const lineHeights = { Original: null, Normal: 1.4, Relaxed: 1.7, Loose: 2 }
 const gutters = { Small: 12, Medium: 32, Large: 64 }
 
-/** Height of the faint chapter line above the text and the position line below it. */
-const runningLine = 28
+/** Height of the strips holding the faint chapter line above the text and the position line below it (centred, with room around them). */
+const runningTop = 48
+const runningBottom = 64
 
 /** Two columns side by side from this width (landscape iPad, desktop), like an open book. */
 const twoColumnMinWidth = 900
@@ -340,19 +341,19 @@ export function EpubReader({ book, startLocator, settings, defaults, onSettingsC
 	return (
 		<View className="flex-1" style={{ backgroundColor: theme.backgroundColor }}>
 			{/* Readium sizes the book to this box (its parent) and puts its frames in the inner one */}
-			<div style={{ position: 'absolute', inset: 0, top: insets.top + runningLine, bottom: insets.bottom + runningLine }}>
+			<div style={{ position: 'absolute', inset: 0, top: insets.top + runningTop, bottom: insets.bottom + runningBottom }}>
 				<div ref={container} style={{ position: 'absolute', inset: 0 }} />
 			</div>
 
 			{/* While reading: the chapter above the text and the position below it, faint, in the book's own text colour */}
 			{loaded && !showBars && !atEnd && (
 				<>
-					<View pointerEvents="none" className="absolute inset-x-0 items-center justify-center px-12" style={{ top: insets.top, height: runningLine, opacity: 0.45 }}>
+					<View pointerEvents="none" className="absolute inset-x-0 items-center justify-center px-12" style={{ top: insets.top, height: runningTop, opacity: 0.45 }}>
 						<Text size="xs" numberOfLines={1} style={{ color: theme.textColor }}>
 							{chapter ?? ''}
 						</Text>
 					</View>
-					<View pointerEvents="none" className="absolute inset-x-0 items-center justify-center" style={{ bottom: insets.bottom, height: runningLine, opacity: 0.45 }}>
+					<View pointerEvents="none" className="absolute inset-x-0 items-center justify-center" style={{ bottom: insets.bottom, height: runningBottom, opacity: 0.45 }}>
 						<Text size="xs" style={{ color: theme.textColor, fontVariant: ['tabular-nums'] }}>
 							{Math.max(1, position)} of {positionCount}
 						</Text>
