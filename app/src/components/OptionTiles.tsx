@@ -13,8 +13,8 @@ type Props<T extends string> = {
 }
 
 /**
- * Mutually exclusive options as a quiet row of icons, each over a small label, with no boxes: the chosen one
- * is at full strength, the others dimmed. For quick settings, like the reader's.
+ * Mutually exclusive options shown as samples: a large icon over a small label, with no boxes. The chosen one
+ * is in the accent colour, the others grey. For quick settings, like the reader's.
  */
 export function OptionTiles<T extends string>({ options, value, onChange, label }: Props<T>) {
 	return (
@@ -28,10 +28,10 @@ export function OptionTiles<T extends string>({ options, value, onChange, label 
 						aria-checked={selected}
 						aria-label={option.label}
 						onPress={() => onChange(option.value)}
-						className={cn('min-h-11 flex-1 items-center justify-center gap-1 px-1 active:opacity-60', !selected && 'opacity-40')}
+						className="min-h-11 flex-1 items-center justify-center gap-1.5 px-1 active:opacity-60"
 					>
-						<Icon as={option.icon} size={20} className="text-foreground" />
-						<Text size="xs" numberOfLines={1} className={cn(selected && 'font-semibold')}>
+						<Icon as={option.icon} size={30} strokeWidth={1.5} className={selected ? 'text-foreground-brand' : 'text-foreground'} />
+						<Text size="xs" numberOfLines={1} className={selected ? 'text-foreground-brand' : 'text-foreground-muted'}>
 							{option.label}
 						</Text>
 					</Pressable>

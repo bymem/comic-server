@@ -11,6 +11,11 @@ type Props = {
 	onClose: () => void
 	/** A text button top right that also closes, e.g. "Save"; without it a round ✕ closes. */
 	doneLabel?: string
+	/**
+	 * Docked to the bottom edge, full width, for panels over a reader: the title becomes a small underlined
+	 * tab and there's no ✕ (tapping outside closes), so the page above stays the focus.
+	 */
+	docked?: boolean
 	children: ReactNode
 }
 
@@ -19,8 +24,31 @@ type Props = {
  * dialog on wider screens. Tapping outside closes it. Its padding matches the page's, so plain
  * ListGroups line up inside it as on a page.
  */
-export function Sheet({ title, onClose, doneLabel, children }: Props) {
+export function Sheet({ title, onClose, doneLabel, docked = false, children }: Props) {
 	const insets = useSafeAreaInsets()
+	if (docked) {
+		return (
+			<Modal transparent animationType="fade" onRequestClose={onClose}>
+				<Pressable className="flex-1 items-center justify-end bg-black/30" onPress={onClose} aria-label="Close">
+					<Pressable onPress={() => {}} className="max-h-[75%] w-full tablet:max-w-xl" role="dialog" aria-label={title}>
+						<Frosted
+							glass
+							opacity={0.5}
+							className="shrink gap-5 rounded-t-[32px] border-x border-t border-edge px-5 pt-4 tablet:px-6"
+							style={{ paddingBottom: Math.max(insets.bottom, 20) }}
+						>
+							<View className="flex-row border-b border-edge">
+								<View className="-mb-px border-b-2 border-foreground pb-2.5">
+									<Text className="font-semibold">{title}</Text>
+								</View>
+							</View>
+							{children}
+						</Frosted>
+					</Pressable>
+				</Pressable>
+			</Modal>
+		)
+	}
 	return (
 		<Modal transparent animationType="fade" onRequestClose={onClose}>
 			<Pressable
