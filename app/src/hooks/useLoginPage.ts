@@ -44,3 +44,6 @@ export function useWebKeyboard() {
 
 /** Web: a page's content only uses the height left with the browser's bars showing (Safari's floating bar covers the rest). */
 export const smallViewport = Platform.OS === 'web' ? { flexGrow: 0, minHeight: '100svh' as unknown as number } : {}
+
+/** Extra room under the login pages' content in the home screen app, where it otherwise sits low by the home bar. */
+export const homeScreenLift = Platform.OS === 'web' && window.matchMedia('(display-mode: standalone)').matches ? 24 : 0
