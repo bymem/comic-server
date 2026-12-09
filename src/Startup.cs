@@ -187,7 +187,7 @@ namespace ComicServer
             string jwtSecret = Configuration["ApplicationSettings:JWTSecret"];
             if (string.IsNullOrEmpty(jwtSecret) || jwtSecret.Length < 32)
             {
-                throw new InvalidOperationException("ApplicationSettings:JWTSecret must be set and at least 32 characters long.");
+                throw new InvalidOperationException("ApplicationSettings:JWTSecret (JWT_SECRET) must be at least 32 characters long, or left out to use a generated one.");
             }
 
             var jwtKey = Encoding.UTF8.GetBytes(jwtSecret);

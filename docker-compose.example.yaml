@@ -1,5 +1,7 @@
-# Save as docker-compose.yaml next to your .env (see .env.example); no need to clone the repository.
-# The only thing to edit here is the media volumes. Update: docker compose pull && docker compose up -d
+# Comic Server — save as docker-compose.yaml and run: docker compose up -d
+# The only thing to change is your media folder(s) below. Everything else works as it is;
+# optional settings (port, time zone, folders) can go in a .env file next to it (see .env.example).
+# Update: docker compose pull && docker compose up -d
 services:
   comicserver:
     # The published image (Intel/AMD and ARM). To build from a clone of the repository instead, add:
@@ -8,18 +10,18 @@ services:
     container_name: ${CONTAINER_NAME:-comicserver}
     environment:
       TZ: ${TZ:-Europe/Copenhagen}
-      LANG: C.UTF-8
-      LC_ALL: C.UTF-8
-      ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:80
-      ApplicationSettings__JWTSecret: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      ConnectionStrings__DatabaseConnection: Host=db;Database=${POSTGRES_DB:-comicserver};Username=${POSTGRES_USER:-comicserver};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # The database runs next to the server, reachable only by it (see db below)
+      ConnectionStrings__DatabaseConnection: Host=db;Database=comicserver;Username=comicserver
+      # Login signing key: made on the first start and kept in the config folder. Set JWT_SECRET to use your own.
+      ApplicationSettings__JWTSecret: ${JWT_SECRET:-}
     ports:
       - "${HOST_PORT:-8080}:80"
     volumes:
+      # Thumbnails, settings, logs and database backups
       - ${CONFIG_PATH:-./config}:/config
-      # Library folders — add one line per folder. Mount read-only (:ro) or writable;
-      # the server checks which and only offers "delete file from disk" when writable.
+      # Your media — one line per folder: <folder on this machine>:/media/<name>
+      # Read-only (:ro) is fine; mount writable to allow "delete file from disk" in the app.
       - /path/to/comics:/media/comics:ro
     depends_on:
       db:
@@ -35,15 +37,15 @@ services:
     container_name: ${CONTAINER_NAME:-comicserver}-db
     environment:
       TZ: ${TZ:-Europe/Copenhagen}
-      POSTGRES_DB: ${POSTGRES_DB:-comicserver}
-      POSTGRES_USER: ${POSTGRES_USER:-comicserver}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: comicserver
+      POSTGRES_USER: comicserver
+      # No password: the database has no port on this machine and only the server's private network reaches it
+      POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
       # Postgres 18 images keep their data under /var/lib/postgresql/<version>
       - ${POSTGRES_DATA_PATH:-./postgres}:/var/lib/postgresql
     healthcheck:
-      # $$ = read inside the container, so it always matches the db's own settings
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -U comicserver -d comicserver"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -52,10 +54,10 @@ services:
       - internal
 
 networks:
+  # Server <-> database only
+  internal:
+    name: ${CONTAINER_NAME:-comicserver}-internal
   # Shared network with the reverse proxy (see above)
   # proxy:
   #   name: ${PROXY_NETWORK:-proxy}
   #   external: true
-  # Server <-> database only
-  internal:
-    name: ${CONTAINER_NAME:-comicserver}-internal

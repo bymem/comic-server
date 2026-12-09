@@ -44,45 +44,44 @@ The Expo client app (phone, tablet, web) lives in `app/`; its web build is serve
 
 ### Docker (recommended)
 
-No need to clone the repository: the server image is published for Intel/AMD and ARM
-(`ghcr.io/bymem/comic-server`).
+Three steps, no secrets to make up:
 
 ```bash
 mkdir comic-server && cd comic-server
 curl -fsSL https://raw.githubusercontent.com/bymem/comic-server/main/docker-compose.example.yaml -o docker-compose.yaml
-curl -fsSL https://raw.githubusercontent.com/bymem/comic-server/main/.env.example -o .env
-# Fill in JWT_SECRET and POSTGRES_PASSWORD in .env, and set the media volumes in docker-compose.yaml
-docker compose up -d
 ```
 
-Open `http://<this machine>:8080` and follow the first-run setup. All settings the server needs to start are in
-`.env` (time zone, port, secrets, database, host paths) — each one is explained in `.env.example`. The only thing
-to edit in `docker-compose.yaml` is the media volumes. Everything else is configured in the app under Settings.
+1. Open `docker-compose.yaml` and replace `/path/to/comics` with your comics folder (add a line per folder).
+2. Start it: `docker compose up -d`
+3. Open `http://<this machine>:8080` and create the admin account.
 
-This starts the server and a Postgres container; the database is only reachable from the server. Database
-migrations run automatically on startup. To use a reverse proxy on its own Docker network, uncomment the `proxy`
-lines in `docker-compose.yaml`.
+That's it. It runs two containers, the server and its database; the database is only reachable by the server and
+needs no password. The login signing key is made on the first start and kept in `./config`. Everything else
+(users, libraries, scan schedules…) is set in the app.
 
-Update:
+**Update:** `docker compose pull && docker compose up -d` — database changes are applied on start.
+
+**Optional settings** — port, time zone, where data is kept, a pinned version: download
+[.env.example](.env.example) next to it as `.env` and change what you need.
 
 ```bash
-docker compose pull && docker compose up -d
+curl -fsSL https://raw.githubusercontent.com/bymem/comic-server/main/.env.example -o .env
 ```
 
-`latest` follows the main branch; pin a version with `IMAGE_NAME=ghcr.io/bymem/comic-server:1.2` in `.env`.
-Installing the web app on a phone's home screen works best over HTTPS (behind a reverse proxy with a certificate):
-browsers only run the app's service worker there.
+**Reverse proxy / HTTPS** — uncomment the `proxy` lines in `docker-compose.yaml` to join your proxy's Docker
+network. Installing the web app on a phone's home screen works best over HTTPS.
+
+The image (`ghcr.io/bymem/comic-server`) is built for Intel/AMD and ARM by GitHub Actions on every push to main
+(`latest`) and on version tags (`v1.2.3` → `1.2.3`, `1.2`).
 
 ### Docker, built from source
 
 ```bash
-cp .env.example .env                                # then fill in JWT_SECRET and POSTGRES_PASSWORD
-cp docker-compose.example.yaml docker-compose.yaml  # then set the media volumes, and add the build: line
+cp docker-compose.example.yaml docker-compose.yaml  # set the media volumes, and add the build: line
 docker compose up -d --build
 ```
 
-Updating = pull the repository, rebuild and restart. Images for both platforms are built by GitHub Actions
-(`.github/workflows/docker.yml`) on every push to main and on version tags (`v1.2.3`).
+Updating = pull the repository, rebuild and restart.
 
 ### Local (dotnet)
 

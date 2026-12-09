@@ -24,6 +24,8 @@ namespace ComicServer
         public static IHostBuilder CreateHostBuilder(string[] args)
         {
             return Host.CreateDefaultBuilder(args)
+                // No signing key set: use (or make) the one kept in the config folder
+                .ConfigureAppConfiguration((_, builder) => SigningSecret.AddTo(builder))
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
                     webBuilder
