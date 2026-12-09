@@ -1,4 +1,6 @@
 import { ArrowLeft, ArrowRight, GalleryHorizontal, GalleryVertical, Maximize, MoveHorizontal, MoveVertical } from 'lucide-react-native'
+import { View } from 'react-native'
+
 import type { ReaderSettingsDto } from '~/api/generated'
 import { ListGroup, SwitchRow } from '~/components/List'
 import { OptionTiles } from '~/components/OptionTiles'
@@ -17,7 +19,8 @@ type Props = {
 export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 	const paged = settings.mode === 'Paged'
 	return (
-		<>
+		// Closer together than the sheet's usual spacing: the boxes read as one group
+		<View className="gap-3">
 			<OptionTiles
 				label="Layout"
 				options={[
@@ -62,6 +65,6 @@ export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 					</ListGroup>
 				</>
 			)}
-		</>
+		</View>
 	)
 }

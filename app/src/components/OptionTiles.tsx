@@ -13,12 +13,12 @@ type Props<T extends string> = {
 }
 
 /**
- * Mutually exclusive options shown as samples: a large icon over a small label, with no boxes. The chosen one
- * is in the accent colour, the others grey. For quick settings, like the reader's.
+ * Mutually exclusive options shown as samples, an icon over a small label, together in one rounded box like a
+ * ListGroup row. The chosen one is in the accent colour, the others plain. For quick settings, like the reader's.
  */
 export function OptionTiles<T extends string>({ options, value, onChange, label }: Props<T>) {
 	return (
-		<View className="flex-row gap-2" role="radiogroup" aria-label={label}>
+		<View className="squircle flex-row gap-2 rounded-3xl bg-background-surface px-2 py-3" role="radiogroup" aria-label={label}>
 			{options.map((option) => {
 				const selected = option.value === value
 				return (
@@ -30,7 +30,7 @@ export function OptionTiles<T extends string>({ options, value, onChange, label 
 						onPress={() => onChange(option.value)}
 						className="min-h-11 flex-1 items-center justify-center gap-1.5 px-1 active:opacity-60"
 					>
-						<Icon as={option.icon} size={30} strokeWidth={1.5} className={selected ? 'text-foreground-brand' : 'text-foreground'} />
+						<Icon as={option.icon} size={22} strokeWidth={1.75} className={selected ? 'text-foreground-brand' : 'text-foreground'} />
 						<Text size="xs" numberOfLines={1} className={selected ? 'text-foreground-brand' : 'text-foreground-muted'}>
 							{option.label}
 						</Text>
