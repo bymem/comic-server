@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -19,6 +20,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,6 +86,17 @@ namespace ComicServer
             services.AddScoped<ThumbnailJob>();
             services.AddScoped<ScanJob>();
             services.AddSingleton<TokenService>();
+
+            // Compress text responses (the web app's code and styles, API JSON): the app's first load drops from
+            // ~4.6 MB to ~1 MB. Images are already compressed and aren't in the default list. Fastest levels:
+            // nearly the same size for a fraction of the CPU, since API responses are compressed on every request.
+            services.AddResponseCompression(options =>
+            {
+                options.Providers.Add<BrotliCompressionProvider>();
+                options.Providers.Add<GzipCompressionProvider>();
+            });
+            services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+            services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
 
             // Small in-process cache (page lists of books being read); size-limited so it can't grow unbounded
             services.AddMemoryCache(options => options.SizeLimit = 500);
@@ -277,6 +290,7 @@ namespace ComicServer
                         : "no-cache";
                 }
             };
+            app.UseResponseCompression();
             app.UseDefaultFiles();
             app.UseStaticFiles(webAppFiles);
 

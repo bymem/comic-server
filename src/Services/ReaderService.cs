@@ -7,6 +7,7 @@ using ComicServer.Data;
 using ComicServer.Media;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
+using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -22,12 +23,14 @@ public class ReaderService : ContextService
 {
     private readonly AppDbContext _db;
     private readonly IMemoryCache _cache;
+    private readonly IBackgroundJobClient _backgroundJobs;
     private readonly string _pageCacheRoot;
 
-    public ReaderService(AppDbContext db, IMemoryCache cache, IOptions<StorageSettings> storage)
+    public ReaderService(AppDbContext db, IMemoryCache cache, IBackgroundJobClient backgroundJobs, IOptions<StorageSettings> storage)
     {
         _db = db;
         _cache = cache;
+        _backgroundJobs = backgroundJobs;
         _pageCacheRoot = PageCacheRoot(storage.Value);
     }
 
@@ -66,6 +69,8 @@ public class ReaderService : ContextService
 
             await _db.Books.Where(x => x.Id == bookId).ExecuteUpdateAsync(x => x.SetProperty(b => b.PageDimensions, sizes));
         }
+
+        QueueStripPages(book);
 
         return Enumerable.Range(1, book.PageCount)
             .Select(n => new PageDto
@@ -106,14 +111,76 @@ public class ReaderService : ContextService
             throw ApiException.NotFound("Page not found.");
         }
 
-        var data = await CachedAsync(book, $"{number}-small.webp", async () =>
+        return (await StripPageAsync(book, number), book.Version);
+    }
+
+    /// <summary>
+    /// Makes all the book's small pages for the strip, so it shows at once when the reader's controls open.
+    /// Queued when a book is opened; pages already made (or asked for by the reader meanwhile) are skipped.
+    /// </summary>
+    [Queue(JobService.LowPriorityQueue)]
+    [AutomaticRetry(Attempts = 0)]
+    public async Task MakeStripPagesAsync(Guid bookId)
+    {
+        var book = await FindAsync(bookId);
+        if (book.Kind == BookKind.Pdf)
+        {
+            for (int number = 1; number <= book.PageCount; number++)
+            {
+                await StripPageAsync(book, number);
+            }
+
+            return;
+        }
+
+        // Archives are read once, front to back, instead of opened again for every page
+        await Task.Run(() => BookPages.ReadPages(book.Path, book.Kind, PageNames(book),
+            number => !File.Exists(CacheFile(book, StripPageName(number))),
+            (number, page) =>
+            {
+                try
+                {
+                    Store(book, StripPageName(number), CoverImage.CreatePageThumbnail(page));
+                }
+                catch (InvalidDataException)
+                {
+                    // An undecodable page is skipped, not the rest of the book; the strip shows it empty
+                }
+            }));
+    }
+
+    /// <summary>Queues <see cref="MakeStripPagesAsync"/> unless the strip is done or already queued (books are reopened often).</summary>
+    private void QueueStripPages(BookFile book)
+    {
+        if (File.Exists(CacheFile(book, StripPageName(book.PageCount))))
+        {
+            return;
+        }
+
+        var key = ("strip", book.Id, book.Version);
+        if (_cache.TryGetValue(key, out _))
+        {
+            return;
+        }
+
+        _cache.Set(key, true, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30) });
+        _backgroundJobs.Enqueue<ReaderService>(x => x.MakeStripPagesAsync(book.Id));
+    }
+
+    private static string StripPageName(int number)
+    {
+        return $"{number}-small.webp";
+    }
+
+    private Task<byte[]> StripPageAsync(BookFile book, int number)
+    {
+        return CachedAsync(book, StripPageName(number), async () =>
         {
             var page = book.Kind == BookKind.Pdf
                 ? await RenderPdfPageAsync(book, number)
                 : (await Task.Run(() => BookPages.ReadPage(book.Path, book.Kind, PageNames(book), number))).Data;
             return await Task.Run(() => CoverImage.CreatePageThumbnail(page));
         });
-        return (data, book.Version);
     }
 
     private async Task<BookFile> FindAsync(Guid bookId)
@@ -157,13 +224,26 @@ public class ReaderService : ContextService
     /// </summary>
     private async Task<byte[]> CachedAsync(BookFile book, string name, Func<Task<byte[]>> make)
     {
-        string bookFolder = PageCacheFolder(_pageCacheRoot, book.Id);
-        string versionFolder = Path.Combine(bookFolder, book.Version.ToString());
-        string file = Path.Combine(versionFolder, name);
+        string file = CacheFile(book, name);
         if (File.Exists(file))
         {
             return await File.ReadAllBytesAsync(file);
         }
+
+        var data = await make();
+        Store(book, name, data);
+        return data;
+    }
+
+    private string CacheFile(BookFile book, string name)
+    {
+        return Path.Combine(PageCacheFolder(_pageCacheRoot, book.Id), book.Version.ToString(), name);
+    }
+
+    private void Store(BookFile book, string name, byte[] data)
+    {
+        string bookFolder = PageCacheFolder(_pageCacheRoot, book.Id);
+        string versionFolder = Path.Combine(bookFolder, book.Version.ToString());
 
         // A new version of the file: what was cached for the old one is useless now
         if (!Directory.Exists(versionFolder) && Directory.Exists(bookFolder))
@@ -171,13 +251,11 @@ public class ReaderService : ContextService
             Directory.Delete(bookFolder, recursive: true);
         }
 
-        var data = await make();
-
         // Via a temporary file, so a half-written page is never served
         Directory.CreateDirectory(versionFolder);
+        string file = Path.Combine(versionFolder, name);
         string temp = $"{file}.{Guid.NewGuid():N}.tmp";
-        await File.WriteAllBytesAsync(temp, data);
+        File.WriteAllBytes(temp, data);
         File.Move(temp, file, overwrite: true);
-        return data;
     }
 }

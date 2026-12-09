@@ -144,6 +144,59 @@ public static class BookPages
         return (memory.ToArray(), contentType);
     }
 
+    /// <summary>
+    /// Hands over every page <paramref name="wanted"/> picks, in one pass over the file: a solid RAR would
+    /// otherwise be decompressed from the start again for every page. Not for PDF (render those per page).
+    /// </summary>
+    public static void ReadPages(string path, BookKind kind, List<string> pages, Func<int, bool> wanted, Action<int, byte[]> read)
+    {
+        if (kind == BookKind.ImageFolder)
+        {
+            for (int i = 0; i < pages.Count; i++)
+            {
+                if (wanted(i + 1))
+                {
+                    read(i + 1, File.ReadAllBytes(pages[i]));
+                }
+            }
+
+            return;
+        }
+
+        // Entry key → page number
+        var numbers = pages.Select((key, i) => (key, i)).ToDictionary(x => x.key, x => x.i + 1);
+        using var archive = ArchiveFactory.Open(path);
+        if (archive.IsSolid)
+        {
+            using var reader = archive.ExtractAllEntries();
+            while (reader.MoveToNextEntry())
+            {
+                if (!reader.Entry.IsDirectory && reader.Entry.Key != null && numbers.TryGetValue(reader.Entry.Key, out int number) && wanted(number))
+                {
+                    using var memory = new MemoryStream();
+                    reader.WriteEntryTo(memory);
+                    read(number, memory.ToArray());
+                }
+            }
+
+            return;
+        }
+
+        foreach (var entry in BookFileReader.ImageEntries(archive))
+        {
+            if (numbers.TryGetValue(entry.Key, out int number) && wanted(number))
+            {
+                using var memory = new MemoryStream();
+                using (var stream = entry.OpenEntryStream())
+                {
+                    stream.CopyTo(memory);
+                }
+
+                read(number, memory.ToArray());
+            }
+        }
+    }
+
     private static string ContentType(string name)
     {
         return Path.GetExtension(name).ToLowerInvariant() switch
