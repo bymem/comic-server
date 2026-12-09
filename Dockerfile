@@ -4,7 +4,8 @@ RUN apt-get update -yq \
     && apt-get install -yq --no-install-recommends libgssapi-krb5-2 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-EXPOSE 80
+# The web app and API (.NET listens on 8080 unless ASPNETCORE_URLS says otherwise)
+EXPOSE 8080
 
 # Multi-platform (linux/amd64, linux/arm64): the web app and the server are built on the build machine's own
 # platform and only compiled for the target, so no slow emulation; just the final image is the target's.

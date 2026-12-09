@@ -12,9 +12,8 @@ The Expo client app (phone, tablet, web) lives in `app/`; its web build is serve
 ```
 .
 ├── Dockerfile                     # Builds src/ + the web app into one runnable image
-├── docker-compose.example.yaml    # Copy to docker-compose.yaml (gitignored); runs the published image
+├── docker-compose.example.yaml    # The two services to paste into a compose file; runs the published image
 ├── docker-compose.dev.yaml        # Development stack with live-reloading web app
-├── .env.example                   # Copy to .env (gitignored), used by compose
 ├── ComicServer.sln                # Points at src/ComicServer.csproj
 ├── src/                    # The server
 │   ├── ComicServer.csproj
@@ -44,32 +43,28 @@ The Expo client app (phone, tablet, web) lives in `app/`; its web build is serve
 
 ### Docker (recommended)
 
-Three steps, no secrets to make up:
+Copy the two services from [docker-compose.example.yaml](docker-compose.example.yaml) into your compose file — or
+download it as a new one:
 
 ```bash
-mkdir comic-server && cd comic-server
 curl -fsSL https://raw.githubusercontent.com/bymem/comic-server/main/docker-compose.example.yaml -o docker-compose.yaml
 ```
 
-1. Open `docker-compose.yaml` and replace `/path/to/comics` with your comics folder (add a line per folder).
+1. Replace `/path/to/comics` with your comics folder (add a line per folder), and set `TZ` to your time zone.
 2. Start it: `docker compose up -d`
 3. Open `http://<this machine>:8080` and create the admin account.
 
-That's it. It runs two containers, the server and its database; the database is only reachable by the server and
-needs no password. The login signing key is made on the first start and kept in `./config`. Everything else
-(users, libraries, scan schedules…) is set in the app.
+No secrets to make up, no networks or `.env` to set: the server (`comicserver`) and its database
+(`comicserver-db`) find each other by name. The database has no port on the machine and needs no password; the
+login signing key is made on the first start and kept in `./comicserver/config`. Everything else (users,
+libraries, scan schedules…) is set in the app.
 
 **Update:** `docker compose pull && docker compose up -d` — database changes are applied on start.
 
-**Optional settings** — port, time zone, where data is kept, a pinned version: download
-[.env.example](.env.example) next to it as `.env` and change what you need.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/bymem/comic-server/main/.env.example -o .env
-```
-
-**Reverse proxy / HTTPS** — uncomment the `proxy` lines in `docker-compose.yaml` to join your proxy's Docker
-network. Installing the web app on a phone's home screen works best over HTTPS.
+**Other port or folders:** change the first `8080` in `ports`, or the `./comicserver/…` paths. **Pin a version:**
+`ghcr.io/bymem/comic-server:1.2` instead of `latest`. **Reverse proxy:** point it at `comicserver:8080` when it's in
+the same compose file, or at port 8080 on the machine. Installing the web app on a phone's home screen works best
+over HTTPS.
 
 The image (`ghcr.io/bymem/comic-server`) is built for Intel/AMD and ARM by GitHub Actions on every push to main
 (`latest`) and on version tags (`v1.2.3` → `1.2.3`, `1.2`).
@@ -77,7 +72,7 @@ The image (`ghcr.io/bymem/comic-server`) is built for Intel/AMD and ARM by GitHu
 ### Docker, built from source
 
 ```bash
-cp docker-compose.example.yaml docker-compose.yaml  # set the media volumes, and add the build: line
+cp docker-compose.example.yaml docker-compose.yaml  # set the media volumes, and replace image: with build: .
 docker compose up -d --build
 ```
 

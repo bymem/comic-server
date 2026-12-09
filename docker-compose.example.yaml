@@ -1,63 +1,43 @@
-# Comic Server — save as docker-compose.yaml and run: docker compose up -d
-# The only thing to change is your media folder(s) below. Everything else works as it is;
-# optional settings (port, time zone, folders) can go in a .env file next to it (see .env.example).
+# Comic Server — paste these two services into your compose file (or save this as docker-compose.yaml)
+# and run: docker compose up -d. The only thing to change is your media folder(s).
 # Update: docker compose pull && docker compose up -d
 services:
   comicserver:
-    # The published image (Intel/AMD and ARM). To build from a clone of the repository instead, add:
-    #   build: { context: ., dockerfile: Dockerfile }
-    image: ${IMAGE_NAME:-ghcr.io/bymem/comic-server:latest}
-    container_name: ${CONTAINER_NAME:-comicserver}
+    image: ghcr.io/bymem/comic-server:latest
+    container_name: comicserver
     environment:
-      TZ: ${TZ:-Europe/Copenhagen}
-      ASPNETCORE_URLS: http://+:80
-      # The database runs next to the server, reachable only by it (see db below)
-      ConnectionStrings__DatabaseConnection: Host=db;Database=comicserver;Username=comicserver
-      # Login signing key: made on the first start and kept in the config folder. Set JWT_SECRET to use your own.
-      ApplicationSettings__JWTSecret: ${JWT_SECRET:-}
+      TZ: Europe/Copenhagen
+      # Optional: your own login signing key (32+ characters). Without it one is made on the first start
+      # and kept in /config.
+      # ApplicationSettings__JWTSecret: change-me-to-a-long-random-string
+      ConnectionStrings__DatabaseConnection: Host=comicserver-db;Database=comicserver;Username=comicserver
     ports:
-      - "${HOST_PORT:-8080}:80"
+      - 8080:8080
     volumes:
       # Thumbnails, settings, logs and database backups
-      - ${CONFIG_PATH:-./config}:/config
+      - ./comicserver/config:/config
       # Your media — one line per folder: <folder on this machine>:/media/<name>
       # Read-only (:ro) is fine; mount writable to allow "delete file from disk" in the app.
       - /path/to/comics:/media/comics:ro
     depends_on:
-      db:
+      comicserver-db:
         condition: service_healthy
     restart: unless-stopped
-    networks:
-      - internal
-      # Behind a reverse proxy (nginx, Traefik…) on its own Docker network: uncomment here and below
-      # - proxy
 
-  db:
+  comicserver-db:
     image: postgres:18-alpine
-    container_name: ${CONTAINER_NAME:-comicserver}-db
+    container_name: comicserver-db
     environment:
-      TZ: ${TZ:-Europe/Copenhagen}
+      TZ: Europe/Copenhagen
       POSTGRES_DB: comicserver
       POSTGRES_USER: comicserver
-      # No password: the database has no port on this machine and only the server's private network reaches it
+      # No password: the database has no port on this machine, only containers in this compose file reach it
       POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
-      # Postgres 18 images keep their data under /var/lib/postgresql/<version>
-      - ${POSTGRES_DATA_PATH:-./postgres}:/var/lib/postgresql
+      - ./comicserver/postgres:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U comicserver -d comicserver"]
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
-    networks:
-      - internal
-
-networks:
-  # Server <-> database only
-  internal:
-    name: ${CONTAINER_NAME:-comicserver}-internal
-  # Shared network with the reverse proxy (see above)
-  # proxy:
-  #   name: ${PROXY_NETWORK:-proxy}
-  #   external: true
