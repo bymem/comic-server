@@ -176,9 +176,12 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 			) : (
 				<PagedView
 					// A new view per spread and layout: zoom and scroll position start fresh
-					key={`${shown.join('-')}-${settings.fit}-${screen.width}x${screen.height}`}
+					// (and on reaching the end screen, so the page slid away is back behind it)
+					key={`${shown.join('-')}-${settings.fit}-${screen.width}x${screen.height}-${atEnd}`}
 					ref={paged}
 					pages={shown.map((number) => pages[number - 1])}
+					previousPages={spreads[spreadIndex - 1]?.map((number) => pages[number - 1])}
+					nextPages={spreads[spreadIndex + 1]?.map((number) => pages[number - 1])}
 					fit={settings.fit ?? 'Screen'}
 					rtl={rtl}
 					fromEnd={fromEnd}
