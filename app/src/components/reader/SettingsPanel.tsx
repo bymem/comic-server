@@ -1,7 +1,9 @@
+import { ArrowLeft, ArrowRight, GalleryHorizontal, GalleryVertical, Maximize, MoveHorizontal, MoveVertical } from 'lucide-react-native'
 import { View } from 'react-native'
 
 import type { ReaderSettingsDto } from '~/api/generated'
-import { Segmented } from '~/components/Segmented'
+import { ListGroup, SwitchRow } from '~/components/List'
+import { OptionTiles } from '~/components/OptionTiles'
 import { FieldLabel, Text } from '~/components/ui'
 
 type Props = {
@@ -18,10 +20,11 @@ export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 		<>
 			<View className="gap-2">
 				<FieldLabel>Layout</FieldLabel>
-				<Segmented
+				<OptionTiles
+					label="Layout"
 					options={[
-						{ value: 'Paged', label: 'Pages' },
-						{ value: 'Vertical', label: 'Scroll down' },
+						{ value: 'Paged', label: 'Pages', icon: GalleryHorizontal },
+						{ value: 'Vertical', label: 'Scroll', icon: GalleryVertical },
 					]}
 					value={settings.mode ?? 'Paged'}
 					onChange={(mode) => onChange({ mode })}
@@ -32,10 +35,11 @@ export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 				<>
 					<View className="gap-2">
 						<FieldLabel>Reading direction</FieldLabel>
-						<Segmented
+						<OptionTiles
+							label="Reading direction"
 							options={[
-								{ value: 'LeftToRight', label: 'Left to right' },
-								{ value: 'RightToLeft', label: 'Right to left' },
+								{ value: 'LeftToRight', label: 'Left to right', icon: ArrowRight },
+								{ value: 'RightToLeft', label: 'Right to left', icon: ArrowLeft },
 							]}
 							value={settings.direction ?? 'LeftToRight'}
 							onChange={(direction) => onChange({ direction })}
@@ -44,33 +48,27 @@ export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 
 					<View className="gap-2">
 						<FieldLabel>Page size</FieldLabel>
-						<Segmented
+						<OptionTiles
+							label="Page size"
 							options={[
-								{ value: 'Screen', label: 'Whole page' },
-								{ value: 'Width', label: 'Fit width' },
-								{ value: 'Height', label: 'Fit height' },
+								{ value: 'Screen', label: 'Whole page', icon: Maximize },
+								{ value: 'Width', label: 'Fit width', icon: MoveHorizontal },
+								{ value: 'Height', label: 'Fit height', icon: MoveVertical },
 							]}
 							value={settings.fit ?? 'Screen'}
 							onChange={(fit) => onChange({ fit })}
 						/>
 					</View>
 
-					<View className="gap-2">
-						<FieldLabel>Two pages side by side</FieldLabel>
-						<Segmented
-							options={[
-								{ value: 'on', label: 'On' },
-								{ value: 'off', label: 'Off' },
-							]}
-							value={settings.spreads ? 'on' : 'off'}
-							onChange={(value) => onChange({ spreads: value === 'on' })}
-						/>
-						<Text size="sm" className="text-foreground-muted">
-							{wideScreen
+					<ListGroup
+						footer={
+							wideScreen
 								? 'On wide screens. The cover and wide pages are shown on their own.'
-								: 'Used on wide screens only, like an iPad in landscape or a computer.'}
-						</Text>
-					</View>
+								: 'Used on wide screens only, like an iPad in landscape or a computer.'
+						}
+					>
+						<SwitchRow label="Two pages side by side" value={!!settings.spreads} onChange={(spreads) => onChange({ spreads })} />
+					</ListGroup>
 				</>
 			)}
 
