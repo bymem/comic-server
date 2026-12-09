@@ -15,11 +15,10 @@ type Props = {
 
 /**
  * Reader settings; they apply at once and become this library's defaults for the user (spec 4.7).
- * Layout and page size as samples, then direction and two-page spreads as a row of small buttons.
+ * Layout, page size and direction as samples, then two-page spreads as a small square button.
  */
 export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 	const paged = settings.mode === 'Paged'
-	const rtl = settings.direction === 'RightToLeft'
 	return (
 		<>
 			<OptionTiles
@@ -45,16 +44,27 @@ export function SettingsPanel({ settings, onChange, wideScreen }: Props) {
 						onChange={(fit) => onChange({ fit })}
 					/>
 
+					<OptionTiles
+						label="Reading direction"
+						options={[
+							{ value: 'LeftToRight', label: 'Left to right', icon: ArrowRight },
+							{ value: 'RightToLeft', label: 'Right to left', icon: ArrowLeft },
+						]}
+						value={settings.direction ?? 'LeftToRight'}
+						onChange={(direction) => onChange({ direction })}
+					/>
+
 					<View className="gap-2">
-						<View className="flex-row gap-2">
-							<IconToggle icon={ArrowRight} label="Left to right" selected={!rtl} onPress={() => onChange({ direction: 'LeftToRight' })} />
-							<IconToggle icon={ArrowLeft} label="Right to left" selected={rtl} onPress={() => onChange({ direction: 'RightToLeft' })} />
-							<View className="flex-1" />
-							<IconToggle icon={BookOpen} label="Two pages side by side" selected={!!settings.spreads} onPress={() => onChange({ spreads: !settings.spreads })} />
-						</View>
+						<IconToggle
+							icon={BookOpen}
+							label="Two pages side by side"
+							showLabel
+							selected={!!settings.spreads}
+							onPress={() => onChange({ spreads: !settings.spreads })}
+						/>
 						{!wideScreen && (
-							<Text size="xs" className="text-right text-foreground-muted">
-								Two pages side by side on wide screens only
+							<Text size="xs" className="text-foreground-muted">
+								On wide screens only, like an iPad in landscape or a computer.
 							</Text>
 						)}
 					</View>

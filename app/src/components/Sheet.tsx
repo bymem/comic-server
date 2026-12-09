@@ -12,8 +12,8 @@ type Props = {
 	/** A text button top right that also closes, e.g. "Save"; without it a round ✕ closes. */
 	doneLabel?: string
 	/**
-	 * Docked to the bottom edge, full width, for panels over a reader: the title becomes a small underlined
-	 * tab and there's no ✕ (tapping outside closes), so the page above stays the focus.
+	 * Docked to the bottom edge, full width, for panels over a reader: no heading or ✕, just a grab bar
+	 * (tapping outside closes; the title is for screen readers), so the page above stays the focus.
 	 */
 	docked?: boolean
 	children: ReactNode
@@ -34,14 +34,10 @@ export function Sheet({ title, onClose, doneLabel, docked = false, children }: P
 						<Frosted
 							glass
 							opacity={0.5}
-							className="shrink gap-5 rounded-t-[32px] border-x border-t border-edge px-5 pt-4 tablet:px-6"
+							className="shrink gap-5 rounded-t-[32px] border-x border-t border-edge px-5 pt-2.5 tablet:px-6"
 							style={{ paddingBottom: Math.max(insets.bottom, 20) }}
 						>
-							<View className="flex-row border-b border-edge">
-								<View className="-mb-px border-b-2 border-foreground pb-2.5">
-									<Text className="font-semibold">{title}</Text>
-								</View>
-							</View>
+							<View className="mx-auto h-1 w-10 rounded-full bg-foreground-muted opacity-50" />
 							{children}
 						</Frosted>
 					</Pressable>
