@@ -3,7 +3,6 @@ import { type ComponentRef, useRef, useState } from 'react'
 import { type GestureResponderEvent, View } from 'react-native'
 
 import { Text } from '~/components/ui'
-import { cn } from '~/lib/utils'
 
 type Props = {
 	page: number
@@ -14,8 +13,6 @@ type Props = {
 	format?: (page: number) => string
 	/** The page being dragged to while dragging, then null (e.g. to move a page strip along). */
 	onScrub?: (page: number | null) => void
-	/** On a dark bar whatever the theme (the e-book reader, until it follows the theme too). */
-	onDark?: boolean
 	/** The counter beside the bar; off where the page number is shown elsewhere (the comic reader). */
 	counter?: boolean
 }
@@ -24,8 +21,8 @@ type Props = {
  * Position slider: tap or drag to a page. Shows the target page while dragging and only jumps on release,
  * so dragging across a book doesn't load every page. Right-to-left books fill from the right.
  */
-export function PageSlider({ page, pageCount, rtl, onChange, onScrub, format, counter = true, onDark = false }: Props) {
-	const dark = useColorScheme().colorScheme === 'dark' || onDark
+export function PageSlider({ page, pageCount, rtl, onChange, onScrub, format, counter = true }: Props) {
+	const dark = useColorScheme().colorScheme === 'dark'
 	const track = useRef<ComponentRef<typeof View>>(null)
 	const box = useRef({ x: 0, width: 1 })
 	const [dragPage, setDrag] = useState<number | null>(null)
@@ -45,7 +42,7 @@ export function PageSlider({ page, pageCount, rtl, onChange, onScrub, format, co
 	return (
 		<View className="flex-row items-center gap-3">
 			{counter && (
-				<Text size="sm" className={cn('w-16 text-center', onDark && 'text-white')} style={{ fontVariant: ['tabular-nums'] }}>
+				<Text size="sm" className="w-16 text-center" style={{ fontVariant: ['tabular-nums'] }}>
 					{format ? format(shown) : `${shown} / ${pageCount}`}
 				</Text>
 			)}

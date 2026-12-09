@@ -1,20 +1,27 @@
 import { EpubNavigator, type EpubNavigatorListeners, EpubPreferences, type IEpubPreferences } from '@readium/navigator'
 import { HttpFetcher, type Link, Locator, Manifest, Publication, ReadingProgression } from '@readium/shared'
 import { useQueryClient } from '@tanstack/react-query'
+import { LinearGradient } from 'expo-linear-gradient'
 import { Bookmark, BookmarkCheck, List, ListTree, Settings2, X } from 'lucide-react-native'
+import { useColorScheme } from 'nativewind'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { authFetch } from '~/api/fetcher'
 import type { BookDetailDto, BookmarkDto, EpubSettingsDto, ReaderSettingsDto } from '~/api/generated'
 import { bookmarksCreate, bookmarksDelete, getBookmarksListQueryKey, useBookmarksList } from '~/api/generated'
+import { OptionsMenu } from '~/components/browse/SortMenu'
+import { MenuItem } from '~/components/MenuButton'
 import { BookmarksPanel } from '~/components/reader/BookmarksPanel'
 import { EpubSettingsPanel } from '~/components/reader/EpubSettingsPanel'
-import { BarButton, EndOfBook } from '~/components/reader/ImageReader'
+import { epubFonts, epubThemes } from '~/components/reader/epubStyles'
+import { EndOfBook } from '~/components/reader/ImageReader'
 import { PageSlider } from '~/components/reader/PageSlider'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
-import { Button, Icon, Text } from '~/components/ui'
+import { RoundButton } from '~/components/RoundButton'
+import { Button, Text } from '~/components/ui'
 import { useReadingProgress } from '~/hooks/useReadingProgress'
 
 type Props = {
@@ -26,15 +33,6 @@ type Props = {
 	onClose: () => void
 }
 
-/** Page colours per theme: background, text, links. */
-const themes = {
-	White: { backgroundColor: '#ffffff', textColor: '#1b1b1b', linkColor: '#1d4ed8' },
-	Sepia: { backgroundColor: '#f4ecd8', textColor: '#5b4636', linkColor: '#8a4b16' },
-	Dark: { backgroundColor: '#1e1f22', textColor: '#dcdcdc', linkColor: '#8ab4f8' },
-	Black: { backgroundColor: '#000000', textColor: '#c8c8c8', linkColor: '#8ab4f8' },
-} as const
-
-const fonts = { Original: null, Serif: "Georgia, 'Times New Roman', serif", SansSerif: "system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" }
 const lineHeights = { Original: null, Normal: 1.4, Relaxed: 1.7, Loose: 2 }
 const gutters = { Small: 12, Medium: 32, Large: 64 }
 
@@ -45,9 +43,9 @@ const twoColumnMinWidth = 900
 function toReadium(epub: EpubSettingsDto, wideScreen: boolean): IEpubPreferences {
 	return {
 		columnCount: epub.scroll ? null : wideScreen ? 2 : 1,
-		...themes[epub.theme ?? 'White'],
+		...epubThemes[epub.theme ?? 'White'],
 		fontSize: (epub.fontSize ?? 100) / 100,
-		fontFamily: fonts[epub.font ?? 'Original'],
+		fontFamily: epubFonts[epub.font ?? 'Original'],
 		lineHeight: lineHeights[epub.lineSpacing ?? 'Original'],
 		pageGutter: gutters[epub.margins ?? 'Medium'],
 		scroll: !!epub.scroll,
@@ -90,6 +88,10 @@ export function EpubReader({ book, startLocator, settings, onSettingsChange, onC
 	const [startPosition, setStartPosition] = useState<number>()
 	const [showBars, setShowBars] = useState(false)
 	const [atEnd, setAtEnd] = useState(false)
+	// Where the slider is being dragged to, for the % below it
+	const [scrubPosition, setScrubPosition] = useState<number | null>(null)
+	// The fades and dim are in the app's own background colour, like the comic reader's
+	const backdrop = useColorScheme().colorScheme === 'dark' ? '11, 9, 10' : '255, 255, 255'
 	const [sheet, setSheet] = useState<'settings' | 'bookmarks' | 'contents' | null>(null)
 
 	const position = locator?.locations.position ?? 0
@@ -328,7 +330,7 @@ export function EpubReader({ book, startLocator, settings, onSettingsChange, onC
 
 	const percentAt = (number: number) => `${Math.round((loaded?.positions[number - 1]?.locations.totalProgression ?? 0) * 100)}%`
 	const chapter = locator && (locator.title ?? loaded?.chapterTitle(locator.href))
-	const theme = themes[epub.theme ?? 'White']
+	const theme = epubThemes[epub.theme ?? 'White']
 
 	return (
 		<View className="flex-1" style={{ backgroundColor: theme.backgroundColor }}>
@@ -343,8 +345,8 @@ export function EpubReader({ book, startLocator, settings, onSettingsChange, onC
 				</View>
 			)}
 			{error && (
-				<View className="absolute inset-0 items-center justify-center gap-4 bg-black p-6">
-					<Text className="text-center text-white">{error}</Text>
+				<View className="absolute inset-0 items-center justify-center gap-4 bg-background p-6">
+					<Text className="text-center">{error}</Text>
 					<Button variant="outline" onPress={onClose}>
 						<Text>Close</Text>
 					</Button>
@@ -355,48 +357,62 @@ export function EpubReader({ book, startLocator, settings, onSettingsChange, onC
 
 			{showBars && !atEnd && loaded && (
 				<>
-					<View className="absolute inset-x-0 top-0 flex-row items-center gap-1 bg-black/75 px-2 pb-2" style={{ paddingTop: insets.top + 8 }}>
-						<BarButton label="Close reader" onPress={onClose}>
-							<Icon as={X} size={24} className="text-white" />
-						</BarButton>
-						<View className="flex-1 px-1">
-							<Text className="font-semibold text-white" numberOfLines={1}>
-								{book.title}
-							</Text>
-							<Text size="sm" className="text-white/70" numberOfLines={1}>
-								{book.seriesName}
-							</Text>
-						</View>
-						<BarButton label={shownBookmark ? 'Remove bookmark' : 'Bookmark this page'} onPress={toggleBookmark}>
-							<Icon as={shownBookmark ? BookmarkCheck : Bookmark} size={22} className={shownBookmark ? 'text-fill-brand' : 'text-white'} />
-						</BarButton>
-						<BarButton label="Bookmarks" onPress={() => setSheet('bookmarks')}>
-							<Icon as={List} size={22} className="text-white" />
-						</BarButton>
-						{loaded.toc.length > 0 && (
-							<BarButton label="Contents" onPress={() => setSheet('contents')}>
-								<Icon as={ListTree} size={22} className="text-white" />
-							</BarButton>
-						)}
-						<BarButton label="Reader settings" onPress={() => setSheet('settings')}>
-							<Icon as={Settings2} size={22} className="text-white" />
-						</BarButton>
-					</View>
-					<View className="absolute inset-x-0 bottom-0 gap-1 bg-black/75 px-4 pt-2" style={{ paddingBottom: insets.bottom + 8 }}>
-						{chapter && (
-							<Text size="sm" className="text-center text-white/70" numberOfLines={1}>
-								{chapter}
-							</Text>
-						)}
-						<PageSlider
-							page={Math.max(1, position)}
-							pageCount={positionCount}
-							rtl={loaded.rtl}
-							format={percentAt}
-							onDark
-							onChange={(number) => go(loaded.positions[number - 1])}
-						/>
-					</View>
+					{/* The page dims a little while the controls are up; taps still reach it (they hide the controls) */}
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${backdrop}, 0.35)` }]} />
+
+					{/* Top: close, bookmark and options over a fade, then the title */}
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+						<LinearGradient colors={[`rgba(${backdrop}, 0.85)`, `rgba(${backdrop}, 0)`]} pointerEvents="box-none" style={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
+							<View className="flex-row items-center justify-between" pointerEvents="box-none">
+								<RoundButton icon={X} label="Close reader" onPress={onClose} />
+								<View className="flex-row gap-2">
+									<RoundButton
+										icon={shownBookmark ? BookmarkCheck : Bookmark}
+										label={shownBookmark ? 'Remove bookmark' : 'Bookmark this page'}
+										onPress={toggleBookmark}
+										checked={!!shownBookmark}
+									/>
+									<OptionsMenu>
+										<MenuItem icon={List} label="Bookmarks" onPress={() => setSheet('bookmarks')} />
+										{loaded.toc.length > 0 && <MenuItem icon={ListTree} label="Contents" onPress={() => setSheet('contents')} />}
+										<MenuItem icon={Settings2} label="Reader settings" onPress={() => setSheet('settings')} />
+									</OptionsMenu>
+								</View>
+							</View>
+							<View pointerEvents="none">
+								<Text className="text-2xl font-extrabold" numberOfLines={2}>
+									{book.title}
+								</Text>
+								{book.seriesName && (
+									<Text className="text-foreground-muted" numberOfLines={1}>
+										{book.seriesName}
+									</Text>
+								)}
+							</View>
+						</LinearGradient>
+					</Animated.View>
+
+					{/* Bottom: the position bar, then the chapter and how far in */}
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
+						<LinearGradient colors={[`rgba(${backdrop}, 0)`, `rgba(${backdrop}, 0.85)`]} pointerEvents="box-none" style={{ paddingTop: 32, paddingBottom: insets.bottom + 12, paddingHorizontal: 16 }}>
+							<PageSlider
+								page={Math.max(1, position)}
+								pageCount={positionCount}
+								rtl={loaded.rtl}
+								counter={false}
+								onScrub={setScrubPosition}
+								onChange={(number) => go(loaded.positions[number - 1])}
+							/>
+							<View className="flex-row justify-between gap-4" style={{ marginTop: -6 }}>
+								<Text size="sm" className="flex-1 text-foreground-muted" numberOfLines={1}>
+									{chapter ?? ''}
+								</Text>
+								<Text size="sm" className="text-foreground-muted" style={{ fontVariant: ['tabular-nums'] }}>
+									{percentAt(scrubPosition ?? Math.max(1, position))}
+								</Text>
+							</View>
+						</LinearGradient>
+					</Animated.View>
 				</>
 			)}
 

@@ -1,11 +1,13 @@
 import type { LucideIcon } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 
 type Props<T extends string> = {
-	options: readonly { value: T; label: string; icon: LucideIcon }[]
+	/** Each option shows an icon, or its own sample (a colour, a font), or only its label when it has neither. */
+	options: readonly { value: T; label: string; icon?: LucideIcon; sample?: (selected: boolean) => ReactNode }[]
 	value: T
 	onChange: (value: T) => void
 	/** Read out for the group by screen readers. */
@@ -30,8 +32,9 @@ export function OptionTiles<T extends string>({ options, value, onChange, label 
 						onPress={() => onChange(option.value)}
 						className="min-h-11 flex-1 items-center justify-center gap-1.5 px-1 active:opacity-60"
 					>
-						<Icon as={option.icon} size={22} strokeWidth={1.75} className={selected ? 'text-foreground-brand' : 'text-foreground'} />
-						<Text size="xs" numberOfLines={1} className={selected ? 'text-foreground-brand' : 'text-foreground-muted'}>
+						{option.icon && <Icon as={option.icon} size={22} strokeWidth={1.75} className={selected ? 'text-foreground-brand' : 'text-foreground'} />}
+						{option.sample?.(selected)}
+						<Text size={option.icon || option.sample ? 'xs' : 'sm'} numberOfLines={1} className={selected ? 'text-foreground-brand' : 'text-foreground-muted'}>
 							{option.label}
 						</Text>
 					</Pressable>

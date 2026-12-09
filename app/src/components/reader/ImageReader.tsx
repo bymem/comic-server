@@ -4,8 +4,8 @@ import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Bookmark, BookmarkCheck, ChevronRight, List, Settings2, X } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -278,14 +278,6 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 				</ReaderSheet>
 			)}
 		</View>
-	)
-}
-
-export function BarButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
-	return (
-		<Pressable onPress={onPress} className="h-11 w-11 items-center justify-center" aria-label={label} role="button">
-			{children}
-		</Pressable>
 	)
 }
 
