@@ -20,6 +20,7 @@ import { epubFonts, epubThemes } from '~/components/reader/epubStyles'
 import { EndOfBook } from '~/components/reader/ImageReader'
 import { PageSlider } from '~/components/reader/PageSlider'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
+import { usePanelLock } from '~/components/reader/usePanelLock'
 import { RoundButton } from '~/components/RoundButton'
 import { Button, Text } from '~/components/ui'
 import { useReadingProgress } from '~/hooks/useReadingProgress'
@@ -131,16 +132,27 @@ export function EpubReader({ book, startLocator, settings, defaults, onSettingsC
 	}
 
 	// Listeners and keys are registered once with Readium; they call the latest functions from here
+	// No page turning while a panel is open (and a moment after); Esc still closes it
+	const locked = usePanelLock(sheet != null)
+	const unlessLocked = (action: () => void) => () => {
+		if (!locked) {
+			action()
+		}
+	}
+
 	const actions = useRef({ next: () => {}, previous: () => {}, left: () => {}, right: () => {}, close: () => {}, touch: () => {}, tap: (_fraction: number) => {} })
 	actions.current = {
-		next: forward,
-		previous: backward,
+		next: unlessLocked(forward),
+		previous: unlessLocked(backward),
 		// Arrows follow the book's direction (right to left: the left arrow goes on)
-		left: () => (loaded?.rtl ? forward() : backward()),
-		right: () => (loaded?.rtl ? backward() : forward()),
+		left: unlessLocked(() => (loaded?.rtl ? forward() : backward())),
+		right: unlessLocked(() => (loaded?.rtl ? backward() : forward())),
 		close: () => (sheet ? setSheet(null) : onClose()),
 		touch,
 		tap: (fraction) => {
+			if (locked) {
+				return
+			}
 			touch()
 			// Scroll mode too: the sides go on a screen, or to the next chapter at a chapter's end
 			if (fraction > 0.3 && fraction < 0.7) {
@@ -341,7 +353,8 @@ export function EpubReader({ book, startLocator, settings, defaults, onSettingsC
 	return (
 		<View className="flex-1" style={{ backgroundColor: theme.backgroundColor }}>
 			{/* Readium sizes the book to this box (its parent) and puts its frames in the inner one */}
-			<div style={{ position: 'absolute', inset: 0, top: insets.top + runningTop, bottom: insets.bottom + runningBottom }}>
+			{/* With a panel open the book takes no touches: iPhone Safari can pass them through to its frame */}
+			<div style={{ position: 'absolute', inset: 0, top: insets.top + runningTop, bottom: insets.bottom + runningBottom, pointerEvents: sheet ? 'none' : undefined }}>
 				<div ref={container} style={{ position: 'absolute', inset: 0 }} />
 			</div>
 

@@ -17,6 +17,8 @@ type Props = {
 	onPageChange: (page: number) => void
 	onToggleBars: () => void
 	onInteraction: () => void
+	/** A panel is open over the reader: a tap doesn't toggle the controls. */
+	locked: boolean
 	/** Shown below the last page (end of book / next book). */
 	footer: ReactElement
 }
@@ -29,7 +31,7 @@ const maxWidth = 900
  * so the list never jumps while images load, and jumping to a page is exact.
  * The current page is the one crossing 30 % of the screen height.
  */
-export function VerticalView({ ref, pages, startPage, onPageChange, onToggleBars, onInteraction, footer }: Props) {
+export function VerticalView({ ref, pages, startPage, onPageChange, onToggleBars, onInteraction, locked, footer }: Props) {
 	const screen = useWindowDimensions()
 	const list = useRef<FlatList<PageDto>>(null)
 	const offset = useRef(0)
@@ -85,7 +87,7 @@ export function VerticalView({ ref, pages, startPage, onPageChange, onToggleBars
 			scrollEventThrottle={100}
 			contentContainerStyle={{ alignItems: 'center' }}
 			renderItem={({ item, index }) => (
-				<Pressable onPress={onToggleBars} aria-label={`Page ${item.number}`}>
+				<Pressable onPress={onToggleBars} disabled={locked} aria-label={`Page ${item.number}`}>
 					{/* pointerEvents none: on the web, dragging an <img> would start a native image drag */}
 					<Image
 						pointerEvents="none"

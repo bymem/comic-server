@@ -31,6 +31,8 @@ type Props = {
 	/** The controls are showing: a tap on the sides closes them instead of turning the page. */
 	barsShown: boolean
 	onInteraction: () => void
+	/** A panel is open over the reader: taps, swipes and zoom do nothing. */
+	locked: boolean
 }
 
 const maxZoom = 5
@@ -58,7 +60,7 @@ function startOffset(size: { width: number; height: number }, screen: { width: n
  * page that slid in stays on screen as it is (a fresh image would flash black while it decodes). Zoom and
  * position start fresh on every page.
  */
-export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction }: Props) {
+export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction, locked }: Props) {
 	const screen = useWindowDimensions()
 	const pages = spreads[index]
 	const size = spreadSize(pages, fit, screen)
@@ -126,6 +128,7 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	}
 
 	const pinch = usePinchGesture({
+		enabled: !locked,
 		onActivate: () => {
 			'worklet'
 			from.value = { scale: scale.value, x: x.value, y: y.value }
@@ -146,6 +149,7 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	}
 
 	const pan = usePanGesture({
+		enabled: !locked,
 		minDistance: 10,
 		onActivate: () => {
 			'worklet'
@@ -224,6 +228,7 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	useEffect(() => () => clearTimeout(barsTimer.current), [])
 
 	const tap = useTapGesture({
+		enabled: !locked,
 		runOnJS: true,
 		maxDistance: 10,
 		onActivate: (event) => onTap(event.x, event.y),

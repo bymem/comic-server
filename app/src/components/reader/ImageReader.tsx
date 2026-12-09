@@ -20,6 +20,7 @@ import { PageSlider } from '~/components/reader/PageSlider'
 import { PageStrip } from '~/components/reader/PageStrip'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
 import { SettingsPanel } from '~/components/reader/SettingsPanel'
+import { usePanelLock } from '~/components/reader/usePanelLock'
 import { type VerticalHandle, VerticalView } from '~/components/reader/VerticalView'
 import { RoundButton } from '~/components/RoundButton'
 import { Button, Icon, Text } from '~/components/ui'
@@ -110,10 +111,13 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 	}
 
 	// Keyboard handlers are registered once; they read the latest functions from here
+	// No page turning while a panel is open (and a moment after)
+	const locked = usePanelLock(sheet != null)
+
 	const actions = useRef({ next: () => {}, previous: () => {}, close: () => {} })
 	actions.current = {
-		next: () => (vertical ? scroller.current?.next() : atEnd ? undefined : paged.current?.next()),
-		previous: () => (vertical ? scroller.current?.previous() : atEnd ? previousSpread() : paged.current?.previous()),
+		next: () => locked || (vertical ? scroller.current?.next() : atEnd ? undefined : paged.current?.next()),
+		previous: () => locked || (vertical ? scroller.current?.previous() : atEnd ? previousSpread() : paged.current?.previous()),
 		close: () => (sheet ? setSheet(null) : onClose()),
 	}
 
@@ -179,6 +183,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 					onPageChange={setPage}
 					onToggleBars={toggleBars}
 					onInteraction={touch}
+					locked={locked}
 					footer={<EndOfBook book={book} onClose={onClose} inline />}
 				/>
 			) : (
@@ -197,6 +202,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 					onToggleBars={toggleBars}
 					barsShown={showBars}
 					onInteraction={touch}
+					locked={locked}
 				/>
 			)}
 
