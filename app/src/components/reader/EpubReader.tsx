@@ -7,6 +7,7 @@ type Props = {
 	book: BookDetailDto
 	startLocator?: string
 	settings: ReaderSettingsDto
+	defaults?: ReaderSettingsDto
 	onSettingsChange: (patch: Partial<ReaderSettingsDto>) => void
 	onClose: () => void
 }

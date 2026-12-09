@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 
-import { getReaderSettingsGetQueryKey, type ReaderSettingsDto, readerSettingsSave, useReaderSettingsGet } from '~/api/generated'
+import { getReaderSettingsGetQueryKey, type ReaderSettingsDto, readerSettingsSave, useReaderSettingsDefaults, useReaderSettingsGet } from '~/api/generated'
 
 /**
  * The user's reader settings for a library (spec 4.7). Changes apply at once and are saved in the
@@ -10,6 +10,8 @@ export function useReaderSettings(libraryId: string) {
 	const queryClient = useQueryClient()
 	const queryKey = getReaderSettingsGetQueryKey(libraryId)
 	const query = useReaderSettingsGet(libraryId, { query: { staleTime: Infinity, enabled: !!libraryId } })
+	// What "reset to defaults" goes back to (they depend on the library's type)
+	const defaults = useReaderSettingsDefaults(libraryId, { query: { staleTime: Infinity, enabled: !!libraryId } })
 
 	const change = (patch: Partial<ReaderSettingsDto>) => {
 		const next = { ...query.data, ...patch }
@@ -17,5 +19,5 @@ export function useReaderSettings(libraryId: string) {
 		readerSettingsSave(libraryId, next).catch(() => queryClient.invalidateQueries({ queryKey }))
 	}
 
-	return { settings: query.data, error: query.error, change }
+	return { settings: query.data, defaults: defaults.data, error: query.error, change }
 }

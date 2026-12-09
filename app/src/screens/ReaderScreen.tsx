@@ -78,6 +78,7 @@ export default function ReaderScreen() {
 				book={book.data}
 				startLocator={chosenLocator ?? resume ?? undefined}
 				settings={reader.settings}
+				defaults={reader.defaults}
 				onSettingsChange={reader.change}
 				onClose={close}
 			/>

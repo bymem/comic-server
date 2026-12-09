@@ -48,6 +48,18 @@ public class ReaderPreferenceService : ContextService
         return settings;
     }
 
+    /// <summary>The settings a user starts with in this library, for "reset to defaults".</summary>
+    public async Task<ReaderSettingsDto> GetDefaultsAsync(Guid libraryId)
+    {
+        var library = await _db.Libraries.AsNoTracking()
+                          .Where(x => x.Id == libraryId)
+                          .Select(x => new { x.Type })
+                          .FirstOrDefaultAsync()
+                      ?? throw ApiException.NotFound("Library not found.");
+
+        return Defaults(library.Type);
+    }
+
     public async Task<ReaderSettingsDto> SaveAsync(Guid userId, Guid libraryId, ReaderSettingsDto settings)
     {
         if (!await _db.Libraries.AnyAsync(x => x.Id == libraryId))

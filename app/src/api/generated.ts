@@ -7289,6 +7289,100 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getReaderSettingsSaveMutationOptions(options), queryClient);
     }
 
+export const getReaderSettingsDefaultsUrl = (libraryId: string,) => {
+
+
+
+
+  return `/api/v1/libraries/${libraryId}/reader-settings/defaults`
+}
+
+export const readerSettingsDefaults = async (libraryId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ReaderSettingsDto> => {
+
+  return apiFetch<ReaderSettingsDto>(getReaderSettingsDefaultsUrl(libraryId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReaderSettingsDefaultsQueryKey = (libraryId: string,) => {
+    return [
+    `/api/v1/libraries/${libraryId}/reader-settings/defaults`
+    ] as const;
+    }
+
+
+export const getReaderSettingsDefaultsQueryOptions = <TData = Awaited<ReturnType<typeof readerSettingsDefaults>>, TError = unknown>(libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsDefaults>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReaderSettingsDefaultsQueryKey(libraryId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof readerSettingsDefaults>>> = ({ signal }) => readerSettingsDefaults(libraryId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: libraryId !== null && libraryId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof readerSettingsDefaults>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReaderSettingsDefaultsQueryResult = NonNullable<Awaited<ReturnType<typeof readerSettingsDefaults>>>
+export type ReaderSettingsDefaultsQueryError = unknown
+
+
+export function useReaderSettingsDefaults<TData = Awaited<ReturnType<typeof readerSettingsDefaults>>, TError = unknown>(
+ libraryId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsDefaults>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readerSettingsDefaults>>,
+          TError,
+          Awaited<ReturnType<typeof readerSettingsDefaults>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReaderSettingsDefaults<TData = Awaited<ReturnType<typeof readerSettingsDefaults>>, TError = unknown>(
+ libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsDefaults>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof readerSettingsDefaults>>,
+          TError,
+          Awaited<ReturnType<typeof readerSettingsDefaults>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReaderSettingsDefaults<TData = Awaited<ReturnType<typeof readerSettingsDefaults>>, TError = unknown>(
+ libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsDefaults>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReaderSettingsDefaults<TData = Awaited<ReturnType<typeof readerSettingsDefaults>>, TError = unknown>(
+ libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsDefaults>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReaderSettingsDefaultsQueryOptions(libraryId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getReadingListsListUrl = (params?: ReadingListsListParams,) => {
   const normalizedParams = new URLSearchParams();
 

@@ -29,6 +29,8 @@ type Props = {
 	/** Readium locator (JSON) to open at; none = the start. */
 	startLocator?: string
 	settings: ReaderSettingsDto
+	/** The library's defaults, for the settings' "reset to defaults". */
+	defaults?: ReaderSettingsDto
 	onSettingsChange: (patch: Partial<ReaderSettingsDto>) => void
 	onClose: () => void
 }
@@ -75,7 +77,7 @@ type Loaded = {
  * The e-book reader (spec 4.4): Readium's navigator shows the EPUB, our bars and sheets sit on top — the same
  * shell as the image reader. Tap the sides to turn, the middle for the bars; keyboard: arrows, space, esc.
  */
-export function EpubReader({ book, startLocator, settings, onSettingsChange, onClose }: Props) {
+export function EpubReader({ book, startLocator, settings, defaults, onSettingsChange, onClose }: Props) {
 	const insets = useSafeAreaInsets()
 	const screen = useWindowDimensions()
 	const wideScreen = screen.width > screen.height && screen.width >= twoColumnMinWidth
@@ -418,7 +420,7 @@ export function EpubReader({ book, startLocator, settings, onSettingsChange, onC
 
 			{sheet === 'settings' && (
 				<ReaderSheet title="Reader settings" onClose={() => setSheet(null)}>
-					<EpubSettingsPanel settings={epub} onChange={(patch) => onSettingsChange({ epub: { ...epub, ...patch } })} />
+					<EpubSettingsPanel settings={epub} defaults={defaults?.epub} onChange={(patch) => onSettingsChange({ epub: { ...epub, ...patch } })} />
 				</ReaderSheet>
 			)}
 			{sheet === 'bookmarks' && (

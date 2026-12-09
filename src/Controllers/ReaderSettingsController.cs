@@ -25,6 +25,13 @@ public class ReaderSettingsController : ControllerBase
         return await _preferences.GetAsync(User.GetUserId(), libraryId);
     }
 
+    /// <summary>The defaults for the library's type, whatever is saved (for "reset to defaults").</summary>
+    [HttpGet("defaults")]
+    public async Task<ReaderSettingsDto> Defaults(Guid libraryId)
+    {
+        return await _preferences.GetDefaultsAsync(libraryId);
+    }
+
     [HttpPut]
     public async Task<ReaderSettingsDto> Save(Guid libraryId, ReaderSettingsDto settings)
     {

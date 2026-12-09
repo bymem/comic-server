@@ -4,12 +4,14 @@ import { Pressable, View } from 'react-native'
 import type { EpubSettingsDto } from '~/api/generated'
 import { OptionTiles } from '~/components/OptionTiles'
 import { epubFonts, epubThemes } from '~/components/reader/epubStyles'
-import { Icon, Text } from '~/components/ui'
+import { Button, Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 
 type Props = {
 	settings: EpubSettingsDto
 	onChange: (patch: Partial<EpubSettingsDto>) => void
+	/** What "reset to defaults" goes back to; the button is off until they're loaded. */
+	defaults?: EpubSettingsDto
 }
 
 const minFontSize = 50
@@ -41,7 +43,9 @@ const marginOptions = [
  * E-book settings (spec 4.4); they apply at once and become this library's defaults for the user (spec 4.7).
  * Each row in its own rounded box: text size as a stepper, the rest as samples with the chosen one in the accent colour.
  */
-export function EpubSettingsPanel({ settings, onChange }: Props) {
+export function EpubSettingsPanel({ settings, onChange, defaults }: Props) {
+	// Off when every setting already matches its default (an unsaved setting counts as the default)
+	const atDefaults = !defaults || (Object.keys(defaults) as (keyof EpubSettingsDto)[]).every((key) => (settings[key] ?? defaults[key]) === defaults[key])
 	const fontSize = settings.fontSize ?? 100
 	const setFontSize = (value: number) => onChange({ fontSize: Math.min(maxFontSize, Math.max(minFontSize, value)) })
 
@@ -124,6 +128,10 @@ export function EpubSettingsPanel({ settings, onChange }: Props) {
 				value={settings.scroll ? 'scroll' : 'pages'}
 				onChange={(value) => onChange({ scroll: value === 'scroll' })}
 			/>
+
+			<Button variant="ghost" size="sm" className="self-center" onPress={() => defaults && onChange(defaults)} disabled={atDefaults}>
+				<Text>Reset to defaults</Text>
+			</Button>
 		</View>
 	)
 }

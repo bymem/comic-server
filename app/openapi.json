@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:18080/"
+      "url": "http://localhost:18080/"
     }
   ],
   "paths": {
@@ -1898,7 +1898,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/webpub+json": { }
+              "application/webpub+json": {}
             }
           }
         }
@@ -1925,7 +1925,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.readium.position-list+json": { }
+              "application/vnd.readium.position-list+json": {}
             }
           }
         }
@@ -1960,7 +1960,7 @@
           "200": {
             "description": "OK",
             "content": {
-              "application/vnd.readium.position-list+json": { }
+              "application/vnd.readium.position-list+json": {}
             }
           }
         }
@@ -2904,6 +2904,47 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{libraryId}/reader-settings/defaults": {
+      "get": {
+        "tags": [
+          "ReaderSettings"
+        ],
+        "operationId": "ReaderSettingsDefaults",
+        "parameters": [
+          {
+            "name": "libraryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
