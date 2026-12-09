@@ -10,6 +10,8 @@ type Props = {
 	onChange: (page: number) => void
 	/** What the counter shows; default "page / pages". */
 	format?: (page: number) => string
+	/** The page being dragged to while dragging, then null (e.g. to move a page strip along). */
+	onScrub?: (page: number | null) => void
 	/** The counter beside the bar; off where the page number is shown elsewhere (the comic reader). */
 	counter?: boolean
 }
@@ -18,10 +20,14 @@ type Props = {
  * Position slider: tap or drag to a page. Shows the target page while dragging and only jumps on release,
  * so dragging across a book doesn't load every page. Right-to-left books fill from the right.
  */
-export function PageSlider({ page, pageCount, rtl, onChange, format, counter = true }: Props) {
+export function PageSlider({ page, pageCount, rtl, onChange, onScrub, format, counter = true }: Props) {
 	const track = useRef<ComponentRef<typeof View>>(null)
 	const box = useRef({ x: 0, width: 1 })
-	const [dragPage, setDragPage] = useState<number | null>(null)
+	const [dragPage, setDrag] = useState<number | null>(null)
+	const setDragPage = (target: number | null) => {
+		setDrag(target)
+		onScrub?.(target)
+	}
 
 	const pageAt = (event: GestureResponderEvent) => {
 		const fraction = Math.min(1, Math.max(0, (event.nativeEvent.pageX - box.current.x) / box.current.width))

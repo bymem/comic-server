@@ -17,6 +17,8 @@ type Props = {
 	/** The page on screen (1-based): shown bigger and kept in the middle. */
 	page: number
 	rtl: boolean
+	/** Following a scrubber: jump straight to the page instead of gliding, to keep up with the finger. */
+	scrubbing?: boolean
 	onPick: (page: number) => void
 }
 
@@ -24,7 +26,7 @@ type Props = {
  * The reader's page strip: small page images in a row, the current one raised and bigger. Uses the
  * server's small page images (200 px WebP), loaded only as they scroll into view.
  */
-export function PageStrip({ pages, page, rtl, onPick }: Props) {
+export function PageStrip({ pages, page, rtl, scrubbing = false, onPick }: Props) {
 	const list = useRef<FlatList<PageDto>>(null)
 	const { width } = useWindowDimensions()
 	// Padding of half the screen each side: any page, the first and last too, can sit in the middle,
@@ -34,8 +36,9 @@ export function PageStrip({ pages, page, rtl, onPick }: Props) {
 	// Keep the current page in the middle; not animated on the first show, so it opens in place
 	const first = useRef(true)
 	useEffect(() => {
-		list.current?.scrollToOffset({ offset: (page - 1) * itemWidth, animated: !first.current })
+		list.current?.scrollToOffset({ offset: (page - 1) * itemWidth, animated: !first.current && !scrubbing })
 		first.current = false
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [page])
 
 	return (

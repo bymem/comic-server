@@ -62,6 +62,8 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 	const [fromEnd, setFromEnd] = useState(false)
 	const [showBars, setShowBars] = useState(false)
 	const [atEnd, setAtEnd] = useState(false)
+	// The page the scrubber is being dragged to: the strip and labels follow it, the page jumps on release
+	const [scrubPage, setScrubPage] = useState<number | null>(null)
 	const [sheet, setSheet] = useState<'settings' | 'bookmarks' | null>(null)
 
 	const spreadIndex = spreadIndexOf(spreads, page)
@@ -234,15 +236,15 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 					{/* Bottom: the page strip, the position bar and where you are */}
 					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
 						<LinearGradient colors={['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.85)']} pointerEvents="box-none" style={{ paddingTop: 32, paddingBottom: insets.bottom + 12 }}>
-							<PageStrip pages={pages} page={page} rtl={rtl} onPick={goTo} />
+							<PageStrip pages={pages} page={scrubPage ?? page} rtl={rtl} onPick={goTo} scrubbing={scrubPage != null} />
 							<View className="px-4">
-								<PageSlider page={page} pageCount={pageCount} rtl={rtl} onChange={goTo} counter={false} />
+								<PageSlider page={page} pageCount={pageCount} rtl={rtl} onChange={goTo} onScrub={setScrubPage} counter={false} />
 								<View className="flex-row justify-between" style={{ marginTop: -6 }}>
 									<Text size="sm" className="text-white/70">
-										{Math.round((progressPage / pageCount) * 100)}%
+										{Math.round(((scrubPage ?? progressPage) / pageCount) * 100)}%
 									</Text>
 									<Text size="sm" className="text-white/70" style={{ fontVariant: ['tabular-nums'] }}>
-										Page {page} of {pageCount}
+										Page {scrubPage ?? page} of {pageCount}
 									</Text>
 								</View>
 							</View>
