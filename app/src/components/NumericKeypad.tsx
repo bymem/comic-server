@@ -18,13 +18,13 @@ export function NumericKeypad({ onPress, onDelete, canDelete, disabled }: { onPr
 	return (
 		<View className="gap-2.5">
 			{rows.map((row) => (
-				<View key={row[0]} className="flex-row gap-[18px]">
+				<View key={row[0]} className="flex-row gap-7">
 					{row.map((digit) => (
 						<Key key={digit} digit={digit} onPress={() => onPress(digit)} disabled={disabled} />
 					))}
 				</View>
 			))}
-			<View className="flex-row gap-[18px]">
+			<View className="flex-row gap-7">
 				<View style={{ width: size, height: size }} />
 				<Key digit="0" onPress={() => onPress('0')} disabled={disabled} />
 				{canDelete ? (
