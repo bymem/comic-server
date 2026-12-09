@@ -3,6 +3,7 @@ import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Bookmark, BookmarkCheck, ChevronRight, List, Settings2, X } from 'lucide-react-native'
+import { useColorScheme } from 'nativewind'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
@@ -47,6 +48,9 @@ type Props = {
 export function ImageReader({ book, pages, startPage, settings, onSettingsChange, onClose }: Props) {
 	const screen = useWindowDimensions()
 	const insets = useSafeAreaInsets()
+	// The theme's background (global.css --background) as channels, for the fades behind the controls
+	const dark = useColorScheme().colorScheme === 'dark'
+	const backdrop = dark ? '11, 9, 10' : '255, 255, 255'
 	const queryClient = useQueryClient()
 	const vertical = settings.mode === 'Vertical'
 	const rtl = !vertical && settings.direction === 'RightToLeft'
@@ -166,7 +170,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 	const toggleBars = () => setShowBars((visible) => !visible)
 
 	return (
-		<View className="flex-1 bg-black">
+		<View className="flex-1 bg-background">
 			{vertical ? (
 				<VerticalView
 					ref={scroller}
@@ -201,11 +205,11 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 			{showBars && !atEnd && (
 				<>
 					{/* The page dims a little while the controls are up; taps still reach it (they hide the controls) */}
-					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0, 0, 0, 0.35)' }]} />
+					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${backdrop}, 0.35)` }]} />
 
 					{/* Top: close, bookmark and options over a fade, then the title */}
 					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-						<LinearGradient colors={['rgba(0, 0, 0, 0.85)', 'rgba(0, 0, 0, 0)']} pointerEvents="box-none" style={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
+						<LinearGradient colors={[`rgba(${backdrop}, 0.85)`, `rgba(${backdrop}, 0)`]} pointerEvents="box-none" style={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
 							<View className="flex-row items-center justify-between" pointerEvents="box-none">
 								<RoundButton icon={X} label="Close reader" onPress={onClose} />
 								<View className="flex-row gap-2">
@@ -222,11 +226,11 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 								</View>
 							</View>
 							<View pointerEvents="none">
-								<Text className="text-2xl font-extrabold text-white" numberOfLines={2}>
+								<Text className="text-2xl font-extrabold" numberOfLines={2}>
 									{book.title}
 								</Text>
 								{book.seriesName && (
-									<Text className="text-white/70" numberOfLines={1}>
+									<Text className="text-foreground-muted" numberOfLines={1}>
 										{book.seriesName}
 									</Text>
 								)}
@@ -236,15 +240,15 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 
 					{/* Bottom: the page strip, the position bar and where you are */}
 					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
-						<LinearGradient colors={['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.85)']} pointerEvents="box-none" style={{ paddingTop: 32, paddingBottom: insets.bottom + 12 }}>
+						<LinearGradient colors={[`rgba(${backdrop}, 0)`, `rgba(${backdrop}, 0.85)`]} pointerEvents="box-none" style={{ paddingTop: 32, paddingBottom: insets.bottom + 12 }}>
 							<PageStrip pages={pages} page={scrubPage ?? page} rtl={rtl} onPick={goTo} scrubbing={scrubPage != null} />
 							<View className="px-4">
 								<PageSlider page={page} pageCount={pageCount} rtl={rtl} onChange={goTo} onScrub={setScrubPage} counter={false} />
 								<View className="flex-row justify-between" style={{ marginTop: -6 }}>
-									<Text size="sm" className="text-white/70">
+									<Text size="sm" className="text-foreground-muted">
 										{Math.round(((scrubPage ?? progressPage) / pageCount) * 100)}%
 									</Text>
-									<Text size="sm" className="text-white/70" style={{ fontVariant: ['tabular-nums'] }}>
+									<Text size="sm" className="text-foreground-muted" style={{ fontVariant: ['tabular-nums'] }}>
 										Page {scrubPage ?? page} of {pageCount}
 									</Text>
 								</View>
@@ -291,10 +295,10 @@ export function EndOfBook({ book, onClose, inline }: { book: BookDetailDto; onCl
 	const nextBook = neighbors.data?.next
 
 	return (
-		<View className={inline ? 'w-full items-center gap-6 px-6 py-16' : 'absolute inset-0 items-center justify-center gap-6 bg-black/90 p-6'}>
+		<View className={inline ? 'w-full items-center gap-6 px-6 py-16' : 'absolute inset-0 items-center justify-center gap-6 bg-background p-6 opacity-95'}>
 			<View className="items-center gap-1">
-				<Text className="text-white/70">You finished</Text>
-				<Text size="xl" className="text-center font-bold text-white">
+				<Text className="text-foreground-muted">You finished</Text>
+				<Text size="xl" className="text-center font-bold">
 					{book.title}
 				</Text>
 			</View>
@@ -304,9 +308,8 @@ export function EndOfBook({ book, onClose, inline }: { book: BookDetailDto; onCl
 					<Icon as={ChevronRight} size={18} className="text-white" />
 				</Button>
 			)}
-			{/* Always on black (the reader), whatever the app's theme */}
-			<Button onPress={onClose} className="bg-white/15">
-				<Text className="text-white">Close</Text>
+			<Button onPress={onClose}>
+				<Text>Close</Text>
 			</Button>
 		</View>
 	)

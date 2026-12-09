@@ -393,6 +393,7 @@ export function EpubReader({ book, startLocator, settings, onSettingsChange, onC
 							pageCount={positionCount}
 							rtl={loaded.rtl}
 							format={percentAt}
+							onDark
 							onChange={(number) => go(loaded.positions[number - 1])}
 						/>
 					</View>

@@ -69,12 +69,12 @@ export function PageStrip({ pages, page, rtl, scrubbing = false, onPick }: Props
 						style={{ width: itemWidth, paddingHorizontal: gap / 2 }}
 					>
 						<View
-							className={cn('overflow-hidden rounded-lg bg-white/10', current && 'border-2 border-white')}
+							className={cn('overflow-hidden rounded-lg bg-background-surface', current && 'border-2 border-foreground')}
 							style={{ width: thumbWidth, height: thumbHeight, transform: [{ scale: current ? 1.25 : 1 }, { translateY: current ? -8 : 0 }] }}
 						>
 							<Image source={{ uri: item.thumbnailUrl! }} contentFit="cover" style={{ flex: 1 }} recyclingKey={String(item.number)} />
 						</View>
-						<Text size="xs" className={cn('text-white/60', current && 'font-semibold text-white')} style={{ fontVariant: ['tabular-nums'] }}>
+						<Text size="xs" className={cn('text-foreground-muted', current && 'font-semibold text-foreground')} style={{ fontVariant: ['tabular-nums'] }}>
 							{item.number}
 						</Text>
 					</Pressable>
