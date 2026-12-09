@@ -13,8 +13,8 @@ type Props<T extends string> = {
 }
 
 /**
- * Mutually exclusive options as big tiles, an icon over a short label: easy to hit with a thumb and to tell
- * apart at a glance. The chosen one is solid (the text colour as fill). For quick settings, like the reader's.
+ * Mutually exclusive options as a quiet row of icons, each over a small label, with no boxes: the chosen one
+ * is at full strength, the others dimmed. For quick settings, like the reader's.
  */
 export function OptionTiles<T extends string>({ options, value, onChange, label }: Props<T>) {
 	return (
@@ -28,13 +28,10 @@ export function OptionTiles<T extends string>({ options, value, onChange, label 
 						aria-checked={selected}
 						aria-label={option.label}
 						onPress={() => onChange(option.value)}
-						className={cn(
-							'squircle h-[72px] flex-1 items-center justify-center gap-1.5 rounded-2xl px-1',
-							selected ? 'bg-foreground' : 'bg-background-surface active:bg-background-surface-hover',
-						)}
+						className={cn('min-h-11 flex-1 items-center justify-center gap-1 px-1 active:opacity-60', !selected && 'opacity-40')}
 					>
-						<Icon as={option.icon} size={22} className={selected ? 'text-background' : 'text-foreground'} />
-						<Text size="sm" numberOfLines={1} className={cn('font-medium', selected ? 'text-background' : 'text-foreground-muted')}>
+						<Icon as={option.icon} size={20} className="text-foreground" />
+						<Text size="xs" numberOfLines={1} className={cn(selected && 'font-semibold')}>
 							{option.label}
 						</Text>
 					</Pressable>
