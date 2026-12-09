@@ -32,6 +32,14 @@
         height: 100%;
         flex: 1;
       }
+      /* Home screen app on the iPhone: drawn under the status bar, 100% falls short of the bottom by the status
+         bar's height; the screen's full height (100vh is that there) fills it */
+      @media (display-mode: standalone) {
+        html,
+        body {
+          height: 100vh;
+        }
+      }
     </style>
     <script>
       // The service worker makes the app installable and quick to open (see sw.js)
