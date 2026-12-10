@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { Platform } from 'react-native'
+import { Platform, useWindowDimensions } from 'react-native'
 
 // A mouse or trackpad as the main pointer. iPad (in Safari too) reports touch here, even with a trackpad.
 const query =
@@ -20,6 +20,16 @@ export function useDesktopLayout(): boolean {
 		() => query?.matches ?? false,
 		() => false,
 	)
+}
+
+/**
+ * A tablet held sideways (touch layout, at least 600 wide on its short side, wider than tall): the tab bar
+ * stands on the left as a rail instead of along the bottom, and pages make room for it.
+ */
+export function useSideRail(): boolean {
+	const desktop = useDesktopLayout()
+	const { width, height } = useWindowDimensions()
+	return !desktop && width > height && Math.min(width, height) >= 600
 }
 
 /** A control's size (a round button, a circle): about a fifth smaller on desktop, as dense as desktop apps. */

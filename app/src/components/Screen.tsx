@@ -91,7 +91,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 					className="flex-1"
 					// Phones: room below the content for the floating tab bar
 					// Desktop: below the top bar and clear of the floating sidebar (the background runs under both)
-					contentContainerStyle={desktop ? { paddingTop: desktopBarHeight, paddingLeft: inset } : { paddingTop: insets.top, paddingBottom: insets.bottom + 88 }}
+					contentContainerStyle={desktop ? { paddingTop: desktopBarHeight, paddingLeft: inset } : { paddingTop: insets.top, paddingBottom: insets.bottom + 88, paddingLeft: inset }}
 					keyboardShouldPersistTaps="handled"
 					onScroll={chrome.onScroll}
 					scrollEventThrottle={32}

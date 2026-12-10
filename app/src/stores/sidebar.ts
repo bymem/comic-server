@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useDesktopLayout, useSideRail } from '~/lib/useDesktopLayout'
 
 const key = 'comicserver.sidebar'
 
@@ -29,12 +29,19 @@ export const useSidebar = create<SidebarState>((set, get) => ({
 /** The floating sidebar's width plus its 8px inset from the window's edge. */
 export const sidebarSpace = 232
 
+/** Tablet sideways: the rail's width (60) plus its 16px inset from the window's edge. */
+export const railSpace = 76
+
 /**
- * Desktop: how far a page's content starts from the window's left edge, clear of the floating sidebar.
- * The page itself (its background) runs under the sidebar, the full width of the window.
+ * How far a page's content starts from the window's left edge, clear of the desktop's floating sidebar or
+ * a sideways tablet's tab rail. The page itself (its background) runs under them, the full width of the window.
  */
 export function useSidebarInset() {
 	const desktop = useDesktopLayout()
+	const rail = useSideRail()
 	const hidden = useSidebar((state) => state.hidden)
+	if (rail) {
+		return railSpace
+	}
 	return desktop && !hidden ? sidebarSpace : 0
 }

@@ -36,7 +36,7 @@ import { AccountMenu } from '~/components/home/AccountMenu'
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { SearchOverlay } from '~/components/search/SearchOverlay'
 import { Icon, Text } from '~/components/ui'
-import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useDesktopLayout, useSideRail } from '~/lib/useDesktopLayout'
 import { useKeyboardShortcuts } from '~/lib/useKeyboardShortcuts'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
@@ -65,6 +65,9 @@ export default function TabsLayout() {
 	const showSearch = useSearchOverlay((state) => state.show)
 	const bottom = Math.max(insets.bottom, 12)
 	const bar = usePhoneTabBar()
+	// Tablet sideways: the tabs stand on the left (pages make room via useSidebarInset), and never fold
+	const rail = useSideRail()
+	const { height } = useWindowDimensions()
 	// A page in select mode puts its selection bar here instead
 	const selecting = useTabBar((state) => state.selecting)
 	// Desktop: in Settings the sidebar lists the settings pages instead (like Stump)
@@ -102,6 +105,37 @@ export default function TabsLayout() {
 						{inSettings ? <SidebarSettings /> : <SidebarSections />}
 					</View>
 				</TabList>
+				<SearchOverlay />
+			</Tabs>
+		)
+	}
+
+	if (rail) {
+		// The rail and the search button under it, centred top to bottom
+		const top = Math.max(insets.top + 8, (height - railHeight - 12 - 56) / 2)
+		return (
+			<Tabs style={{ flex: 1 }}>
+				<TabSlot style={{ flex: 1 }} />
+				<TabList asChild>
+					<View
+						pointerEvents={selecting ? 'none' : 'box-none'}
+						style={{ position: 'absolute', left: 16, top, width: 60, height: railHeight, flexDirection: 'column', justifyContent: 'flex-start', padding: 6, gap: 4, opacity: selecting ? 0 : 1 }}
+					>
+						<Frosted raised className="absolute inset-0 rounded-full border border-edge" />
+						{tabs.map((tab) => (
+							<TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+								<RailTabButton label={tab.label} icon={tab.icon} rootHref={tab.href} />
+							</TabTrigger>
+						))}
+					</View>
+				</TabList>
+				{!selecting && (
+					<Pressable onPress={showSearch} aria-label="Search" role="button" className="absolute h-14 w-14" style={{ left: 18, top: top + railHeight + 12 }}>
+						<FrostedCircle size={56}>
+							<Icon as={Search} size={22} className="text-foreground" />
+						</FrostedCircle>
+					</Pressable>
+				)}
 				<SearchOverlay />
 			</Tabs>
 		)
@@ -154,6 +188,27 @@ export default function TabsLayout() {
 
 /** Phone bar height: the tab buttons (48) and their margin. Folded, it's a circle this size. */
 const barHeight = 60
+
+/** Tablet sideways: the rail's height, four 48px buttons with 4px between them and 6px padding. */
+const railHeight = 4 * 48 + 3 * 4 + 2 * 6
+
+/** Tablet sideways: one tab in the rail, an icon; the active one on a darker round pill. Pressing the active tab goes back to its first page. */
+const RailTabButton = forwardRef<ComponentRef<typeof Pressable>, TabTriggerSlotProps & { rootHref: Href; label: string; icon: LucideIcon }>(
+	({ rootHref, label, icon, isFocused, onPress, ...props }, ref) => (
+		<Pressable
+			ref={ref}
+			{...props}
+			onPress={(event) => (isFocused ? router.dismissTo(rootHref) : onPress?.(event))}
+			aria-label={label}
+			// TabTrigger passes an inline row style, which beats classes on web
+			style={{ justifyContent: 'center', alignItems: 'center' }}
+			className={cn('h-12 w-12 rounded-full', isFocused && 'bg-black/10 dark:bg-black/50')}
+		>
+			<Icon as={icon} size={22} className={isFocused ? 'text-foreground' : 'text-foreground-muted'} />
+		</Pressable>
+	),
+)
+RailTabButton.displayName = 'RailTabButton'
 
 /** How far the phone tab bar is folded, 0–1: the tab buttons fade with it. */
 const FoldContext = createContext<SharedValue<number> | null>(null)
