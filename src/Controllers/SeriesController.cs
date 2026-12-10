@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
@@ -20,12 +21,18 @@ public class SeriesController : ControllerBase
         _seriesService = seriesService;
     }
 
-    /// <summary>Series of one library (or all libraries), paged.</summary>
+    /// <summary>Series of one library (or all libraries), paged; optionally searched and filtered (a series matches when any of its books does).</summary>
     [HttpGet]
     public async Task<PagedResult<SeriesDto>> List([FromQuery] Guid? libraryId, [FromQuery] SeriesSort sort = SeriesSort.Name,
-        [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50)
+        [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50,
+        [FromQuery] string search = null, [FromQuery] List<ReadingState> readingStatus = null, [FromQuery] List<string> genres = null,
+        [FromQuery] List<string> publishers = null, [FromQuery] List<string> ageRatings = null, [FromQuery] int? yearFrom = null, [FromQuery] int? yearTo = null)
     {
-        return await _seriesService.ListAsync(libraryId, sort, descending, after, limit);
+        var filter = new BrowseFilter
+        {
+            Search = search, ReadingStatus = readingStatus, Genres = genres, Publishers = publishers, AgeRatings = ageRatings, YearFrom = yearFrom, YearTo = yearTo
+        };
+        return await _seriesService.ListAsync(User.GetUserId(), libraryId, sort, descending, after, limit, filter);
     }
 
     [HttpGet("{id:guid}")]

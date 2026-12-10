@@ -78,7 +78,7 @@ public class OpdsController : ControllerBase
     public async Task<IActionResult> Library(Guid id, [FromQuery] string after, [FromServices] LibraryService libraries)
     {
         var library = await libraries.GetAsync(id);
-        var page = await _series.ListAsync(id, SeriesSort.Name, false, after, PageSize);
+        var page = await _series.ListAsync(User.GetUserId(), id, SeriesSort.Name, false, after, PageSize);
         string self = $"{OpdsFeed.Root}/libraries/{id}";
         var feed = new OpdsFeed($"urn:uuid:{id}", library.Name, self, acquisition: false);
         foreach (var series in page.Items)

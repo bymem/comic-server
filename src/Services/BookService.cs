@@ -82,7 +82,8 @@ public class BookService : ContextService
     /// A page of books, optionally limited to a library or a series.
     /// A series in reading order = seriesId + sort Number; Home's "Recently added" = sort Added, descending.
     /// </summary>
-    public async Task<PagedResult<BookDto>> ListAsync(Guid userId, Guid? libraryId, Guid? seriesId, BookSort sort, bool descending, string after, int limit)
+    public async Task<PagedResult<BookDto>> ListAsync(Guid userId, Guid? libraryId, Guid? seriesId, BookSort sort, bool descending, string after, int limit,
+        BrowseFilter filter = null)
     {
         limit = Math.Clamp(limit, 1, 100);
         var query = _db.Books.AsNoTracking();
@@ -94,6 +95,11 @@ public class BookService : ContextService
         if (seriesId != null)
         {
             query = query.Where(x => x.SeriesId == seriesId);
+        }
+
+        if (!SmartListFilter.IsEmpty(filter))
+        {
+            query = query.Where(new SmartListFilter(_db, userId).Build(SmartListFilter.FromBrowse(filter)));
         }
 
         // Keyset paging: continue after the last row's sort values, compared as one row value

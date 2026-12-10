@@ -64,13 +64,20 @@ public class SeriesService : ContextService
     };
 
     /// <summary>A page of series, in one library or all of them.</summary>
-    public async Task<PagedResult<SeriesDto>> ListAsync(Guid? libraryId, SeriesSort sort, bool descending, string after, int limit)
+    public async Task<PagedResult<SeriesDto>> ListAsync(Guid userId, Guid? libraryId, SeriesSort sort, bool descending, string after, int limit, BrowseFilter filter = null)
     {
         limit = Math.Clamp(limit, 1, 100);
         var query = Visible();
         if (libraryId != null)
         {
             query = query.Where(x => x.LibraryId == libraryId);
+        }
+
+        // Search and filters: a series matches when any of its books does
+        if (!SmartListFilter.IsEmpty(filter))
+        {
+            var condition = new SmartListFilter(_db, userId).Build(SmartListFilter.FromBrowse(filter));
+            query = query.Where(x => x.Books.AsQueryable().Any(condition));
         }
 
         // Keyset paging: continue after the last row's (sort value, id), compared as one row value

@@ -8,12 +8,12 @@ import {
 	type SmartListGroupDto,
 	type SmartListJoiner,
 	type SmartListRuleDto,
-	useSmartListsValues,
 } from '~/api/generated'
 import { Chips } from '~/components/Chips'
 import { SectionTitle } from '~/components/List'
 import { Segmented } from '~/components/Segmented'
 import { Sheet } from '~/components/Sheet'
+import { ValuePicker } from '~/components/ValuePicker'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { fields, fieldSections, newRule, operators } from '~/lib/smartListFields'
 
@@ -253,45 +253,7 @@ function DateInput({ value, onChange, label }: { value?: string | null; onChange
 
 /** Names for a list field (writers, tags …): chips, plus a field that suggests names the library has. */
 function ListValues({ rule, onChange }: { rule: SmartListRuleDto; onChange: (rule: SmartListRuleDto) => void }) {
-	const [search, setSearch] = useState('')
-	const values = rule.values ?? []
-	const suggestions = useSmartListsValues({ field: rule.field!, search }, { query: { staleTime: 60_000 } })
-	const shown = (suggestions.data ?? []).filter((value) => !values.some((item) => item.toLowerCase() === value.toLowerCase())).slice(0, 8)
-
-	const add = (value: string) => {
-		const clean = value.trim()
-		if (clean && !values.some((item) => item.toLowerCase() === clean.toLowerCase())) {
-			onChange({ ...rule, values: [...values, clean] })
-		}
-		setSearch('')
-	}
-
-	return (
-		<View className="gap-2">
-			{values.length > 0 && (
-				<View className="flex-row flex-wrap gap-2">
-					{values.map((value) => (
-						<View key={value} className="squircle flex-row items-center gap-1 rounded-full bg-background-surface px-3 py-1">
-							<Text size="sm">{value}</Text>
-							<Pressable onPress={() => onChange({ ...rule, values: values.filter((item) => item !== value) })} hitSlop={8} aria-label={`Remove ${value}`}>
-								<Icon as={X} size={14} className="text-foreground-muted" />
-							</Pressable>
-						</View>
-					))}
-				</View>
-			)}
-			<RawInput value={search} onChangeText={setSearch} placeholder="Add a name" aria-label="Add a value" onSubmitEditing={() => add(search)} />
-			{shown.length > 0 && (
-				<View className="flex-row flex-wrap gap-2">
-					{shown.map((value) => (
-						<Pressable key={value} onPress={() => add(value)} className="squircle rounded-full border border-edge px-3 py-1" role="button" aria-label={`Add ${value}`}>
-							<Text size="sm">+ {value}</Text>
-						</Pressable>
-					))}
-				</View>
-			)}
-		</View>
-	)
+	return <ValuePicker field={rule.field!} values={rule.values ?? []} onChange={(values) => onChange({ ...rule, values })} />
 }
 
 /** Choose what a rule looks at, by section (Book, Book details, Series, Library). */

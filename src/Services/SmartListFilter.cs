@@ -86,6 +86,71 @@ public class SmartListFilter
         _userId = userId;
     }
 
+    /// <summary>
+    /// The search and filters of a browse list as smart-list rules, all of which must match:
+    /// the search in the title or the series name, and any of the chosen values per filter.
+    /// </summary>
+    public static SmartListFilterDto FromBrowse(BrowseFilter browse)
+    {
+        var groups = new List<SmartListGroupDto>();
+        void AnyOf(params SmartListRuleDto[] rules)
+        {
+            groups.Add(new SmartListGroupDto { Joiner = SmartListJoiner.Or, Rules = rules.ToList() });
+        }
+
+        // Text fields match one value each: "any of" is one Is rule per value
+        SmartListRuleDto[] Each(SmartListField field, List<string> values)
+        {
+            return values.Select(x => new SmartListRuleDto { Field = field, Operator = SmartListOperator.Is, Text = x }).ToArray();
+        }
+
+        string search = browse?.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            AnyOf(
+                new SmartListRuleDto { Field = SmartListField.Title, Operator = SmartListOperator.Contains, Text = search },
+                new SmartListRuleDto { Field = SmartListField.SeriesName, Operator = SmartListOperator.Contains, Text = search });
+        }
+
+        if (browse?.ReadingStatus?.Count > 0)
+        {
+            AnyOf(new SmartListRuleDto { Field = SmartListField.ReadingStatus, Operator = SmartListOperator.AnyOf, Values = browse.ReadingStatus.Select(x => x.ToString()).ToList() });
+        }
+
+        if (browse?.Genres?.Count > 0)
+        {
+            AnyOf(new SmartListRuleDto { Field = SmartListField.Genres, Operator = SmartListOperator.AnyOf, Values = browse.Genres });
+        }
+
+        if (browse?.Publishers?.Count > 0)
+        {
+            AnyOf(Each(SmartListField.Publisher, browse.Publishers));
+        }
+
+        if (browse?.AgeRatings?.Count > 0)
+        {
+            AnyOf(Each(SmartListField.AgeRating, browse.AgeRatings));
+        }
+
+        if (browse?.YearFrom != null)
+        {
+            AnyOf(new SmartListRuleDto { Field = SmartListField.Year, Operator = SmartListOperator.GreaterOrEqual, Number = browse.YearFrom });
+        }
+
+        if (browse?.YearTo != null)
+        {
+            AnyOf(new SmartListRuleDto { Field = SmartListField.Year, Operator = SmartListOperator.LessOrEqual, Number = browse.YearTo });
+        }
+
+        return new SmartListFilterDto { Joiner = SmartListJoiner.And, Groups = groups };
+    }
+
+    /// <summary>True when a browse list has nothing to filter by (then it skips the filter).</summary>
+    public static bool IsEmpty(BrowseFilter browse)
+    {
+        return FromBrowse(browse).Groups.Count == 0;
+    }
+
     /// <summary>The condition for the whole filter; no groups = every book.</summary>
     public Expression<Func<Book, bool>> Build(SmartListFilterDto filter)
     {

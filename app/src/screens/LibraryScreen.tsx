@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { BookSort, SeriesSort, useBooksListInfinite, useLibrariesGet, useSeriesListInfinite } from '~/api/generated'
+import { useBrowseFilter } from '~/components/browse/BrowseFilter'
 import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
@@ -48,13 +49,15 @@ export default function LibraryScreen() {
 	const [tab, setTab] = useState<Tab>('series')
 	const seriesSort = useSort(seriesSorts, SeriesSort.Name)
 	const bookSort = useSort(bookSorts, BookSort.Title)
+	// Desktop: search and filters, kept when switching between Series and Books
+	const filter = useBrowseFilter()
 
 	const series = useSeriesListInfinite(
-		{ libraryId, sort: seriesSort.sort.by, descending: seriesSort.sort.descending, limit: 60 },
+		{ libraryId, sort: seriesSort.sort.by, descending: seriesSort.sort.descending, limit: 60, ...filter.params },
 		{ query: { enabled: tab === 'series', initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const books = useBooksListInfinite(
-		{ libraryId, sort: bookSort.sort.by, descending: bookSort.sort.descending, limit: 60 },
+		{ libraryId, sort: bookSort.sort.by, descending: bookSort.sort.descending, limit: 60, ...filter.params },
 		{ query: { enabled: tab === 'books', initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const list = tab === 'series' ? series : books
@@ -90,9 +93,9 @@ export default function LibraryScreen() {
 			/>
 			{desktop &&
 				(tab === 'series' ? (
-					<BrowseToolbar fields={seriesSorts} sort={seriesSort.sort} onSort={seriesSort.setSort} />
+					<BrowseToolbar fields={seriesSorts} sort={seriesSort.sort} onSort={seriesSort.setSort} filter={filter} />
 				) : (
-					<BrowseToolbar fields={bookSorts} sort={bookSort.sort} onSort={bookSort.setSort} />
+					<BrowseToolbar fields={bookSorts} sort={bookSort.sort} onSort={bookSort.setSort} filter={filter} />
 				))}
 		</View>
 	)
@@ -114,7 +117,7 @@ export default function LibraryScreen() {
 			items={seriesItems}
 			keyOf={(item) => item.id!}
 			renderItem={(item) => (table ? <SeriesRow series={item} /> : <SeriesCard series={item} />)}
-			empty={<Text className="p-2 text-foreground-muted">No series yet. New books show up while a scan runs.</Text>}
+			empty={<Text className="p-2 text-foreground-muted">{filter.count || filter.params.search ? 'Nothing matches.' : 'No series yet. New books show up while a scan runs.'}</Text>}
 		/>
 	) : (
 		<CoverGrid
@@ -122,7 +125,7 @@ export default function LibraryScreen() {
 			items={bookItems}
 			keyOf={(item) => item.id!}
 			renderItem={(item) => (table ? <BookRow book={item} showSeries /> : <BookCard book={item} subtitle={item.seriesName} />)}
-			empty={<Text className="p-2 text-foreground-muted">No books yet.</Text>}
+			empty={<Text className="p-2 text-foreground-muted">{filter.count || filter.params.search ? 'Nothing matches.' : 'No books yet.'}</Text>}
 		/>
 	)
 }

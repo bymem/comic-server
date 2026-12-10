@@ -5,6 +5,7 @@ import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { BookSort, type SeriesDetailDto, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
+import { useBrowseFilter } from '~/components/browse/BrowseFilter'
 import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
@@ -33,9 +34,10 @@ export default function SeriesScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const series = useSeriesGet(id)
 	const { sort, setSort } = useSort(bookSorts, BookSort.Number)
+	const filter = useBrowseFilter()
 	const layout = useBrowseView((state) => state.layout)
 	const books = useBooksListInfinite(
-		{ seriesId: id, sort: sort.by, descending: sort.descending, limit: 60 },
+		{ seriesId: id, sort: sort.by, descending: sort.descending, limit: 60, ...filter.params },
 		{ query: { initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const items = books.data?.pages.flatMap((page) => page.items ?? []) ?? []
@@ -112,13 +114,15 @@ export default function SeriesScreen() {
 								)}
 							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{items.length > 0 && (
-								// Desktop: the heading with the toolbar (cover size, sort, grid/table) on its right
-								<View className="flex-row items-center">
-									<Text className="flex-1 text-2xl font-extrabold desktop:text-lg">Books</Text>
-									{desktop && <BrowseToolbar fields={bookSorts} sort={sort} onSort={setSort} />}
-								</View>
-							)}
+							{desktop
+								? // Desktop: the heading and the toolbar (search, cover size, filters, sort, grid/table), kept while nothing matches
+									!!data?.bookCount && (
+										<View className="gap-3">
+											<Text className="text-lg font-extrabold desktop:text-lg">Books</Text>
+											<BrowseToolbar fields={bookSorts} sort={sort} onSort={setSort} filter={filter} />
+										</View>
+									)
+								: items.length > 0 && <Text className="text-2xl font-extrabold">Books</Text>}
 						</View>
 					}
 					isLoading={books.isLoading}

@@ -155,3 +155,31 @@ public class SetAgeRatingRequest
     [System.ComponentModel.DataAnnotations.Range(0, 18)]
     public int? MinimumAge { get; set; }
 }
+
+/// <summary>
+/// The search and filters of a library, series or book list (the desktop toolbar). Empty = everything.
+/// A series matches when any of its books does.
+/// </summary>
+public class BrowseFilter
+{
+    /// <summary>Part of a book's title or its series' name, any case.</summary>
+    public string Search { get; set; }
+
+    /// <summary>Any of these reading states (for the signed-in user).</summary>
+    public List<ReadingState> ReadingStatus { get; set; }
+
+    /// <summary>Any of these genres.</summary>
+    public List<string> Genres { get; set; }
+
+    /// <summary>Any of these publishers.</summary>
+    public List<string> Publishers { get; set; }
+
+    /// <summary>Any of these age ratings.</summary>
+    public List<string> AgeRatings { get; set; }
+
+    /// <summary>Published in or after this year.</summary>
+    public int? YearFrom { get; set; }
+
+    /// <summary>Published in or before this year.</summary>
+    public int? YearTo { get; set; }
+}

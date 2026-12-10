@@ -1,9 +1,10 @@
-import { ArrowUpDown, LayoutGrid, type LucideIcon, Rows3 } from 'lucide-react-native'
+import { ArrowUpDown, Filter, LayoutGrid, type LucideIcon, Rows3, Search } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
+import { ActiveFilters, type BrowseFilterState, FilterSheet } from '~/components/browse/BrowseFilter'
 import { MenuButton, MenuDivider, MenuHeading, MenuItem } from '~/components/MenuButton'
-import { Icon } from '~/components/ui'
+import { Icon, RawInput, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 import { coverSizes, useBrowseView } from '~/stores/browseView'
 
@@ -22,40 +23,84 @@ type Props<T extends string> = {
 	fields: SortField<T>[]
 	sort: Sort<T>
 	onSort: (sort: Sort<T>) => void
+	/** The page's search and filters: a search box on the left, a filter button, and the filters that are on below. */
+	filter?: BrowseFilterState
 }
 
 /**
- * Desktop (Stump-like): the row above a grid with the cover size slider, the sort (field and direction)
- * and the grid/table switch. The left side is free for the page's own controls.
+ * Desktop (Stump-like): the row above a grid with the search box, the cover size slider, the filters,
+ * the sort (field and direction) and the grid/table switch; the filters that are on show below it.
  */
-export function BrowseToolbar<T extends string>({ fields, sort, onSort }: Props<T>) {
+export function BrowseToolbar<T extends string>({ fields, sort, onSort, filter }: Props<T>) {
 	const layout = useBrowseView((state) => state.layout)
 	const setLayout = useBrowseView((state) => state.setLayout)
+	const [filtering, setFiltering] = useState(false)
+	const [searchFocused, setSearchFocused] = useState(false)
 	return (
-		<View className="flex-row items-center justify-end gap-1">
-			{layout === 'grid' && <SizeSlider />}
-			<MenuButton
-				label="Sort"
-				bare
-				className="squircle h-8 w-8 items-center justify-center rounded-md web:hover:bg-background-surface-hover"
-				menu={
-					<>
-						<MenuHeading>Sort by</MenuHeading>
-						{fields.map((field) => (
-							<MenuItem key={field.value} label={field.label} checked={sort.by === field.value} onPress={() => onSort({ by: field.value, descending: !!field.descending })} />
-						))}
-						<MenuDivider />
-						<MenuItem label="Ascending" checked={!sort.descending} onPress={() => onSort({ ...sort, descending: false })} />
-						<MenuItem label="Descending" checked={sort.descending} onPress={() => onSort({ ...sort, descending: true })} />
-					</>
-				}
-			>
-				<Icon as={ArrowUpDown} size={16} className="text-foreground-muted" />
-			</MenuButton>
-			<View className="ml-1 flex-row rounded-md border border-edge">
-				<LayoutButton icon={LayoutGrid} label="Grid" active={layout === 'grid'} onPress={() => setLayout('grid')} />
-				<LayoutButton icon={Rows3} label="Table" active={layout === 'table'} onPress={() => setLayout('table')} />
+		<View className="gap-2">
+			<View className="flex-row items-center justify-end gap-1">
+				{filter && (
+					// The box shows focus on its own edge, not the theme's ring around the text field inside it
+					<View
+						className={cn(
+							'squircle mr-auto h-8 w-60 flex-row items-center gap-2 rounded-lg border bg-background-surface pl-2.5',
+							searchFocused ? 'border-edge-brand' : 'border-edge',
+						)}
+					>
+						<Icon as={Search} size={14} className="text-foreground-muted" />
+						<RawInput
+							value={filter.search}
+							onChangeText={filter.setSearch}
+							placeholder="Search"
+							aria-label="Search this page"
+							onFocus={() => setSearchFocused(true)}
+							onBlur={() => setSearchFocused(false)}
+							style={{ outlineStyle: 'none' } as object}
+							className="h-8 flex-1 border-0 bg-transparent px-0 desktop:h-8"
+						/>
+					</View>
+				)}
+				{layout === 'grid' && <SizeSlider />}
+				{filter && (
+					<Pressable
+						onPress={() => setFiltering(true)}
+						aria-label="Filters"
+						role="button"
+						className="squircle h-8 flex-row items-center justify-center gap-1 rounded-md px-2 web:hover:bg-background-surface-hover"
+					>
+						<Icon as={Filter} size={16} className={filter.count ? 'text-foreground-brand' : 'text-foreground-muted'} />
+						{filter.count > 0 && (
+							<Text size="xs" className="font-semibold text-foreground-brand">
+								{filter.count}
+							</Text>
+						)}
+					</Pressable>
+				)}
+				<MenuButton
+					label="Sort"
+					bare
+					className="squircle h-8 w-8 items-center justify-center rounded-md web:hover:bg-background-surface-hover"
+					menu={
+						<>
+							<MenuHeading>Sort by</MenuHeading>
+							{fields.map((field) => (
+								<MenuItem key={field.value} label={field.label} checked={sort.by === field.value} onPress={() => onSort({ by: field.value, descending: !!field.descending })} />
+							))}
+							<MenuDivider />
+							<MenuItem label="Ascending" checked={!sort.descending} onPress={() => onSort({ ...sort, descending: false })} />
+							<MenuItem label="Descending" checked={sort.descending} onPress={() => onSort({ ...sort, descending: true })} />
+						</>
+					}
+				>
+					<Icon as={ArrowUpDown} size={16} className="text-foreground-muted" />
+				</MenuButton>
+				<View className="ml-1 flex-row rounded-md border border-edge">
+					<LayoutButton icon={LayoutGrid} label="Grid" active={layout === 'grid'} onPress={() => setLayout('grid')} />
+					<LayoutButton icon={Rows3} label="Table" active={layout === 'table'} onPress={() => setLayout('table')} />
+				</View>
 			</View>
+			{filter && <ActiveFilters filter={filter} />}
+			{filter && filtering && <FilterSheet filter={filter} onClose={() => setFiltering(false)} />}
 		</View>
 	)
 }

@@ -33,9 +33,15 @@ public class BooksController : ControllerBase
     /// </summary>
     [HttpGet]
     public async Task<PagedResult<BookDto>> List([FromQuery] Guid? libraryId, [FromQuery] Guid? seriesId, [FromQuery] BookSort sort = BookSort.Number,
-        [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50)
+        [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50,
+        [FromQuery] string search = null, [FromQuery] List<ReadingState> readingStatus = null, [FromQuery] List<string> genres = null,
+        [FromQuery] List<string> publishers = null, [FromQuery] List<string> ageRatings = null, [FromQuery] int? yearFrom = null, [FromQuery] int? yearTo = null)
     {
-        return await _bookService.ListAsync(User.GetUserId(), libraryId, seriesId, sort, descending, after, limit);
+        var filter = new BrowseFilter
+        {
+            Search = search, ReadingStatus = readingStatus, Genres = genres, Publishers = publishers, AgeRatings = ageRatings, YearFrom = yearFrom, YearTo = yearTo
+        };
+        return await _bookService.ListAsync(User.GetUserId(), libraryId, seriesId, sort, descending, after, limit, filter);
     }
 
     /// <summary>Home's "Continue reading": books the user is part-way through, most recently read first.</summary>

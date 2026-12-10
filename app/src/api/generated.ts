@@ -831,6 +831,15 @@ export interface ReadingListDto {
   updatedAt?: string;
 }
 
+export type ReadingState = typeof ReadingState[keyof typeof ReadingState];
+
+
+export const ReadingState = {
+  Unread: 'Unread',
+  Reading: 'Reading',
+  Finished: 'Finished',
+} as const;
+
 export type StatsPeriod = typeof StatsPeriod[keyof typeof StatsPeriod];
 
 
@@ -1287,6 +1296,13 @@ export type BooksListParams = {
   descending?: boolean;
   after?: string;
   limit?: number;
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
 };
 
 export type BooksContinueReadingParams = {
@@ -1346,6 +1362,13 @@ export type SeriesListParams = {
   descending?: boolean;
   after?: string;
   limit?: number;
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
 };
 
 export type SmartListsBooksParams = {
@@ -3213,6 +3236,14 @@ export const getBooksListUrl = (params?: BooksListParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
@@ -8096,6 +8127,14 @@ export const getSeriesListUrl = (params?: SeriesListParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
