@@ -201,7 +201,8 @@ export function PageCover({ url, scrollY, dim }: { url: string; scrollY: RNAnima
 	const translateY = scrollY.interpolate({ inputRange: [0, 100000], outputRange: [0, -100000], extrapolate: 'clamp' })
 	return (
 		<View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
-			<Image source={{ uri: url }} blurRadius={2} transition={300} contentFit="cover" contentPosition="top" style={StyleSheet.absoluteFill} />
+			{/* Strongly blurred: a wash of the cover's colours, not a picture. Zoomed in a little, so the blur's see-through edges stay off screen */}
+			<Image source={{ uri: url }} blurRadius={20} transition={300} contentFit="cover" contentPosition="top" style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.1 }] }]} />
 			<RNAnimated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: hero, transform: [{ translateY }] }}>
 				<LinearGradient colors={[`${background}${dim ? '8c' : '00'}`, `${background}b3`, `${background}d9`]} locations={[0.35, 0.7, 1]} style={StyleSheet.absoluteFill} />
 				<View style={{ position: 'absolute', top: hero, left: 0, right: 0, height: 100000, backgroundColor: `${background}d9` }} />

@@ -1,25 +1,19 @@
 import { BookOpen } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { ThumbnailDto } from '~/api/generated'
 import { Cover } from '~/components/browse/Cover'
 import { MarkToggle } from '~/components/browse/MarkButtons'
 import { FrostedPill } from '~/components/FrostedPill'
-import { useHeroHeight } from '~/components/PageChrome'
 import { Button, Icon, Text } from '~/components/ui'
 import type { MarkTarget } from '~/hooks/useMarks'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
-import { useGrid } from '~/lib/useGrid'
 import { cn } from '~/lib/utils'
 
-/** The page header and the gap under it, when the page frame draws the header itself (Screen). */
-const frameHeader = 44 + 24
-
 /**
- * The top of a book or series page: open, so the page's cover shows through (PageCover), with the header
- * at the top and the title centred at its foot, then the page's lines and genre pills (children).
+ * The top of a book or series page, over the page's blurred cover (PageCover): the header, then the title
+ * centred right under it, then the page's lines and genre pills (children).
  * Pass `header` when the page draws its own (a grid page); without it the frame's header sits above.
  * With `card` the whole cover is shown as a centred card above the title instead (a book), and `belowCard`
  * (its buttons) right under it, so they stay in place however long the title is. `more` (summary, details)
@@ -42,12 +36,8 @@ export function DetailTop({
 	more?: ReactNode
 	children?: ReactNode
 }) {
-	const insets = useSafeAreaInsets()
-	const { padding } = useGrid()
 	const { width } = useWindowDimensions()
 	const desktop = useDesktopLayout()
-	// Down to the foot of the cover's clear part, from where the page's content starts
-	const height = useHeroHeight() - insets.top - padding - (header ? 0 : frameHeader)
 
 	if (desktop) {
 		return (
@@ -75,8 +65,8 @@ export function DetailTop({
 
 	return (
 		<>
-			<View className="justify-between gap-5" style={{ minHeight: card ? undefined : height }}>
-				{header ?? (card ? null : <View />)}
+			<View className="gap-5">
+				{header}
 				{card && (
 					<View className="self-center" style={{ width: Math.min(Math.round(width * 0.5), 240) }}>
 						<Cover thumbnail={card.thumbnail} title={title} detail progress={card.progress} />

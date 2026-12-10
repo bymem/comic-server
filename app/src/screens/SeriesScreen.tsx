@@ -46,7 +46,7 @@ export default function SeriesScreen() {
 						<View className="gap-5 pb-2">
 							<DetailTop
 								title={data?.name ?? ''}
-								// Desktop: the cover as a card beside the title (phones show it behind the page's top)
+								// Desktop: the cover as a card beside the title (phones only show it blurred behind the page)
 								card={desktop && data ? { thumbnail: data.cover } : undefined}
 								more={
 									data && (
