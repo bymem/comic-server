@@ -83,11 +83,13 @@ type ItemProps = {
 	destructive?: boolean
 	/** Shows a check on the right (the current choice in a group like Sort by). */
 	checked?: boolean
+	/** Instead of the check: another icon, e.g. the sort direction's arrow. */
+	checkIcon?: LucideIcon
 	onPress: () => void
 }
 
 /** One row of a MenuButton's menu; closes the menu, then runs its action. */
-export function MenuItem({ icon, label, destructive, checked, onPress }: ItemProps) {
+export function MenuItem({ icon, label, destructive, checked, checkIcon = Check, onPress }: ItemProps) {
 	const close = useContext(CloseContext)
 	return (
 		<Pressable
@@ -101,7 +103,7 @@ export function MenuItem({ icon, label, destructive, checked, onPress }: ItemPro
 		>
 			{icon && <Icon as={icon} size={18} className={cn(destructive ? 'text-fill-danger' : 'text-foreground')} />}
 			<Text className={cn('flex-1', destructive && 'text-fill-danger')}>{label}</Text>
-			{checked && <Icon as={Check} size={18} className="text-foreground" />}
+			{checked && <Icon as={checkIcon} size={18} className="text-foreground" />}
 		</Pressable>
 	)
 }

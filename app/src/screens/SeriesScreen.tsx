@@ -6,8 +6,8 @@ import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { BookSort, type SeriesDetailDto, SeriesKind, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
-import { useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
+import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, PhoneActions, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { BookRow } from '~/components/browse/Rows'
@@ -123,12 +123,19 @@ export default function SeriesScreen() {
 															: 'Library'
 										}
 										actions={
-											data && (
+											data &&
+											(desktop ? (
 												<OptionsMenu>
 													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
 													<MarkAllReadItem series={data} />
 												</OptionsMenu>
-											)
+											) : (
+												// Phones: the filter button, and the sort above the series' actions
+												<PhoneActions fields={bookSorts} sort={sort} onSort={setSort} filter={data.bookCount ? filter : undefined}>
+													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
+													<MarkAllReadItem series={data} />
+												</PhoneActions>
+											))
 										}
 									/>
 								}
@@ -143,7 +150,8 @@ export default function SeriesScreen() {
 								)}
 							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{!desktop && items.length > 0 && <Text className="text-2xl font-extrabold">Books</Text>}
+							{!desktop && (items.length > 0 || filter.count > 0) && <Text className="text-2xl font-extrabold">Books</Text>}
+							{!desktop && <ActiveFilters filter={filter} />}
 						</View>
 					}
 					isLoading={books.isLoading}

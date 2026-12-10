@@ -1,8 +1,10 @@
-import { ArrowUpDown, Filter, LayoutGrid, type LucideIcon, Rows3, Search } from 'lucide-react-native'
-import { useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Filter, LayoutGrid, type LucideIcon, Rows3, Search } from 'lucide-react-native'
+import { type ReactNode, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { ActiveFilters, type BrowseFilterState, FilterSheet } from '~/components/browse/BrowseFilter'
+import { OptionsMenu } from '~/components/browse/SortMenu'
+import { FrostedCircle } from '~/components/FrostedCircle'
 import { MenuButton, MenuDivider, MenuHeading, MenuItem } from '~/components/MenuButton'
 import { Icon, RawInput, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
@@ -105,6 +107,62 @@ export function BrowseToolbar<T extends string>({ fields, sort, onSort, filter }
 			{filter && <ActiveFilters filter={filter} />}
 			{filter && filtering && <FilterSheet filter={filter} onClose={() => setFiltering(false)} />}
 		</View>
+	)
+}
+
+/**
+ * Phones: a page's round filter button and its Options menu, side by side in the page header (the desktop
+ * toolbar's job). The menu has the sort, when the page has one, above the page's own actions (`children`);
+ * the filters that are on show under the title as ActiveFilters. No search here: the tab bar's search is it.
+ */
+export function PhoneActions<T extends string>({
+	fields,
+	sort,
+	onSort,
+	filter,
+	children,
+	divider = !!children,
+}: Props<T> & { children?: ReactNode; /** A line between the sort and the page's actions (off when they render nothing). */ divider?: boolean }) {
+	const [filtering, setFiltering] = useState(false)
+	const sortable = fields && sort && onSort
+	return (
+		<View className="flex-row items-center gap-2">
+			{filter && (
+				<Pressable onPress={() => setFiltering(true)} aria-label={filter.count ? `Filters, ${filter.count} on` : 'Filters'} role="button" className="web:hover:opacity-80">
+					<FrostedCircle size={44}>
+						<Icon as={Filter} size={20} className={filter.count ? 'text-foreground-brand' : 'text-foreground'} />
+						{/* A dot while any filter is on */}
+						{filter.count > 0 && <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-fill-brand" />}
+					</FrostedCircle>
+				</Pressable>
+			)}
+			{(sortable || children) && (
+				<OptionsMenu>
+					{sortable && <SortFieldItems fields={fields} sort={sort} onSort={onSort} />}
+					{sortable && divider && <MenuDivider />}
+					{children}
+				</OptionsMenu>
+			)}
+			{filter && filtering && <FilterSheet filter={filter} onClose={() => setFiltering(false)} />}
+		</View>
+	)
+}
+
+/** "Sort by" in a menu: the page's fields, the current one with its direction's arrow; picking it again flips the direction. */
+function SortFieldItems<T extends string>({ fields, sort, onSort }: { fields: SortField<T>[]; sort: Sort<T>; onSort: (sort: Sort<T>) => void }) {
+	return (
+		<>
+			<MenuHeading>Sort by</MenuHeading>
+			{fields.map((field) => (
+				<MenuItem
+					key={field.value}
+					label={field.label}
+					checked={sort.by === field.value}
+					checkIcon={sort.descending ? ArrowDown : ArrowUp}
+					onPress={() => onSort(sort.by === field.value ? { ...sort, descending: !sort.descending } : { by: field.value, descending: !!field.descending })}
+				/>
+			))}
+		</>
 	)
 }
 

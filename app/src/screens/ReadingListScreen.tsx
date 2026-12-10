@@ -11,13 +11,12 @@ import {
 	readingListsReorder,
 	useReadingListsGet,
 } from '~/api/generated'
-import { useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar } from '~/components/browse/BrowseToolbar'
+import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, PhoneActions } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { useRefreshReadingLists } from '~/components/browse/ReadingListPicker'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
-import { OptionsMenu } from '~/components/browse/SortMenu'
 import { MenuItem } from '~/components/MenuButton'
 import { ReorderList } from '~/components/ReorderList'
 import { Screen } from '~/components/Screen'
@@ -103,11 +102,12 @@ export default function ReadingListScreen() {
 							<Text className="text-foreground-brand">Done</Text>
 						</Button>
 					) : (
-						<OptionsMenu>
+						// Phones: with the filter button beside it (desktop: the toolbar). The list's own order stays
+						<PhoneActions filter={desktop ? undefined : filter}>
 							{/* Reordering needs the whole list: not while searching or filtering */}
 							{!selection.selecting && !filtered && <MenuItem icon={Pencil} label="Edit list" onPress={() => setEditing(true)} />}
 							<SelectMenuItem selection={selection} allIds={books.map((book) => book.id!)} />
-						</OptionsMenu>
+						</PhoneActions>
 					))
 				}
 			>
@@ -122,7 +122,7 @@ export default function ReadingListScreen() {
 					</View>
 				)}
 
-				{desktop && !editing && data && <BrowseToolbar filter={filter} />}
+				{!editing && data && (desktop ? <BrowseToolbar filter={filter} /> : <ActiveFilters filter={filter} />)}
 
 				{data && !editing && !filtered && books.length > 0 && (
 					<View className="flex-row flex-wrap items-center gap-3">

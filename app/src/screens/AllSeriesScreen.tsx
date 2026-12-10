@@ -2,12 +2,12 @@ import type { Href } from 'expo-router'
 import { View } from 'react-native'
 
 import { SeriesSort, useSeriesListInfinite, useLibrariesList } from '~/api/generated'
-import { useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
+import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, PhoneActions, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { SeriesRow } from '~/components/browse/Rows'
-import { type SortValue, SortMenu } from '~/components/browse/SortMenu'
+import type { SortValue } from '~/components/browse/SortMenu'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { count } from '~/lib/format'
@@ -28,7 +28,7 @@ const sorts: SortField<SeriesSort>[] = [
 
 /** Every series in every library, as a cover grid: A–Z or newest first. */
 export default function AllSeriesScreen({ initialSort = 'name', backTo, backLabel }: Props) {
-	const { sort, setSort, pick } = useSort(sorts, initialSort === 'added' ? SeriesSort.Added : SeriesSort.Name)
+	const { sort, setSort } = useSort(sorts, initialSort === 'added' ? SeriesSort.Added : SeriesSort.Name)
 	const desktop = useDesktopLayout()
 	const filter = useBrowseFilter()
 	const layout = useBrowseView((state) => state.layout)
@@ -54,9 +54,9 @@ export default function AllSeriesScreen({ initialSort = 'name', backTo, backLabe
 						backTo={backTo}
 						backLabel={backLabel}
 						subtitle={libraries.data ? count(libraries.data.reduce((sum, library) => sum + (library.seriesCount ?? 0), 0), 'series', 'series') : ' '}
-						actions={!desktop && <SortMenu value={sort.by === SeriesSort.Added ? 'added' : 'name'} onChange={(value) => pick(value === 'added' ? SeriesSort.Added : SeriesSort.Name)} />}
+						actions={!desktop && <PhoneActions fields={sorts} sort={sort} onSort={setSort} filter={filter} />}
 					/>
-					{desktop && <BrowseToolbar fields={sorts} sort={sort} onSort={setSort} filter={filter} />}
+					{desktop ? <BrowseToolbar fields={sorts} sort={sort} onSort={setSort} filter={filter} /> : <ActiveFilters filter={filter} />}
 				</View>
 			}
 			empty={<Text className="p-2 text-foreground-muted">No series yet.</Text>}

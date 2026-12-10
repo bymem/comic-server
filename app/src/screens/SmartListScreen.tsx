@@ -3,13 +3,12 @@ import { Pencil, Pin } from 'lucide-react-native'
 import { Pressable, View } from 'react-native'
 
 import { type SmartListItemDto, useSmartListsBooksInfinite, useSmartListsGet } from '~/api/generated'
-import { useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar } from '~/components/browse/BrowseToolbar'
+import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, PhoneActions } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { BookRow } from '~/components/browse/Rows'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
-import { OptionsMenu } from '~/components/browse/SortMenu'
 import { MenuItem } from '~/components/MenuButton'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
@@ -86,17 +85,18 @@ export default function SmartListScreen() {
 								backLabel="Lists"
 								actions={
 									data && (
-										<OptionsMenu>
+										// Phones: with the filter button beside it (desktop: the toolbar). The list's rules decide the order
+										<PhoneActions filter={desktop ? undefined : filter}>
 											<MenuItem icon={Pin} label="Pin to Home" checked={pinned} onPress={() => pins.toggle(id)} />
 											<MenuItem icon={Pencil} label="Edit list" onPress={() => router.push(href.list(`smart/${id}/edit`))} />
 											<SelectMenuItem selection={selection} allIds={results.map((item) => item.book!.id!)} />
-										</OptionsMenu>
+										</PhoneActions>
 									)
 								}
 							/>
 							{list.isError && <Text className="text-fill-danger">This smart list isn't available.</Text>}
 							{data?.description && <Text className="text-foreground-muted">{data.description}</Text>}
-							{desktop && <BrowseToolbar filter={filter} />}
+							{desktop ? <BrowseToolbar filter={filter} /> : <ActiveFilters filter={filter} />}
 						</View>
 					}
 					empty={<Text className="px-2 text-foreground-muted">{filter.count || filter.params.search ? 'Nothing matches.' : 'No books match this smart list.'}</Text>}

@@ -1,12 +1,13 @@
 import { X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
 
 import { ReadingState, SmartListField } from '~/api/generated'
 import { Chips } from '~/components/Chips'
 import { Sheet } from '~/components/Sheet'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { ValuePicker } from '~/components/ValuePicker'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 
 /** The filters of a browse list (see the server's BrowseFilter); empty lists = not filtered. */
 export type BrowseFilters = {
@@ -132,6 +133,7 @@ function YearInput({ label, value, onChange }: { label: string; value?: number; 
 
 /** The filters that are on, as small chips under the toolbar; ✕ takes one off. */
 export function ActiveFilters({ filter }: { filter: BrowseFilterState }) {
+	const desktop = useDesktopLayout()
 	const { filters, setFilters } = filter
 	const chips: { key: string; label: string; remove: () => void }[] = [
 		...filters.readingStatus.map((state) => ({
@@ -156,6 +158,30 @@ export function ActiveFilters({ filter }: { filter: BrowseFilterState }) {
 	}
 	if (chips.length === 0) {
 		return null
+	}
+	if (!desktop) {
+		// Phones: one row that swipes sideways; a tap anywhere on a chip takes it off (a finger-sized target)
+		return (
+			<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-center gap-2">
+				{chips.map((chip) => (
+					<Pressable
+						key={chip.key}
+						onPress={chip.remove}
+						aria-label={`Remove ${chip.label}`}
+						role="button"
+						className="squircle h-9 flex-row items-center gap-1.5 rounded-full bg-background-surface pl-3.5 pr-3 active:opacity-70"
+					>
+						<Text size="sm">{chip.label}</Text>
+						<Icon as={X} size={14} className="text-foreground-muted" />
+					</Pressable>
+				))}
+				<Pressable onPress={filter.clear} className="h-9 justify-center px-2 active:opacity-70" role="button">
+					<Text size="sm" className="text-foreground-muted">
+						Clear all
+					</Text>
+				</Pressable>
+			</ScrollView>
+		)
 	}
 	return (
 		<View className="flex-row flex-wrap items-center gap-1.5">

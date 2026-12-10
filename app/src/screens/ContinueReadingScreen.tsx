@@ -1,8 +1,8 @@
 import { View } from 'react-native'
 
 import { useBooksContinueReading } from '~/api/generated'
-import { useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar } from '~/components/browse/BrowseToolbar'
+import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, PhoneActions } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { BookRow } from '~/components/browse/Rows'
@@ -28,8 +28,8 @@ export default function ContinueReadingScreen() {
 			renderItem={(item) => (table ? <BookRow book={item} showSeries /> : <BookCard book={item} subtitle={item.seriesName} read />)}
 			header={
 				<View className="gap-4">
-					<ScreenHeader title="Continue reading" backTo="/" backLabel="Home" />
-					{desktop && <BrowseToolbar filter={filter} />}
+					<ScreenHeader title="Continue reading" backTo="/" backLabel="Home" actions={!desktop && <PhoneActions filter={filter} />} />
+					{desktop ? <BrowseToolbar filter={filter} /> : <ActiveFilters filter={filter} />}
 				</View>
 			}
 			empty={<Text className="p-2 text-foreground-muted">{filter.count || filter.params.search ? 'Nothing matches.' : 'Nothing being read right now.'}</Text>}

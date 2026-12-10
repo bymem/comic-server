@@ -4,12 +4,11 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { BookSort, type SeriesDetailDto, SeriesSort, useBooksListInfinite, useLibrariesGet, useSeriesListInfinite } from '~/api/generated'
-import { useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
+import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, PhoneActions, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { BookRow, SeriesRow } from '~/components/browse/Rows'
-import { SortMenu } from '~/components/browse/SortMenu'
 import { ScreenHeader } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
 import { Icon, Text } from '~/components/ui'
@@ -73,10 +72,13 @@ export function FolderView({ libraryId, parent }: { libraryId: string; parent?: 
 	const seriesItems = series.data?.pages.flatMap((page) => page.items ?? []) ?? []
 	const bookItems = books.data?.pages.flatMap((page) => page.items ?? []) ?? []
 
-	// Phones: the sort in the header (desktop: the toolbar)
-	const phoneSort = (
-		<SortMenu value={seriesSort.sort.by === SeriesSort.Added ? 'added' : 'name'} onChange={(value) => seriesSort.pick(value === 'added' ? SeriesSort.Added : SeriesSort.Name)} />
-	)
+	// Phones: the filter button and the sort of the tab that's open in the header (desktop: the toolbar)
+	const phoneActions =
+		tab === 'series' ? (
+			<PhoneActions fields={seriesSorts} sort={seriesSort.sort} onSort={seriesSort.setSort} filter={filter} />
+		) : (
+			<PhoneActions fields={bookSorts} sort={bookSort.sort} onSort={bookSort.setSort} filter={filter} />
+		)
 
 	const header = (
 		<View className="gap-4">
@@ -87,7 +89,7 @@ export function FolderView({ libraryId, parent }: { libraryId: string; parent?: 
 					backTo={parent.parentId ? href.series(parent.parentId) : desktop ? `/library/${parent.libraryId}` : href.root}
 					backLabel={parent.parentName ?? parent.libraryName ?? undefined}
 					subtitle={`${count(parent.childCount, 'series', 'series')} · ${count(parent.bookCount, 'book')}`}
-					actions={desktop ? <Segmented compact options={tabs} value={tab} onChange={setTab} /> : phoneSort}
+					actions={desktop ? <Segmented compact options={tabs} value={tab} onChange={setTab} /> : phoneActions}
 				/>
 			) : (
 				<ScreenHeader
@@ -112,7 +114,7 @@ export function FolderView({ libraryId, parent }: { libraryId: string; parent?: 
 								)}
 							</View>
 						) : (
-							phoneSort
+							phoneActions
 						)
 					}
 				/>
@@ -123,6 +125,9 @@ export function FolderView({ libraryId, parent }: { libraryId: string; parent?: 
 				) : (
 					<BrowseToolbar fields={bookSorts} sort={bookSort.sort} onSort={bookSort.setSort} filter={filter} />
 				))}
+			{/* Phones: the Series / Books switch across the page, and the filters that are on below it */}
+			{!desktop && <Segmented options={tabs} value={tab} onChange={setTab} />}
+			{!desktop && <ActiveFilters filter={filter} />}
 		</View>
 	)
 

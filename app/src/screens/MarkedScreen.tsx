@@ -1,13 +1,13 @@
 import { View } from 'react-native'
 
 import { type BookDto, MarkSort, type SeriesDto, useCollectionsFavorites, useCollectionsWantToRead } from '~/api/generated'
-import { useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
+import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, PhoneActions, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { BookRow, SeriesRow } from '~/components/browse/Rows'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
-import { OptionsMenu, SortItems } from '~/components/browse/SortMenu'
+import { OptionsMenu } from '~/components/browse/SortMenu'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import type { Mark } from '~/hooks/useMarks'
@@ -34,7 +34,7 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 	const layout = useBrowseView((state) => state.layout)
 	const table = desktop && layout === 'table'
 	// Sorted and filtered by the server (desktop: the toolbar's search and filters)
-	const { sort, setSort, pick } = useSort(sorts, MarkSort.Added)
+	const { sort, setSort } = useSort(sorts, MarkSort.Added)
 	const filter = useBrowseFilter()
 	const params = { sort: sort.by, descending: sort.descending, ...filter.params }
 	// Both hooks are called (hook rules); only the one in use fetches
@@ -72,20 +72,19 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 								backLabel="Back"
 								subtitle={query.data ? `${count(series.length, 'series', 'series')} · ${count(books.length, 'book')}` : ' '}
 								actions={
-									<OptionsMenu>
-										{/* Desktop: the sort is in the toolbar */}
-										{!desktop && (
-											<SortItems
-												value={sort.by === MarkSort.Name ? 'name' : 'added'}
-												onChange={(value) => pick(value === 'name' ? MarkSort.Name : MarkSort.Added)}
-												divider={bookIds.length > 0 && !selection.selecting}
-											/>
-										)}
-										<SelectMenuItem selection={selection} allIds={bookIds} />
-									</OptionsMenu>
+									desktop ? (
+										// Desktop: the sort is in the toolbar
+										<OptionsMenu>
+											<SelectMenuItem selection={selection} allIds={bookIds} />
+										</OptionsMenu>
+									) : (
+										<PhoneActions fields={sorts} sort={sort} onSort={setSort} filter={filter} divider={bookIds.length > 0 && !selection.selecting}>
+											<SelectMenuItem selection={selection} allIds={bookIds} />
+										</PhoneActions>
+									)
 								}
 							/>
-							{desktop && <BrowseToolbar fields={sorts} sort={sort} onSort={setSort} filter={filter} />}
+							{desktop ? <BrowseToolbar fields={sorts} sort={sort} onSort={setSort} filter={filter} /> : <ActiveFilters filter={filter} />}
 						</View>
 					}
 					empty={<Text className="px-2 text-foreground-muted">{filter.count || filter.params.search ? 'Nothing matches.' : titles[mark].empty}</Text>}
