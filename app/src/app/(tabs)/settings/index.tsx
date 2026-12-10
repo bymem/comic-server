@@ -38,7 +38,7 @@ export default function SettingsScreen() {
 			</ListGroup>
 
 			<ListGroup title="Appearance" footer="Saved on this device.">
-				<View className="p-2">
+				<View className="p-2 desktop:p-1.5">
 					<Segmented
 						options={[
 							{ value: 'system', label: 'Automatic' },
@@ -49,7 +49,7 @@ export default function SettingsScreen() {
 						onChange={setTheme}
 					/>
 				</View>
-				<View className="flex-row items-center gap-3 px-4 pb-4 pt-2" role="radiogroup" aria-label="Accent colour">
+				<View className="flex-row items-center gap-3 px-4 pb-4 pt-2 desktop:gap-2 desktop:px-3 desktop:pb-3 desktop:pt-1" role="radiogroup" aria-label="Accent colour">
 					{(Object.keys(accents) as Accent[]).map((key) => (
 						<Pressable
 							key={key}
@@ -57,9 +57,9 @@ export default function SettingsScreen() {
 							role="radio"
 							aria-checked={accent === key}
 							aria-label={accents[key].label}
-							className={cn('h-10 w-10 items-center justify-center rounded-full border-2', accent === key ? 'border-foreground' : 'border-transparent')}
+							className={cn('h-10 w-10 items-center justify-center rounded-full border-2 desktop:h-7 desktop:w-7', accent === key ? 'border-foreground' : 'border-transparent')}
 						>
-							<View className="h-7 w-7 rounded-full" style={{ backgroundColor: accents[key].fill }} />
+							<View className="h-7 w-7 rounded-full desktop:h-5 desktop:w-5" style={{ backgroundColor: accents[key].fill }} />
 						</Pressable>
 					))}
 					<Text size="sm" className="text-foreground-muted">

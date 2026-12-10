@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable } from 'react-native'
 import { TextClassContext } from '~/components/ui/text'
 import { cn } from '~/lib/utils'
 
-// Pill-shaped by default (the app's look); `roundness` gives squarer corners where a pill doesn't fit
+// Pill-shaped by default (the app's look), small rounded corners on desktop; `roundness` gives squarer corners where a pill doesn't fit
 const buttonVariants = cva('group flex items-center justify-center', {
 	variants: {
 		variant: {
@@ -19,14 +19,14 @@ const buttonVariants = cva('group flex items-center justify-center', {
 		},
 		size: {
 			// Desktop: a size down, as dense as desktop apps
-			default: 'h-11 px-5 py-2 native:h-12 native:px-5 native:py-3 tablet:h-12 desktop:h-9 desktop:px-4',
-			sm: 'h-9 px-3.5 desktop:h-8 desktop:px-3',
-			md: 'h-10 px-4 desktop:h-9',
-			lg: 'h-12 px-8 native:h-14 desktop:h-10 desktop:px-6',
+			default: 'h-11 px-5 py-2 native:h-12 native:px-5 native:py-3 tablet:h-12 desktop:h-8 desktop:px-3',
+			sm: 'h-9 px-3.5 desktop:h-7 desktop:px-2.5',
+			md: 'h-10 px-4 desktop:h-8 desktop:px-3',
+			lg: 'h-12 px-8 native:h-14 desktop:h-9 desktop:px-5',
 			icon: 'h-10 w-10',
 		},
 		roundness: {
-			default: 'rounded-full',
+			default: 'rounded-full desktop:squircle desktop:rounded-md',
 			square: 'squircle rounded-lg',
 			lg: 'rounded-xl',
 			xl: 'rounded-2xl',
@@ -40,7 +40,7 @@ const buttonVariants = cva('group flex items-center justify-center', {
 	},
 })
 
-const buttonTextVariants = cva('text-base font-medium text-foreground', {
+const buttonTextVariants = cva('text-base font-medium text-foreground desktop:text-sm', {
 	variants: {
 		variant: {
 			brand: 'font-semibold text-foreground-on-fill',
@@ -55,7 +55,7 @@ const buttonTextVariants = cva('text-base font-medium text-foreground', {
 			default: '',
 			sm: '',
 			md: '',
-			lg: 'text-lg',
+			lg: 'text-lg desktop:text-sm',
 			icon: '',
 		},
 	},

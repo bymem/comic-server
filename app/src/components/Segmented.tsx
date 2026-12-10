@@ -14,7 +14,7 @@ type Props<T extends string> = {
 /** A row of mutually exclusive options (e.g. library type). */
 export function Segmented<T extends string>({ options, value, onChange, compact }: Props<T>) {
 	return (
-		<View className={cn('flex-row bg-background-surface', compact ? 'rounded-lg p-0.5' : 'rounded-full p-1')}>
+		<View className={cn('flex-row bg-background-surface', compact ? 'self-start rounded-lg p-0.5' : 'rounded-full p-1 desktop:squircle desktop:rounded-lg desktop:p-0.5')}>
 			{options.map((option) => {
 				const selected = option.value === value
 				return (
@@ -25,7 +25,7 @@ export function Segmented<T extends string>({ options, value, onChange, compact 
 						onPress={() => onChange(option.value)}
 						className={cn(
 							'items-center justify-center',
-							compact ? 'h-7 rounded-md px-3' : 'min-h-10 flex-1 rounded-full px-1',
+							compact ? 'h-7 rounded-md px-3' : 'min-h-10 flex-1 rounded-full px-1 desktop:min-h-7 desktop:rounded-md',
 							selected && 'bg-white shadow-sm dark:bg-white/20',
 						)}
 					>

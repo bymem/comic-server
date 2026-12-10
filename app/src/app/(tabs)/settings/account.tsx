@@ -18,6 +18,7 @@ import { Screen } from '~/components/Screen'
 import { Button, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { timeAgo } from '~/lib/format'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { pickImage } from '~/lib/pickImage'
 import { useAuthStore } from '~/stores/auth'
 
@@ -38,6 +39,7 @@ export default function AccountScreen() {
 }
 
 function Picture() {
+	const desktop = useDesktopLayout()
 	const user = useAuthStore((state) => state.user)!
 	const updateUser = useAuthStore((state) => state.updateUser)
 	const [busy, setBusy] = useState(false)
@@ -64,7 +66,7 @@ function Picture() {
 
 	return (
 		<View className="flex-row items-center gap-4">
-			<Avatar user={user} size={72} />
+			<Avatar user={user} size={desktop ? 48 : 72} />
 			<View className="flex-1 gap-2">
 				<Text size="lg" className="font-semibold">
 					{user.username}

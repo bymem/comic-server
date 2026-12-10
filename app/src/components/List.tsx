@@ -22,7 +22,7 @@ const PlainContext = createContext(false)
 
 /** A section's heading on settings and form pages (and over a ListGroup). */
 export function SectionTitle({ children }: { children: ReactNode }) {
-	return <Text className="text-lg font-bold">{children}</Text>
+	return <Text className="text-lg font-bold desktop:text-sm desktop:font-semibold">{children}</Text>
 }
 
 /** A rounded group of rows with an optional heading, like an iOS settings section. */
@@ -31,7 +31,7 @@ export function ListGroup({ title, footer, children, plain }: GroupProps) {
 	if (plain) {
 		return (
 			// Desktop: as wide as the settings column, so a row's arrow stays near its label
-			<View className="gap-3 desktop:max-w-3xl">
+			<View className="gap-3 desktop:max-w-2xl">
 				{title && <Text className="text-2xl font-extrabold desktop:text-lg">{title}</Text>}
 				{/* Out to the screen's edge, so the press highlight runs full width; rows pad back in */}
 				<View className="-mx-5 tablet:-mx-6 desktop:-mx-5">
@@ -55,7 +55,7 @@ export function ListGroup({ title, footer, children, plain }: GroupProps) {
 	return (
 		<View className="gap-1.5">
 			{title && <SectionTitle>{title}</SectionTitle>}
-			<View className="squircle overflow-hidden rounded-3xl bg-background-surface">
+			<View className="squircle overflow-hidden rounded-3xl bg-background-surface desktop:rounded-lg">
 				{rows.map((row, index) => (
 					<View key={index} className={cn(index > 0 && 'border-t border-edge')}>
 						{row}
@@ -113,7 +113,7 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 	// Desktop: lower rows, as dense as desktop apps
 	const className = plain
 		? 'min-h-14 flex-row items-center gap-4 px-5 py-4 tablet:px-6 desktop:min-h-11 desktop:gap-3 desktop:px-5 desktop:py-2.5'
-		: 'min-h-12 flex-row items-center gap-3 px-4 py-3 desktop:min-h-10 desktop:py-2'
+		: 'min-h-12 flex-row items-center gap-3 px-4 py-3 desktop:min-h-9 desktop:px-3 desktop:py-1.5'
 	if (!onPress) {
 		return <View className={className}>{content}</View>
 	}

@@ -12,7 +12,7 @@ export type InputProps = {
 const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(
 	({ label, errorMessage, ...props }, ref) => {
 		return (
-			<View className="gap-1.5 w-full">
+			<View className="gap-1.5 w-full desktop:gap-1">
 				{label && <FieldLabel>{label}</FieldLabel>}
 				{/* The visible label names the field for screen readers too */}
 				<RawInput aria-label={label} {...props} isInvalid={!!errorMessage} ref={ref} />
@@ -25,7 +25,7 @@ Input.displayName = 'Input'
 
 /** The label above a form field; also for fields that aren't text inputs (pickers, segmented controls). */
 function FieldLabel({ children }: { children: React.ReactNode }) {
-	return <Text className="text-base font-medium text-foreground-muted">{children}</Text>
+	return <Text className="text-base font-medium text-foreground-muted desktop:text-sm">{children}</Text>
 }
 
 export { FieldLabel, Input }
