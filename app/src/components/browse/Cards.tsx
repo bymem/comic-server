@@ -5,12 +5,13 @@ import { Platform, Pressable, View } from 'react-native'
 
 import type { BookDto, SeriesDto } from '~/api/generated'
 import { BookMenuSheet, SeriesMenuSheet } from '~/components/browse/BookActions'
-import { Cover, CoverHoverContext, readingPercentage } from '~/components/browse/Cover'
+import { Cover, CoverHoverContext, CoverInCardContext, readingPercentage } from '~/components/browse/Cover'
 import { useSelectionContext } from '~/components/browse/Selection'
 import { Icon, Text } from '~/components/ui'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { cn } from '~/lib/utils'
 
 type CardProps = {
 	/** Fixed width for rows; grids fill their cell. */
@@ -29,7 +30,8 @@ type FrameProps = CardProps & {
 }
 
 function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameProps) {
-	// Web: the cover's edge turns brand-coloured under the pointer
+	const desktop = useDesktopLayout()
+	// Web: the cover's edge (desktop: the card's) turns brand-coloured under the pointer
 	const [hovered, setHovered] = useState(false)
 	// Web: right-click opens the same menu as a long press (react-native-web passes onContextMenu to the element)
 	const contextMenu =
@@ -51,11 +53,17 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 				onHoverIn={() => setHovered(true)}
 				onHoverOut={() => setHovered(false)}
 				style={width ? { width } : undefined}
-				className="gap-2 active:opacity-80"
+				// Desktop (Stump-like): a bordered card, the cover on top and the text in a footer below it
+				className={cn(
+					'active:opacity-80',
+					desktop ? cn('squircle overflow-hidden rounded-lg border bg-background-surface', hovered ? 'border-edge-brand' : 'border-edge') : 'gap-2',
+				)}
 				role={selected === undefined ? 'link' : 'checkbox'}
 				aria-checked={selected}
 			>
-				<CoverHoverContext.Provider value={hovered}>{children}</CoverHoverContext.Provider>
+				<CoverInCardContext.Provider value={desktop}>
+					<CoverHoverContext.Provider value={hovered}>{children}</CoverHoverContext.Provider>
+				</CoverInCardContext.Provider>
 				{selected !== undefined && (
 					<View
 						className={`absolute right-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-full border-2 border-white ${selected ? 'bg-fill-brand' : 'bg-black/30'}`}
@@ -69,15 +77,22 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 	)
 }
 
-/** A card's title: always two lines high (one-line titles too), so the cards in a row line up. */
+/**
+ * A card's title: always two lines high (one-line titles too), so the cards in a row line up.
+ * Desktop: one line in the card's footer, a step smaller, like Stump.
+ */
 function CardTitle({ children }: { children?: string | null }) {
-	// Desktop: a step smaller, like the rest of its text
 	const desktop = useDesktopLayout()
 	return (
-		<Text size="sm" className="font-medium" style={desktop ? { fontSize: 13, lineHeight: 18, height: 36 } : { fontSize: 14, lineHeight: 20, height: 40 }} numberOfLines={2}>
+		<Text size="sm" className="font-medium" style={desktop ? { fontSize: 13, lineHeight: 18 } : { fontSize: 14, lineHeight: 20, height: 40 }} numberOfLines={desktop ? 1 : 2}>
 			{children}
 		</Text>
 	)
+}
+
+/** The text under a card's cover; on desktop the card's padded footer. */
+function CardFooter({ children }: { children: React.ReactNode }) {
+	return <View className="desktop:gap-0.5 desktop:px-2.5 desktop:py-2">{children}</View>
 }
 
 /** `onOpen` runs before the series page opens (the search overlay closes itself with it). */
@@ -95,12 +110,12 @@ export function SeriesCard({ series, width, onOpen }: CardProps & { series: Seri
 			sheet={menu && <SeriesMenuSheet seriesId={series.id!} onClose={() => setMenu(false)} />}
 		>
 			<Cover thumbnail={series.cover} title={series.name ?? ''} />
-			<View>
+			<CardFooter>
 				<CardTitle>{series.name}</CardTitle>
 				<Text size="xs" className="text-foreground-muted">
 					{count(series.bookCount, 'book')}
 				</Text>
-			</View>
+			</CardFooter>
 		</CardFrame>
 	)
 }
@@ -124,14 +139,14 @@ export function BookCard({ book, width, subtitle, read }: CardProps & { book: Bo
 			sheet={menu && <BookMenuSheet bookId={book.id!} onClose={() => setMenu(false)} />}
 		>
 			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} badge={book.number && `#${book.number}`} />
-			<View>
+			<CardFooter>
 				<CardTitle>{book.title}</CardTitle>
 				{subtitle && (
 					<Text size="xs" className="text-foreground-muted" numberOfLines={1}>
 						{subtitle}
 					</Text>
 				)}
-			</View>
+			</CardFooter>
 		</CardFrame>
 	)
 }

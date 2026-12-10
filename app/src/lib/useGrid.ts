@@ -16,7 +16,7 @@ export function useGrid() {
 	// Desktop: the page's 20 px padding and closer covers, as dense as desktop apps
 	const padding = desktop ? 20 : contentWidth >= 640 ? 24 : 20
 	const gap = desktop ? 12 : contentWidth >= 640 ? 16 : 12
-	const minCover = desktop ? 150 : contentWidth >= 640 ? 140 : 150
+	const minCover = desktop ? 130 : contentWidth >= 640 ? 140 : 150
 	const columns = Math.max(2, Math.floor((contentWidth - 2 * padding + gap) / (minCover + gap)))
 	return { columns, padding, gap, coverWidth: (contentWidth - 2 * padding - gap * (columns - 1)) / columns }
 }
