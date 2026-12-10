@@ -26,9 +26,6 @@ type Props = {
 /** True while the pointer is over the card that holds a cover (web): the cover then gets a brand-coloured edge. */
 export const CoverHoverContext = createContext(false)
 
-/** True inside a desktop card (Stump-like): the card draws the corners, edge and hover, so the cover is a plain image. */
-export const CoverInCardContext = createContext(false)
-
 // A soft drop shadow, so covers stand off the background (dark covers in dark mode especially)
 const shadow = { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.12)' }
 
@@ -37,16 +34,15 @@ const shadow = { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0
  * Thumbnail URLs carry a version, so images are cached for good (spec 1.8).
  */
 export function Cover({ thumbnail, title, detail, progress, badge, natural, className }: Props) {
-	const inCard = useContext(CoverInCardContext)
-	const hovered = useContext(CoverHoverContext) && !inCard
+	const hovered = useContext(CoverHoverContext)
 	const [width, setWidth] = useState(0)
 	// Corners scale with the cover: ~20 px on a grid cover, ~5 px on a list-row thumbnail
-	const radius = inCard ? 0 : width ? Math.round(width * 0.12) : 12
+	const radius = width ? Math.round(width * 0.12) : 12
 	const aspectRatio = natural && thumbnail?.width && thumbnail?.height ? thumbnail.width / thumbnail.height : 2 / 3
 	return (
 		<View
 			className={cn('squircle w-full', className)}
-			style={[!inCard && shadow, { aspectRatio, borderRadius: radius }]}
+			style={[shadow, { aspectRatio, borderRadius: radius }]}
 			onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
 		>
 			<View
