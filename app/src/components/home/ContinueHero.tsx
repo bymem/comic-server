@@ -10,9 +10,12 @@ import type { BookDto } from '~/api/generated'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
 import { timeAgo } from '~/lib/format'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 
 const gap = 24
+/** Desktop: the page's left padding, so the first cover lines up with the rows below. */
+const desktopPadding = 20
 /** A swipe this far (px), or this fast (px/s), moves one cover; anything less springs back. */
 const swipeDistance = 40
 const swipeVelocity = 500
@@ -25,6 +28,7 @@ const edgeResistance = 0.3
  * `onActive` tells Home which book is in the middle (its cover is the page's backdrop).
  */
 export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: (book: BookDto) => void }) {
+	const desktop = useDesktopLayout()
 	const [width, setWidth] = useState(0)
 	const [index, setIndex] = useState(0)
 	// The row's position: shared values, so it follows the finger without re-rendering
@@ -39,9 +43,10 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 	const swipedAt = useRef(0)
 
 	const count = books.length
-	// About 70% of a phone's width, like a book held up; capped on wide screens
-	const cardWidth = Math.min(Math.round(width * 0.7), 320)
-	const side = (width - cardWidth) / 2
+	// About 70% of a phone's width, like a book held up; capped on wide screens.
+	// Desktop: smaller, and the current book on the left in line with the page (not centred)
+	const cardWidth = desktop ? 220 : Math.min(Math.round(width * 0.7), 320)
+	const side = desktop ? desktopPadding : (width - cardWidth) / 2
 	const step = cardWidth + gap
 	stepValue.value = step
 
@@ -114,7 +119,7 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 
 	return (
 		// Full width (out of the page's padding), so the neighbours come in from the screen's edges
-		<View className="-mx-5 gap-5 tablet:-mx-6 desktop:-mx-5" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
+		<View className="-mx-5 gap-5 tablet:-mx-6 desktop:-mx-5 desktop:gap-3" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
 			{width > 0 && (
 				<GestureDetector gesture={pan}>
 					{/* Clips the covers off-screen; a little room top and bottom for the covers' shadow */}
@@ -125,7 +130,9 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 									key={book.id}
 									book={book}
 									width={cardWidth}
-									active={at === index}
+									// Desktop: the covers to the right aren't dimmed (they're plainly in view, not peeking in)
+									active={desktop || at === index}
+									compact={desktop}
 									onPress={() => {
 										if (Date.now() - swipedAt.current > 300) {
 											router.push(`/read/${book.id}`)
@@ -138,7 +145,7 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 				</GestureDetector>
 			)}
 			{count > 1 && (
-				<View className="flex-row justify-center gap-2" aria-hidden>
+				<View className={cn('flex-row gap-2', desktop ? 'px-5' : 'justify-center')} aria-hidden>
 					{books.map((book, dot) => (
 						<View key={book.id} className={cn('h-2 rounded-full', dot === index ? 'w-6 bg-foreground' : 'w-2 bg-foreground-muted opacity-50')} />
 					))}
@@ -149,7 +156,7 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 }
 
 /** A big cover with the title, where you are and a progress bar over a dark fade at its bottom. */
-function HeroCard({ book, width, active, onPress }: { book: BookDto; width: number; active: boolean; onPress: () => void }) {
+function HeroCard({ book, width, active, compact, onPress }: { book: BookDto; width: number; active: boolean; compact?: boolean; onPress: () => void }) {
 	const progress = readingPercentage(book.progress) ?? 0
 	const where = book.kind === 'Epub' ? `${Math.round(progress)}% read` : `Page ${book.progress?.page ?? 1} of ${book.pageCount}`
 
@@ -166,8 +173,9 @@ function HeroCard({ book, width, active, onPress }: { book: BookDto; width: numb
 			{/* Same corners as the cover under it (they scale with its width) */}
 			<View className="squircle absolute inset-0 justify-end overflow-hidden" style={{ borderRadius: Math.round(width * 0.12) }} pointerEvents="none">
 				<LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} style={[StyleSheet.absoluteFill, { top: '45%' }]} />
-				<View className="gap-1.5 p-4">
-					<Text className="text-xl font-bold text-white" numberOfLines={2}>
+				{/* Compact (desktop): smaller text and padding for the smaller cover */}
+				<View className={cn('gap-1.5', compact ? 'p-3' : 'p-4')}>
+					<Text className={cn('font-bold text-white', compact ? 'text-base' : 'text-xl')} numberOfLines={2}>
 						{book.title}
 					</Text>
 					<View className="flex-row justify-between gap-2">

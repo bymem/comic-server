@@ -48,9 +48,9 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 	}
 
 	return (
-		<View className="gap-3">
+		<View className="gap-3 desktop:gap-2">
 			<View className="flex-row items-center gap-3">
-				<Text className="flex-1 text-2xl font-extrabold tablet:text-2xl desktop:text-lg" numberOfLines={1}>
+				<Text className="flex-1 text-2xl font-extrabold tablet:text-2xl desktop:text-base desktop:font-bold" numberOfLines={1}>
 					{title}
 				</Text>
 				{onTitlePress && (
@@ -106,9 +106,10 @@ function ArrowButton({ icon, label, disabled, onPress }: { icon: typeof ChevronL
 			onPress={onPress}
 			disabled={disabled}
 			aria-label={label}
-			className={cn('squircle h-8 w-8 items-center justify-center rounded-full border border-edge', disabled ? 'opacity-30' : 'web:hover:bg-background-surface')}
+			// The toolbar's small square-cornered buttons (only shown with a mouse)
+			className={cn('squircle h-7 w-7 items-center justify-center rounded-md border border-edge', disabled ? 'opacity-30' : 'web:hover:bg-background-surface')}
 		>
-			<Icon as={icon} size={16} className="text-foreground" />
+			<Icon as={icon} size={15} className="text-foreground" />
 		</Pressable>
 	)
 }

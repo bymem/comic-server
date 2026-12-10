@@ -86,7 +86,7 @@ export default function HomeScreen() {
 			refreshing={refreshing}
 		>
 			{/* Home's sections get more air between them than a page's usual spacing */}
-			<View className="gap-8 pt-2">
+			<View className="gap-8 pt-2 desktop:gap-6 desktop:pt-0">
 				{empty && (
 					<View className="items-start gap-3">
 						<Text className="text-foreground-muted">
