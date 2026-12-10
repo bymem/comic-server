@@ -7,8 +7,11 @@ import { MenuButton, MenuDivider, MenuItem } from '~/components/MenuButton'
 import { Text } from '~/components/ui'
 import { useAuthStore } from '~/stores/auth'
 
-/** The signed-in user's avatar; opens a small menu: Switch user, Settings, Log out. */
-export function AccountMenu() {
+/**
+ * The signed-in user's avatar; opens a small menu: Switch user, Settings, Log out.
+ * `sidebar`: the desktop sidebar's row at its foot (avatar and name), the menu opening upwards.
+ */
+export function AccountMenu({ sidebar }: { sidebar?: boolean }) {
 	const user = useAuthStore((state) => state.user)
 	const logout = useAuthStore((state) => state.logout)
 	if (!user) {
@@ -18,6 +21,9 @@ export function AccountMenu() {
 	return (
 		<MenuButton
 			label="Account"
+			bare={sidebar}
+			up={sidebar}
+			className={sidebar ? 'squircle mt-auto rounded-lg px-3 py-2 web:hover:bg-background-surface-hover' : undefined}
 			menu={
 				<>
 					<View className="flex-row items-center gap-3 px-3 py-2.5">
@@ -34,7 +40,16 @@ export function AccountMenu() {
 				</>
 			}
 		>
-			<Avatar user={user} size={40} />
+			{sidebar ? (
+				<>
+					<Avatar user={user} size={28} />
+					<Text size="sm" numberOfLines={1} className="flex-1 font-medium">
+						{user.username}
+					</Text>
+				</>
+			) : (
+				<Avatar user={user} size={40} />
+			)}
 		</MenuButton>
 	)
 }

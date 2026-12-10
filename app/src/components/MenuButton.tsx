@@ -19,36 +19,43 @@ type Props = {
 	menu: ReactNode
 	/** The circle's size (56 next to the tab bar's Search, 44 next to a back button). */
 	size?: number
+	/** The button is `children` as they are, no circle (the desktop sidebar's account row), styled by `className`. */
+	bare?: boolean
+	className?: string
+	/** The menu opens upwards from the button's left edge (a button at the foot of the screen). */
+	up?: boolean
 }
 
 /** A round frosted button that drops a small frosted menu down from itself (Home's account menu, a library's options). */
-export function MenuButton({ label, children, menu, size = 56 }: Props) {
-	const { width } = useWindowDimensions()
+export function MenuButton({ label, children, menu, size = 56, bare, className, up }: Props) {
+	const { width, height } = useWindowDimensions()
 	const button = useRef<ComponentRef<typeof View>>(null)
 	const [open, setOpen] = useState(false)
-	// Where the menu drops down from: below the button, wherever the page put it
-	const [anchor, setAnchor] = useState({ top: 0, right: 16 })
+	// Where the menu drops down from: below the button (or above it), wherever the page put it
+	const [anchor, setAnchor] = useState<{ top?: number; bottom?: number; left?: number; right?: number }>({ top: 0, right: 16 })
 
 	return (
 		<>
 			<Pressable
 				onPress={() => {
-					button.current?.measureInWindow((x, y, w, h) => setAnchor({ top: y + h + 8, right: Math.max(8, width - x - w) }))
+					button.current?.measureInWindow((x, y, w, h) =>
+						setAnchor(up ? { bottom: height - y + 8, left: Math.max(8, x) } : { top: y + h + 8, right: Math.max(8, width - x - w) }),
+					)
 					setOpen(true)
 				}}
 				role="button"
 				aria-label={label}
-				className="web:hover:opacity-80"
+				className={cn(!bare && 'web:hover:opacity-80', className)}
 			>
-				<View ref={button}>
-					<FrostedCircle size={size}>{children}</FrostedCircle>
+				<View ref={button} className={cn(bare && 'flex-1 flex-row items-center gap-3')}>
+					{bare ? children : <FrostedCircle size={size}>{children}</FrostedCircle>}
 				</View>
 			</Pressable>
 
 			{open && (
 				<Modal transparent animationType="fade" onRequestClose={() => setOpen(false)}>
 					<Pressable className="flex-1" onPress={() => setOpen(false)} aria-label="Close menu">
-						<Frosted glass className="squircle absolute w-60 rounded-2xl border border-edge p-1.5" style={{ top: anchor.top, right: anchor.right }}>
+						<Frosted glass className="squircle absolute w-60 rounded-2xl border border-edge p-1.5" style={anchor}>
 							<View role="menu" aria-label={label}>
 								<CloseContext.Provider value={() => setOpen(false)}>{menu}</CloseContext.Provider>
 							</View>

@@ -7,15 +7,14 @@ import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, w
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useLibrariesList } from '~/api/generated'
-import { Avatar } from '~/components/Avatar'
 import { Frosted } from '~/components/Frosted'
+import { AccountMenu } from '~/components/home/AccountMenu'
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { SearchOverlay } from '~/components/search/SearchOverlay'
 import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useKeyboardShortcuts } from '~/lib/useKeyboardShortcuts'
 import { cn } from '~/lib/utils'
-import { useAuthStore } from '~/stores/auth'
 import { useSearchOverlay } from '~/stores/searchOverlay'
 import { useTabBar } from '~/stores/tabBar'
 
@@ -60,7 +59,7 @@ export default function TabsLayout() {
 							</TabTrigger>,
 							tab.name === 'library' && <SidebarLibraries key="libraries" />,
 						])}
-						<SidebarUser />
+						<AccountMenu sidebar />
 					</View>
 				</TabList>
 			</Tabs>
@@ -190,28 +189,6 @@ function SidebarLibraries() {
 				)
 			})}
 		</View>
-	)
-}
-
-/** Desktop sidebar: who is signed in, at the bottom; opens the account page. */
-function SidebarUser() {
-	const user = useAuthStore((state) => state.user)
-	if (!user) {
-		return null
-	}
-
-	return (
-		<Pressable
-			onPress={() => router.navigate('/settings/account')}
-			role="link"
-			aria-label="Account"
-			className="squircle mt-auto flex-row items-center gap-3 rounded-lg px-3 py-2 web:hover:bg-background-surface-hover"
-		>
-			<Avatar user={user} size={28} />
-			<Text size="sm" numberOfLines={1} className="flex-1 font-medium">
-				{user.username}
-			</Text>
-		</Pressable>
 	)
 }
 
