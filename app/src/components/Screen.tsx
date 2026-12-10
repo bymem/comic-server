@@ -33,6 +33,22 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 		setHeader?.({ title: barTitle, backTo, backLabel, actions })
 	})
 
+	// Desktop (Stump-like): one slim row: back button, title and subtitle, the actions on the right
+	if (desktop) {
+		return (
+			<View className="min-h-9 flex-row items-center gap-3">
+				{backTo && <BackButton backTo={backTo} label={backLabel} size={40} />}
+				{!!title && (
+					<View className="flex-1 shrink">
+						<Text className="text-3xl font-extrabold desktop:text-xl">{title}</Text>
+						{!!subtitle && <Text className="text-foreground-muted">{subtitle}</Text>}
+					</View>
+				)}
+				<View className={cn('flex-row justify-end', !title && 'flex-1')}>{actions}</View>
+			</View>
+		)
+	}
+
 	return (
 		<View className="gap-4">
 			{/* Sub-pages: the actions share the back button's row, the title sits below; so do pages showing their own title */}
