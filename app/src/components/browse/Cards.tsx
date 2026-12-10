@@ -1,7 +1,8 @@
+import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useState } from 'react'
-import { Platform, Pressable, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, View } from 'react-native'
 
 import type { BookDto, SeriesDto } from '~/api/generated'
 import { BookMenuSheet, SeriesMenuSheet } from '~/components/browse/BookActions'
@@ -53,7 +54,7 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 				onHoverIn={() => setHovered(true)}
 				onHoverOut={() => setHovered(false)}
 				style={width ? { width } : undefined}
-				// Desktop (Stump-like): a bordered card, the cover on top and the text in a footer below it
+				// Desktop (Stump-like): a bordered card; a book's text over its cover, a series' name above its stacked covers
 				className={cn(
 					'active:opacity-80',
 					desktop ? cn('squircle overflow-hidden rounded-lg border bg-background-surface', hovered ? 'border-edge-brand' : 'border-edge') : 'gap-2',
@@ -79,25 +80,73 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 
 /**
  * A card's title: always two lines high (one-line titles too), so the cards in a row line up.
- * Desktop: one line in the card's footer, a step smaller, like Stump.
+ * Desktop: a step smaller, like the rest of its text; `light` over a cover (a book card's footer).
  */
-function CardTitle({ children }: { children?: string | null }) {
+function CardTitle({ children, light }: { children?: string | null; light?: boolean }) {
 	const desktop = useDesktopLayout()
 	return (
-		<Text size="sm" className="font-medium" style={desktop ? { fontSize: 13, lineHeight: 18 } : { fontSize: 14, lineHeight: 20, height: 40 }} numberOfLines={desktop ? 1 : 2}>
+		<Text
+			size="sm"
+			className={cn(desktop ? 'font-semibold' : 'font-medium', light && 'text-white')}
+			style={desktop ? { fontSize: 13, lineHeight: 17, height: light ? undefined : 34 } : { fontSize: 14, lineHeight: 20, height: 40 }}
+			numberOfLines={2}
+		>
 			{children}
 		</Text>
 	)
 }
 
-/** The text under a card's cover; on desktop the card's padded footer. */
-function CardFooter({ children }: { children: React.ReactNode }) {
-	return <View className="desktop:gap-0.5 desktop:px-2.5 desktop:py-2">{children}</View>
+/**
+ * The text under a book's cover. Desktop (Stump-like): laid over the cover's foot instead, white on a
+ * dark fade, clear of the progress bar.
+ */
+function BookFooter({ title, subtitle }: { title?: string | null; subtitle?: string | null }) {
+	const desktop = useDesktopLayout()
+	if (desktop) {
+		return (
+			<View className="absolute inset-x-0 bottom-0 px-2.5 pb-2.5 pt-10" pointerEvents="none">
+				<LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} style={StyleSheet.absoluteFill} />
+				<CardTitle light>{title}</CardTitle>
+				{subtitle && (
+					<Text size="xs" className="text-white/70" numberOfLines={1}>
+						{subtitle}
+					</Text>
+				)}
+			</View>
+		)
+	}
+	return (
+		<View>
+			<CardTitle>{title}</CardTitle>
+			{subtitle && (
+				<Text size="xs" className="text-foreground-muted" numberOfLines={1}>
+					{subtitle}
+				</Text>
+			)}
+		</View>
+	)
+}
+
+/**
+ * Desktop (Stump-like): a series card's cover as the top of a stack, edges of the books behind it showing
+ * on the right; the card's foot crops it.
+ */
+function CoverStack({ children }: { children: React.ReactNode }) {
+	return (
+		<View className="px-2.5 pt-1">
+			<View style={{ marginRight: 14 }}>
+				<View className="absolute bottom-0 rounded-t-md border border-edge bg-white/10" style={{ top: 10, right: -14, left: 14 }} />
+				<View className="absolute bottom-0 rounded-t-md border border-edge bg-white/20" style={{ top: 5, right: -7, left: 7 }} />
+				<View className="overflow-hidden rounded-t-md">{children}</View>
+			</View>
+		</View>
+	)
 }
 
 /** `onOpen` runs before the series page opens (the search overlay closes itself with it). */
 export function SeriesCard({ series, width, onOpen }: CardProps & { series: SeriesDto; onOpen?: () => void }) {
 	const href = useBrowseHref()
+	const desktop = useDesktopLayout()
 	const [menu, setMenu] = useState(false)
 	return (
 		<CardFrame
@@ -109,13 +158,30 @@ export function SeriesCard({ series, width, onOpen }: CardProps & { series: Seri
 			onMenu={() => setMenu(true)}
 			sheet={menu && <SeriesMenuSheet seriesId={series.id!} onClose={() => setMenu(false)} />}
 		>
-			<Cover thumbnail={series.cover} title={series.name ?? ''} />
-			<CardFooter>
-				<CardTitle>{series.name}</CardTitle>
-				<Text size="xs" className="text-foreground-muted">
-					{count(series.bookCount, 'book')}
-				</Text>
-			</CardFooter>
+			{desktop ? (
+				// Desktop (Stump-like): the name on top, the covers stacked below it
+				<>
+					<View className="px-2.5 pb-1.5 pt-2">
+						<CardTitle>{series.name}</CardTitle>
+						<Text size="xs" className="text-foreground-muted">
+							{count(series.bookCount, 'book')}
+						</Text>
+					</View>
+					<CoverStack>
+						<Cover thumbnail={series.cover} title={series.name ?? ''} />
+					</CoverStack>
+				</>
+			) : (
+				<>
+					<Cover thumbnail={series.cover} title={series.name ?? ''} />
+					<View>
+						<CardTitle>{series.name}</CardTitle>
+						<Text size="xs" className="text-foreground-muted">
+							{count(series.bookCount, 'book')}
+						</Text>
+					</View>
+				</>
+			)}
 		</CardFrame>
 	)
 }
@@ -139,14 +205,7 @@ export function BookCard({ book, width, subtitle, read }: CardProps & { book: Bo
 			sheet={menu && <BookMenuSheet bookId={book.id!} onClose={() => setMenu(false)} />}
 		>
 			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} badge={book.number && `#${book.number}`} />
-			<CardFooter>
-				<CardTitle>{book.title}</CardTitle>
-				{subtitle && (
-					<Text size="xs" className="text-foreground-muted" numberOfLines={1}>
-						{subtitle}
-					</Text>
-				)}
-			</CardFooter>
+			<BookFooter title={book.title} subtitle={subtitle} />
 		</CardFrame>
 	)
 }
