@@ -18,10 +18,11 @@ const buttonVariants = cva('group flex items-center justify-center', {
 			ghost: 'active:bg-accent',
 		},
 		size: {
-			default: 'h-11 px-5 py-2 native:h-12 native:px-5 native:py-3 tablet:h-12',
-			sm: 'h-9 px-3.5',
-			md: 'h-10 px-4',
-			lg: 'h-12 px-8 native:h-14',
+			// Desktop: a size down, as dense as desktop apps
+			default: 'h-11 px-5 py-2 native:h-12 native:px-5 native:py-3 tablet:h-12 desktop:h-9 desktop:px-4',
+			sm: 'h-9 px-3.5 desktop:h-8 desktop:px-3',
+			md: 'h-10 px-4 desktop:h-9',
+			lg: 'h-12 px-8 native:h-14 desktop:h-10 desktop:px-6',
 			icon: 'h-10 w-10',
 		},
 		roundness: {

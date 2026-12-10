@@ -53,16 +53,16 @@ export function DetailTop({
 		return (
 			<View className="gap-5">
 				{header}
-				<View className="flex-row items-start gap-10">
+				<View className="flex-row items-start gap-8">
 					{card && (
-						<View style={{ width: 260 }}>
+						<View style={{ width: 200 }}>
 							<Cover thumbnail={card.thumbnail} title={title} detail progress={card.progress} />
 						</View>
 					)}
 					{/* A readable column: long summaries and the detail grid don't stretch across a wide screen */}
-					<View className="flex-1 gap-6" style={{ maxWidth: 720 }}>
+					<View className="flex-1 gap-5" style={{ maxWidth: 720 }}>
 						<View className="gap-2">
-							<Text className="text-2xl font-extrabold">{title}</Text>
+							<Text className="text-xl font-extrabold desktop:text-xl">{title}</Text>
 							{children}
 						</View>
 						{belowCard}
@@ -128,7 +128,7 @@ export function GenrePills({ genres }: { genres?: string[] | null }) {
 export function DetailActions({ target, id, favorite, wantToRead, pill }: { target: MarkTarget; id: string; favorite?: boolean; wantToRead?: boolean; pill?: ReactNode }) {
 	const desktop = useDesktopLayout()
 	return (
-		<View className={cn('flex-row items-center gap-6', !desktop && 'justify-center')}>
+		<View className={cn('flex-row items-center', desktop ? 'gap-4' : 'justify-center gap-6')}>
 			<MarkToggle mark="favorite" target={target} id={id} on={favorite} />
 			{pill}
 			<MarkToggle mark="wantToRead" target={target} id={id} on={wantToRead} />
@@ -138,9 +138,10 @@ export function DetailActions({ target, id, favorite, wantToRead, pill }: { targ
 
 /** The big brand pill: "Continue #3", "Read again". */
 export function ReadPill({ label, ariaLabel, onPress }: { label: string; ariaLabel?: string; onPress: () => void }) {
+	const desktop = useDesktopLayout()
 	return (
-		<Button variant="brand" size="lg" onPress={onPress} aria-label={ariaLabel} className="h-14 min-w-40 shrink flex-row gap-2" style={{ maxWidth: 224 }}>
-			<Icon as={BookOpen} size={20} className="text-foreground-on-fill" />
+		<Button variant="brand" size="lg" onPress={onPress} aria-label={ariaLabel} className="h-14 min-w-40 shrink flex-row gap-2 desktop:h-11 desktop:min-w-32" style={{ maxWidth: 224 }}>
+			<Icon as={BookOpen} size={desktop ? 17 : 20} className="text-foreground-on-fill" />
 			<Text numberOfLines={1} className="shrink">
 				{label}
 			</Text>

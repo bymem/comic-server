@@ -21,3 +21,8 @@ export function useDesktopLayout(): boolean {
 		() => false,
 	)
 }
+
+/** A control's size (a round button, a circle): about a fifth smaller on desktop, as dense as desktop apps. */
+export function useControlSize(size: number): number {
+	return useDesktopLayout() ? Math.round(size * 0.82) : size
+}

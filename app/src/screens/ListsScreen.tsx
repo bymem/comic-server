@@ -67,7 +67,7 @@ export default function ListsScreen() {
 function Section({ title, empty, children }: { title: string; empty?: string; children: React.ReactNode }) {
 	return (
 		<View className="gap-4">
-			<Text className="text-2xl font-extrabold desktop:text-xl">{title}</Text>
+			<Text className="text-2xl font-extrabold desktop:text-lg">{title}</Text>
 			{empty && <Text className="text-foreground-muted">{empty}</Text>}
 			{children}
 		</View>

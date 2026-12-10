@@ -114,7 +114,7 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 
 	return (
 		// Full width (out of the page's padding), so the neighbours come in from the screen's edges
-		<View className="-mx-5 gap-5 tablet:-mx-6" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
+		<View className="-mx-5 gap-5 tablet:-mx-6 desktop:-mx-5" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
 			{width > 0 && (
 				<GestureDetector gesture={pan}>
 					{/* Clips the covers off-screen; a little room top and bottom for the covers' shadow */}

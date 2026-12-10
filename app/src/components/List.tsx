@@ -4,6 +4,7 @@ import { Pressable, Switch, View } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useColorScheme } from 'nativewind'
 import { cn } from '~/lib/utils'
 
@@ -31,13 +32,13 @@ export function ListGroup({ title, footer, children, plain }: GroupProps) {
 		return (
 			// Desktop: as wide as the settings column, so a row's arrow stays near its label
 			<View className="gap-3 desktop:max-w-3xl">
-				{title && <Text className="text-2xl font-extrabold desktop:text-xl">{title}</Text>}
+				{title && <Text className="text-2xl font-extrabold desktop:text-lg">{title}</Text>}
 				{/* Out to the screen's edge, so the press highlight runs full width; rows pad back in */}
-				<View className="-mx-5 tablet:-mx-6">
+				<View className="-mx-5 tablet:-mx-6 desktop:-mx-5">
 					<PlainContext.Provider value={true}>
 						{rows.map((row, index) => (
 							<View key={index}>
-								{index > 0 && <View className="mx-5 border-t border-edge tablet:mx-6" />}
+								{index > 0 && <View className="mx-5 border-t border-edge tablet:mx-6 desktop:mx-5" />}
 								{row}
 							</View>
 						))}
@@ -90,10 +91,11 @@ type RowProps = {
 /** One row in a ListGroup; pressable rows get a chevron. */
 export function ListRow({ label, description, value, icon, destructive, onPress, right, descriptionLines = 2, leading }: RowProps) {
 	const plain = useContext(PlainContext)
+	const desktop = useDesktopLayout()
 	const content = (
 		<>
 			{leading}
-			{icon && <Icon as={icon} size={plain ? 22 : 20} className={destructive ? 'text-fill-danger' : plain ? 'text-foreground' : 'text-foreground-muted'} />}
+			{icon && <Icon as={icon} size={desktop ? 18 : plain ? 22 : 20} className={destructive ? 'text-fill-danger' : plain ? 'text-foreground' : 'text-foreground-muted'} />}
 			<View className="flex-1 gap-0.5">
 				<Text className={cn(destructive && 'text-fill-danger')}>{label}</Text>
 				{description && (
@@ -108,7 +110,10 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 	)
 
 	// Plain rows: taller and roomier, lined up with the page's padding
-	const className = plain ? 'min-h-14 flex-row items-center gap-4 px-5 py-4 tablet:px-6' : 'min-h-12 flex-row items-center gap-3 px-4 py-3'
+	// Desktop: lower rows, as dense as desktop apps
+	const className = plain
+		? 'min-h-14 flex-row items-center gap-4 px-5 py-4 tablet:px-6 desktop:min-h-11 desktop:gap-3 desktop:px-5 desktop:py-2.5'
+		: 'min-h-12 flex-row items-center gap-3 px-4 py-3 desktop:min-h-10 desktop:py-2'
 	if (!onPress) {
 		return <View className={className}>{content}</View>
 	}

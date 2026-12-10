@@ -10,6 +10,7 @@ import { useSelectionContext } from '~/components/browse/Selection'
 import { Icon, Text } from '~/components/ui'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 
 type CardProps = {
 	/** Fixed width for rows; grids fill their cell. */
@@ -70,8 +71,10 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 
 /** A card's title: always two lines high (one-line titles too), so the cards in a row line up. */
 function CardTitle({ children }: { children?: string | null }) {
+	// Desktop: a step smaller, like the rest of its text
+	const desktop = useDesktopLayout()
 	return (
-		<Text size="sm" className="font-medium" style={{ fontSize: 14, lineHeight: 20, height: 40 }} numberOfLines={2}>
+		<Text size="sm" className="font-medium" style={desktop ? { fontSize: 13, lineHeight: 18, height: 36 } : { fontSize: 14, lineHeight: 20, height: 40 }} numberOfLines={2}>
 			{children}
 		</Text>
 	)

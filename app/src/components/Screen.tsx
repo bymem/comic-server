@@ -47,7 +47,7 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 				// A tab's first page (no back button) on touch layouts: room above the title, like iOS large titles
 				<View className={cn('flex-row items-center justify-between gap-4', !backTo && !desktop && 'pt-12')}>
 					<View className="shrink gap-1">
-						<Text className="text-3xl font-extrabold tablet:text-4xl desktop:text-2xl">{title}</Text>
+						<Text className="text-3xl font-extrabold tablet:text-4xl desktop:text-xl">{title}</Text>
 						{!!subtitle && <Text className="text-foreground-muted">{subtitle}</Text>}
 					</View>
 					{!backTo && actions}
@@ -90,7 +90,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 					refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
 				>
 					{cover ? null : backdrop ? <Backdrop url={backdrop} /> : <Glow />}
-					<View className={cn('w-full gap-6 p-5 tablet:p-6', !wide && 'max-w-3xl')}>
+					<View className={cn('w-full gap-6 p-5 tablet:p-6 desktop:gap-5 desktop:p-5', !wide && 'max-w-3xl')}>
 						<ScreenHeader {...header} />
 						{children}
 					</View>

@@ -28,21 +28,21 @@ const textVariants = cva('font-sans text-foreground', {
 
 type TextProps = SlottableTextProps & VariantProps<typeof textVariants>
 
-// Each size's phone class, and the same size on desktop (written out in full so Tailwind generates them)
+// Each size's phone class, and its desktop size: a step smaller, as dense as desktop apps (written out in full so Tailwind generates them)
 const phoneSize = { xs: 'text-xs', sm: 'text-sm', default: 'text-base', lg: 'text-lg', xl: 'text-xl', '2xl': 'text-2xl' } as const
 const desktopSize: Record<string, string> = {
 	'text-xs': 'desktop:text-xs',
-	'text-sm': 'desktop:text-sm',
-	'text-base': 'desktop:text-base',
-	'text-lg': 'desktop:text-lg',
-	'text-xl': 'desktop:text-xl',
-	'text-2xl': 'desktop:text-2xl',
-	'text-3xl': 'desktop:text-3xl',
-	'text-4xl': 'desktop:text-4xl',
+	'text-sm': 'desktop:text-[12px]',
+	'text-base': 'desktop:text-sm',
+	'text-lg': 'desktop:text-[14px]',
+	'text-xl': 'desktop:text-base',
+	'text-2xl': 'desktop:text-lg',
+	'text-3xl': 'desktop:text-xl',
+	'text-4xl': 'desktop:text-2xl',
 }
 
 /**
- * Desktop reads at the phone size: undoes the tablet step-up, for a size given in className too.
+ * Desktop reads a step below the phone size (and without the tablet step-up), for a size given in className too.
  * A className (or a parent's text class) with its own desktop: size keeps it.
  */
 function desktopClass(size: TextProps['size'], className?: string, contextClass?: string) {

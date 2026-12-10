@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
+import { useControlSize } from '~/lib/useDesktopLayout'
 import { useTabBar } from '~/stores/tabBar'
 
 /** Same as --background in global.css, for gradients drawn in JS. */
@@ -69,10 +70,11 @@ export function useGoBack(backTo?: Href) {
 /** A round frosted back button; the label is for screen readers (and says where it goes). */
 export function BackButton({ backTo, label = 'Back', size = 44 }: { backTo?: Href; label?: string; size?: number }) {
 	const goBack = useGoBack(backTo)
+	const iconSize = useControlSize(size) / 2
 	return (
 		<Pressable onPress={goBack} className="web:hover:opacity-80" role="link" aria-label={label}>
 			<FrostedCircle size={size}>
-				<Icon as={ChevronLeft} size={size / 2} className="text-foreground" />
+				<Icon as={ChevronLeft} size={iconSize} className="text-foreground" />
 			</FrostedCircle>
 		</Pressable>
 	)
@@ -137,7 +139,7 @@ export function CompactBar({ store, visible }: { store: HeaderStore; visible: bo
 				style={{ position: 'absolute', top: 0, left: 0, right: 0, height: solid + barFade }}
 				pointerEvents="none"
 			/>
-			<View className="h-14 flex-row items-center gap-4 px-5 tablet:px-6" style={{ marginTop: insets.top }}>
+			<View className="h-14 flex-row items-center gap-4 desktop:h-12 px-5 tablet:px-6 desktop:px-5" style={{ marginTop: insets.top }}>
 				{header.backTo && <BackButton backTo={header.backTo} label={header.backLabel} />}
 				<Text numberOfLines={1} className="absolute text-center font-semibold" style={{ left: side, right: side }} aria-hidden>
 					{header.title}

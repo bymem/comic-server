@@ -34,7 +34,7 @@ export function Sheet({ title, onClose, doneLabel, docked = false, children }: P
 						<Frosted
 							glass
 							opacity={0.5}
-							className="shrink gap-5 rounded-t-[32px] border-x border-t border-edge px-5 pt-2.5 tablet:px-6"
+							className="shrink gap-5 rounded-t-[32px] border-x border-t border-edge px-5 pt-2.5 tablet:px-6 desktop:px-5"
 							style={{ paddingBottom: Math.max(insets.bottom, 20) }}
 						>
 							<View className="mx-auto h-1 w-10 rounded-full bg-foreground-muted opacity-50" />
@@ -62,7 +62,7 @@ export function Sheet({ title, onClose, doneLabel, docked = false, children }: P
 					aria-label={title}
 				>
 					{/* A little thicker than the login sheet's glass: pages behind are busier than the collage */}
-					<Frosted glass opacity={0.5} className="shrink gap-5 rounded-[32px] border border-edge p-5 tablet:p-6">
+					<Frosted glass opacity={0.5} className="shrink gap-5 rounded-[32px] border border-edge p-5 tablet:p-6 desktop:p-5">
 						<View className="flex-row items-center justify-between gap-3">
 							<Text className="shrink text-2xl font-extrabold" numberOfLines={1}>
 								{title}

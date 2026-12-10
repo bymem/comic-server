@@ -3,6 +3,7 @@ import { Pressable } from 'react-native'
 
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon } from '~/components/ui'
+import { useControlSize } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 
 /** A round frosted icon button: the app's FrostedCircle with an icon, e.g. Favorite or About on a series page. */
 export function RoundButton({ icon, label, onPress, checked, activeClassName = 'text-foreground-brand', fillWhenChecked, disabled, size = 44 }: Props) {
+	const iconSize = useControlSize(size) * 0.45
 	return (
 		<Pressable
 			onPress={onPress}
@@ -31,7 +33,7 @@ export function RoundButton({ icon, label, onPress, checked, activeClassName = '
 			className={cn('web:hover:opacity-80', disabled && 'opacity-50')}
 		>
 			<FrostedCircle size={size}>
-				<Icon as={icon} size={size * 0.45} className={checked ? activeClassName : 'text-foreground'} fill={checked && fillWhenChecked ? 'currentColor' : 'none'} />
+				<Icon as={icon} size={iconSize} className={checked ? activeClassName : 'text-foreground'} fill={checked && fillWhenChecked ? 'currentColor' : 'none'} />
 			</FrostedCircle>
 		</Pressable>
 	)

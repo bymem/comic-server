@@ -51,7 +51,7 @@ export function BookMenuSheet({ bookId, onClose }: { bookId: string; onClose: ()
 		<Sheet title={data?.title ?? ''} onClose={onClose}>
 			{!data && <ActivityIndicator />}
 			{data && (
-				<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="px-5 tablet:px-6">
+				<ScrollView className="-mx-5 grow-0 tablet:-mx-6 desktop:-mx-5" contentContainerClassName="px-5 tablet:px-6 desktop:px-5">
 <ListGroup plain>
 					<ListRow icon={BookOpen} label={data.progress && !finished ? 'Continue reading' : 'Read'} onPress={() => run(async () => router.push(`/read/${bookId}`))} />
 					<ListRow
@@ -122,7 +122,7 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 		<Sheet title={data?.name ?? ''} onClose={onClose}>
 			{!data && <ActivityIndicator />}
 			{data && (
-				<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="px-5 tablet:px-6">
+				<ScrollView className="-mx-5 grow-0 tablet:-mx-6 desktop:-mx-5" contentContainerClassName="px-5 tablet:px-6 desktop:px-5">
 <ListGroup plain>
 					<ListRow
 						icon={data.favorite ? HeartOff : Heart}
@@ -190,7 +190,7 @@ export function BatchActionsSheet({ bookIds, onClose, onDone }: { bookIds: strin
 
 	return (
 		<Sheet title={bookIds.length === 1 ? '1 book' : `${bookIds.length} books`} onClose={onClose}>
-			<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="px-5 tablet:px-6">
+			<ScrollView className="-mx-5 grow-0 tablet:-mx-6 desktop:-mx-5" contentContainerClassName="px-5 tablet:px-6 desktop:px-5">
 <ListGroup plain>
 				<ListRow icon={ListPlus} label="Add to reading list" onPress={() => setStep('list')} />
 				{batchActions.map((item) => (

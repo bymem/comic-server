@@ -50,7 +50,7 @@ export default function TabsLayout() {
 				</View>
 				<TabList asChild>
 					{/* Triggers must be direct children of this view, or expo-router doesn't find the routes */}
-					<View className="w-60 gap-1 border-r border-edge bg-sidebar p-3" style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch' }}>
+					<View className="w-56 gap-1 border-r border-edge bg-sidebar p-3" style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch' }}>
 						<Text className="mb-4 px-3 pt-2 text-xl font-extrabold text-foreground-brand">Comic Server</Text>
 						<SidebarSearch onPress={showSearch} />
 						{tabs.map((tab) => [

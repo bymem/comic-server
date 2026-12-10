@@ -180,7 +180,7 @@ type DetailRow = { label: string; value: string; /** Takes the full width (long 
 function DetailGrid({ title, rows }: { title: string; rows: DetailRow[] }) {
 	return (
 		<View className="gap-2">
-			<Text className="text-2xl font-extrabold desktop:text-xl">{title}</Text>
+			<Text className="text-2xl font-extrabold desktop:text-lg">{title}</Text>
 			<View className="flex-row flex-wrap">
 				{rows.map((row) => (
 					<View key={row.label} className={cn('w-full gap-0.5 border-t border-edge py-3', !row.wide && 'tablet:w-1/2 tablet:pr-4')}>

@@ -8,7 +8,7 @@ export function ReaderSheet({ title, onClose, children }: { title: string; onClo
 	return (
 		<Sheet title={title} onClose={onClose} docked>
 			{/* Out to the sheet's edges, so rows line up as on a page; padded back in */}
-			<ScrollView className="-mx-5 grow-0 tablet:-mx-6" contentContainerClassName="gap-5 px-5 pb-1 tablet:px-6" keyboardShouldPersistTaps="handled">
+			<ScrollView className="-mx-5 grow-0 tablet:-mx-6 desktop:-mx-5" contentContainerClassName="gap-5 px-5 pb-1 tablet:px-6 desktop:px-5" keyboardShouldPersistTaps="handled">
 				{children}
 			</ScrollView>
 		</Sheet>

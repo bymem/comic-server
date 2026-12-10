@@ -98,7 +98,7 @@ export default function SeriesScreen() {
 								)}
 							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{items.length > 0 && <Text className="text-2xl font-extrabold desktop:text-xl">Books</Text>}
+							{items.length > 0 && <Text className="text-2xl font-extrabold desktop:text-lg">Books</Text>}
 						</View>
 					}
 					isLoading={books.isLoading}
