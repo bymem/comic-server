@@ -73,7 +73,8 @@ export function DetailTop({
 					</View>
 				)}
 				{card && belowCard}
-				<View className="items-center gap-2">
+				{/* Without a card (a series): some air between the header and the title, like the tab pages' large titles */}
+				<View className={cn('items-center gap-2', !card && 'pt-12')}>
 					<Text className="text-center text-3xl font-extrabold tablet:text-4xl">{title}</Text>
 					{children}
 				</View>
