@@ -30,10 +30,20 @@ public class SeriesDto
 {
     public Guid Id { get; set; }
     public Guid LibraryId { get; set; }
+
+    /// <summary>Series: a folder of books. Parent: a folder of series, shown like a library. OneShot: one loose book, open it directly.</summary>
+    public SeriesKind Kind { get; set; }
+
     public string Name { get; set; }
 
-    /// <summary>Visible books only.</summary>
+    /// <summary>Visible books only; a Parent counts every book below it.</summary>
     public int BookCount { get; set; }
+
+    /// <summary>A Parent's series (and one-shots) directly inside it.</summary>
+    public int ChildCount { get; set; }
+
+    /// <summary>A one-shot's book (what tapping it opens).</summary>
+    public Guid? BookId { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
@@ -44,6 +54,10 @@ public class SeriesDto
 public class SeriesDetailDto : SeriesDto
 {
     public string LibraryName { get; set; }
+
+    /// <summary>The Parent folder it's in (breadcrumbs); null in the library's top folder.</summary>
+    public Guid? ParentId { get; set; }
+    public string ParentName { get; set; }
     public string Summary { get; set; }
 
     /// <summary>The admin's age rating for the series (minimum age); null = the files' own ratings.</summary>
@@ -82,6 +96,10 @@ public class BookDto
     public Guid LibraryId { get; set; }
     public Guid SeriesId { get; set; }
     public string SeriesName { get; set; }
+
+    /// <summary>A loose book (its series is just itself): show no series name with it.</summary>
+    public bool OneShot { get; set; }
+
     public string Title { get; set; }
 
     /// <summary>As written in the source, e.g. "1", "1.5" or "Annual 1".</summary>
@@ -105,6 +123,10 @@ public class BookDto
 public class BookDetailDto : BookDto
 {
     public string LibraryName { get; set; }
+
+    /// <summary>A one-shot inside a Parent folder: that Parent (breadcrumbs); null otherwise.</summary>
+    public Guid? ParentSeriesId { get; set; }
+    public string ParentSeriesName { get; set; }
 
     /// <summary>Sets reader defaults (Manga = right to left).</summary>
     public LibraryType LibraryType { get; set; }

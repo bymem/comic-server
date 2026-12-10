@@ -92,7 +92,10 @@ public class CollectionService : ContextService
         if (!SmartListFilter.IsEmpty(filter))
         {
             var condition = new SmartListFilter(_db, userId).Build(SmartListFilter.FromBrowse(filter));
-            seriesQuery = seriesQuery.Where(x => x.Series.Books.AsQueryable().Any(condition));
+            var matchingBooks = _db.Books.Where(condition);
+            seriesQuery = seriesQuery.Where(x => x.Series.Kind == SeriesKind.Parent
+                ? matchingBooks.Any(b => b.LibraryId == x.Series.LibraryId && b.Path.StartsWith(x.Series.Path + "/"))
+                : x.Series.Books.AsQueryable().Any(condition));
             var matching = _db.Books.Where(condition).Select(x => x.Id);
             booksQuery = booksQuery.Where(x => matching.Contains(x.Book.Id));
         }
@@ -112,7 +115,7 @@ public class CollectionService : ContextService
             _ => booksQuery.OrderByDescending(x => x.CreatedAt)
         };
 
-        var series = await seriesQuery.Select(x => x.Series).Select(SeriesService.ToRow).Select(x => x.Dto).ToListAsync();
+        var series = await seriesQuery.Select(x => x.Series).Select(SeriesService.ToRow(_db)).Select(x => x.Dto).ToListAsync();
         var books = await booksQuery.Select(x => x.Book).Select(BookService.ToRow(userId)).Select(x => x.Dto).ToListAsync();
 
         return new MarkedItemsDto { Series = series, Books = books };

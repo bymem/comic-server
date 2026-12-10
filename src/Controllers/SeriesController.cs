@@ -20,13 +20,16 @@ public class SeriesController : ControllerBase
         _seriesService = seriesService;
     }
 
-    /// <summary>Series of one library (or all libraries), paged; optionally searched and filtered (a series matches when any of its books does).</summary>
+    /// <summary>
+    /// Series of one library (or all libraries), paged: the top folder's, or with parentId the ones inside that
+    /// Parent. Optionally searched and filtered (a series matches when any of its books does).
+    /// </summary>
     [HttpGet]
     public async Task<PagedResult<SeriesDto>> List([FromQuery] Guid? libraryId, [FromQuery] SeriesSort sort = SeriesSort.Name,
         [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50,
-        [FromQuery] BrowseFilter filter = null)
+        [FromQuery] BrowseFilter filter = null, [FromQuery] Guid? parentId = null)
     {
-        return await _seriesService.ListAsync(User.GetUserId(), libraryId, sort, descending, after, limit, filter);
+        return await _seriesService.ListAsync(User.GetUserId(), libraryId, sort, descending, after, limit, filter, parentId);
     }
 
     [HttpGet("{id:guid}")]

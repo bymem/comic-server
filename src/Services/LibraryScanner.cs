@@ -50,7 +50,9 @@ public class LibraryScanner : ContextService
     private sealed class FoundBook
     {
         public string Path { get; init; }
-        public string SeriesPath { get; init; }
+
+        /// <summary>The folder the book sits in (an image folder book: the folder above it).</summary>
+        public string Folder { get; init; }
         public BookKind Kind { get; init; }
         public long SizeBytes { get; init; }
         public DateTime ModifiedAt { get; init; }
@@ -66,6 +68,18 @@ public class LibraryScanner : ContextService
         public long SizeBytes { get; init; }
         public DateTime FileModifiedAt { get; init; }
         public BookStatus Status { get; init; }
+        public Guid SeriesId { get; init; }
+    }
+
+    /// <summary>A series row the folders call for (see PlanSeries).</summary>
+    private sealed class PlannedSeries
+    {
+        public string Path { get; init; }
+        public string Name { get; init; }
+        public SeriesKind Kind { get; init; }
+
+        /// <summary>The Parent folder above, null in the library's top folder.</summary>
+        public string ParentPath { get; init; }
     }
 
     /// <param name="reportProgress">Called with (percent, message) while the scan runs.</param>
@@ -87,7 +101,7 @@ public class LibraryScanner : ContextService
             .Where(x => x.LibraryId == library.Id)
             .ToDictionaryAsync(x => x.Path, x => new KnownBook
             {
-                Id = x.Id, SizeBytes = x.SizeBytes, FileModifiedAt = x.FileModifiedAt, Status = x.Status
+                Id = x.Id, SizeBytes = x.SizeBytes, FileModifiedAt = x.FileModifiedAt, Status = x.Status, SeriesId = x.SeriesId
             }, cancellationToken);
 
         var removedPaths = (await _db.RemovedBooks.AsNoTracking()
@@ -96,7 +110,9 @@ public class LibraryScanner : ContextService
                 .ToListAsync(cancellationToken))
             .ToHashSet();
 
-        var seriesIds = await EnsureSeriesAsync(library, found, cancellationToken);
+        var (planned, seriesOf) = PlanSeries(library.Path, found);
+        var seriesIds = await EnsureSeriesAsync(library, planned, cancellationToken);
+        await MoveBooksAsync(found, known, seriesOf, seriesIds, cancellationToken);
         await LoadSeriesAgesAsync(library.Id, cancellationToken);
 
         var toRead = new List<(FoundBook Book, Guid? ExistingId)>();
@@ -144,7 +160,7 @@ public class LibraryScanner : ContextService
             var (book, existingId) = toRead[i];
 
             var entity = existingId == null
-                ? NewBook(library, book, seriesIds[book.SeriesPath])
+                ? NewBook(library, book, seriesIds[seriesOf[book.Path]])
                 : await LoadForUpdateAsync(existingId.Value, cancellationToken);
 
             if (existingId == null)
@@ -166,10 +182,16 @@ public class LibraryScanner : ContextService
             }
         }
 
-        // Series whose folder has no books left at all (not even missing ones) go away
-        await _db.Series.IgnoreQueryFilters()
-            .Where(x => x.LibraryId == library.Id && !x.Books.Any())
-            .ExecuteDeleteAsync(cancellationToken);
+        // Series with no books left at all (not even missing ones) and no series inside go away; repeated,
+        // so a parent whose last child just went goes too (one round per folder level)
+        int deleted;
+        do
+        {
+            deleted = await _db.Series.IgnoreQueryFilters()
+                .Where(x => x.LibraryId == library.Id && !x.Books.Any() && !x.Children.Any())
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+        while (deleted > 0);
 
         // Safety net for overrides changed while the scan ran
         await AgeRatings.ApplyAsync(_db, library.Id, null, cancellationToken);
@@ -243,7 +265,7 @@ public class LibraryScanner : ContextService
         }
     }
 
-    /// <summary>Files source: every book file; its folder is its series (the root too, if it has books directly).</summary>
+    /// <summary>Files source: every book file, in its folder.</summary>
     private static List<FoundBook> FindFileBooks(string root, CancellationToken cancellationToken)
     {
         var books = new List<FoundBook>();
@@ -260,7 +282,7 @@ public class LibraryScanner : ContextService
                 books.Add(new FoundBook
                 {
                     Path = file.FullName,
-                    SeriesPath = folder.FullName,
+                    Folder = folder.FullName,
                     Kind = kind.Value,
                     SizeBytes = file.Length,
                     ModifiedAt = TruncateToMicroseconds(file.LastWriteTimeUtc)
@@ -272,12 +294,14 @@ public class LibraryScanner : ContextService
     }
 
     /// <summary>
-    /// Image folders source: root / series / issue / images. Only folders at the issue level that directly
-    /// contain images are books; images anywhere else (root, series folder, deeper) are skipped and counted.
+    /// Image folders source: a folder that directly contains images is a book, in the folder above it (like a
+    /// file in its folder). Images in the top folder itself, and folders inside a book, are skipped and counted.
     /// </summary>
     private static List<FoundBook> FindImageFolderBooks(string root, ScanSummary summary, CancellationToken cancellationToken)
     {
         var books = new List<FoundBook>();
+        // Book folders so far: a folder below one is part of that book, not a book (parents come before their folders)
+        var bookPaths = new HashSet<string>();
         foreach (var (folder, depth, files) in WalkFolders(root, cancellationToken))
         {
             var images = files.Where(x => MediaFormats.IsImage(x.Name)).ToList();
@@ -286,16 +310,23 @@ public class LibraryScanner : ContextService
                 continue;
             }
 
-            if (depth != 2)
+            bool insideBook = false;
+            for (var above = folder.Parent; above != null && !insideBook; above = above.Parent)
+            {
+                insideBook = bookPaths.Contains(above.FullName);
+            }
+
+            if (depth == 0 || insideBook)
             {
                 summary.SkippedFolders++;
                 continue;
             }
 
+            bookPaths.Add(folder.FullName);
             books.Add(new FoundBook
             {
                 Path = folder.FullName,
-                SeriesPath = folder.Parent.FullName,
+                Folder = folder.Parent.FullName,
                 Kind = BookKind.ImageFolder,
                 SizeBytes = images.Sum(x => x.Length),
                 ModifiedAt = NewestWrite(images),
@@ -362,34 +393,138 @@ public class LibraryScanner : ContextService
 
     // ---------------------------------------------------------------- Database
 
-    /// <summary>Creates the series rows for new series folders; returns series path → id for all found books.</summary>
-    private async Task<Dictionary<string, Guid>> EnsureSeriesAsync(Library library, List<FoundBook> found, CancellationToken cancellationToken)
+    /// <summary>True when `path` is `folder` itself or anywhere below it.</summary>
+    private static bool IsInside(string path, string folder)
     {
-        var seriesIds = await _db.Series.AsNoTracking()
+        return path == folder || path.StartsWith(folder + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal);
+    }
+
+    // ---------------------------------------------------------------- Folders → series
+
+    /// <summary>
+    /// The folder rules: a book in the top folder is a one-shot; a folder with books and no folders of books
+    /// inside is a series; a folder with folders of books inside is a Parent (shown like a library), and its own
+    /// loose books are one-shots in it. Returns the series rows needed and, per book path, its series path.
+    /// </summary>
+    private static (List<PlannedSeries> Planned, Dictionary<string, string> SeriesOf) PlanSeries(string root, List<FoundBook> found)
+    {
+        // The top folder's own entries may carry a trailing separator ("/comics/"); compare without it
+        string Trim(string path) => System.IO.Path.TrimEndingDirectorySeparator(path);
+        root = Trim(new DirectoryInfo(root).FullName);
+        string ParentOf(string folder)
+        {
+            string parent = System.IO.Path.GetDirectoryName(folder);
+            return parent == root ? null : parent;
+        }
+
+        // Every folder below the top that holds books, directly or deeper
+        var folders = new HashSet<string>();
+        foreach (string folder in found.Select(x => Trim(x.Folder)).Distinct())
+        {
+            for (string at = folder; at != null && at != root && IsInside(at, root); at = ParentOf(at))
+            {
+                if (!folders.Add(at))
+                {
+                    break;
+                }
+            }
+        }
+
+        var parents = folders.Select(ParentOf).Where(x => x != null).ToHashSet();
+        var planned = folders.Select(folder => new PlannedSeries
+        {
+            Path = folder,
+            Name = System.IO.Path.GetFileName(folder),
+            Kind = parents.Contains(folder) ? SeriesKind.Parent : SeriesKind.Series,
+            ParentPath = ParentOf(folder)
+        }).ToList();
+
+        var seriesOf = new Dictionary<string, string>();
+        foreach (var book in found)
+        {
+            string folder = Trim(book.Folder);
+            bool loose = folder == root || parents.Contains(folder);
+            if (!loose)
+            {
+                seriesOf[book.Path] = folder;
+                continue;
+            }
+
+            // A one-shot: its own row at the book's path, named after the file (without the extension)
+            seriesOf[book.Path] = book.Path;
+            planned.Add(new PlannedSeries
+            {
+                Path = book.Path,
+                Name = book.Kind == BookKind.ImageFolder ? System.IO.Path.GetFileName(book.Path) : System.IO.Path.GetFileNameWithoutExtension(book.Path),
+                Kind = SeriesKind.OneShot,
+                ParentPath = folder == root ? null : folder
+            });
+        }
+
+        return (planned, seriesOf);
+    }
+
+    /// <summary>
+    /// Creates the planned series that are new and brings existing ones in line (kind, parent: a folder can
+    /// gain or lose folders inside it); returns series path → id. Rows no longer planned are left for the
+    /// clean-up at the end (they may still hold missing books).
+    /// </summary>
+    private async Task<Dictionary<string, Guid>> EnsureSeriesAsync(Library library, List<PlannedSeries> planned, CancellationToken cancellationToken)
+    {
+        var existing = await _db.Series.IgnoreQueryFilters()
             .Where(x => x.LibraryId == library.Id)
-            .ToDictionaryAsync(x => x.Path, x => x.Id, cancellationToken);
+            .ToDictionaryAsync(x => x.Path, cancellationToken);
 
         var now = DateTime.UtcNow;
-        foreach (string path in found.Select(x => x.SeriesPath).Distinct().Where(x => !seriesIds.ContainsKey(x)))
+        foreach (var plan in planned.Where(x => !existing.ContainsKey(x.Path)))
         {
-            string name = Path.GetFileName(path);
             var series = new Series
             {
                 Id = Guid.CreateVersion7(),
                 LibraryId = library.Id,
-                Name = name,
-                SortName = name,
-                Path = path,
+                Kind = plan.Kind,
+                Name = plan.Name,
+                SortName = plan.Name,
+                Path = plan.Path,
                 CreatedAt = now,
                 UpdatedAt = now
             };
             _db.Series.Add(series);
-            seriesIds[path] = series.Id;
+            existing[plan.Path] = series;
+        }
+
+        // Links last, when every row has its id
+        foreach (var plan in planned)
+        {
+            var series = existing[plan.Path];
+            Guid? parentId = plan.ParentPath == null ? null : existing[plan.ParentPath].Id;
+            if (series.Kind != plan.Kind || series.ParentId != parentId)
+            {
+                series.Kind = plan.Kind;
+                series.ParentId = parentId;
+                series.UpdatedAt = now;
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
         _db.ChangeTracker.Clear();
-        return seriesIds;
+        return existing.ToDictionary(x => x.Key, x => x.Value.Id);
+    }
+
+    /// <summary>Known books whose series changed (e.g. a loose book that was in the old catch-all top-folder series) move to it.</summary>
+    private async Task MoveBooksAsync(List<FoundBook> found, Dictionary<string, KnownBook> known, Dictionary<string, string> seriesOf,
+        Dictionary<string, Guid> seriesIds, CancellationToken cancellationToken)
+    {
+        var moves = found
+            .Where(x => known.TryGetValue(x.Path, out var book) && book.SeriesId != seriesIds[seriesOf[x.Path]])
+            .GroupBy(x => seriesIds[seriesOf[x.Path]], x => known[x.Path].Id);
+        foreach (var move in moves)
+        {
+            var ids = move.ToList();
+            await _db.Books.IgnoreQueryFilters()
+                .Where(x => ids.Contains(x.Id))
+                .ExecuteUpdateAsync(x => x.SetProperty(b => b.SeriesId, move.Key), cancellationToken);
+        }
     }
 
     private Book NewBook(Library library, FoundBook found, Guid seriesId)

@@ -34,50 +34,81 @@ public class SeriesService : ContextService
 
     /// <summary>
     /// Projection shared by lists and search (add .Select(x => x.Dto) when the sort key isn't needed).
-    /// Cover = the first book in reading order that has a thumbnail.
+    /// Cover = the first book in reading order that has a thumbnail; a Parent's = the first below it, by folder.
     /// </summary>
-    public static readonly Expression<Func<Series, SeriesRow>> ToRow = x => new SeriesRow
+    public static Expression<Func<Series, SeriesRow>> ToRow(AppDbContext db)
     {
-        SortName = x.SortName,
-        Dto = new SeriesDto
+        return x => new SeriesRow
         {
-        Id = x.Id,
-        LibraryId = x.LibraryId,
-        Name = x.Name,
-        BookCount = x.Books.Count(),
-        CreatedAt = x.CreatedAt,
-        Cover = x.Books
-            .Where(b => b.HasThumbnail)
-            .OrderBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
-            .ThenBy(b => b.Metadata.SortTitle)
-            .ThenBy(b => b.Id)
-            .Select(b => new ThumbnailDto
+            SortName = x.SortName,
+            Dto = new SeriesDto
             {
-                BookId = b.Id,
-                GeneratedAt = b.ThumbnailGeneratedAt.Value,
-                Thumbhash = b.Thumbhash,
-                Width = b.ThumbWidth.Value,
-                Height = b.ThumbHeight.Value
-            })
-            .FirstOrDefault()
-        }
-    };
+                Id = x.Id,
+                LibraryId = x.LibraryId,
+                Kind = x.Kind,
+                Name = x.Name,
+                BookCount = x.Kind == SeriesKind.Parent
+                    ? db.Books.Count(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/"))
+                    : x.Books.Count(),
+                // Only the ones shown (with a visible book), like Visible()
+                ChildCount = x.Children.Count(c => c.Kind == SeriesKind.Parent
+                    ? db.Books.Any(b => b.LibraryId == c.LibraryId && b.Path.StartsWith(c.Path + "/"))
+                    : c.Books.Any()),
+                BookId = x.Kind == SeriesKind.OneShot ? x.Books.Select(b => (Guid?)b.Id).FirstOrDefault() : null,
+                CreatedAt = x.CreatedAt,
+                Cover = x.Kind == SeriesKind.Parent
+                    ? db.Books
+                        .Where(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/") && b.HasThumbnail)
+                        .OrderBy(b => b.Path)
+                        .Select(b => new ThumbnailDto
+                        {
+                            BookId = b.Id,
+                            GeneratedAt = b.ThumbnailGeneratedAt.Value,
+                            Thumbhash = b.Thumbhash,
+                            Width = b.ThumbWidth.Value,
+                            Height = b.ThumbHeight.Value
+                        })
+                        .FirstOrDefault()
+                    : x.Books
+                        .Where(b => b.HasThumbnail)
+                        .OrderBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
+                        .ThenBy(b => b.Metadata.SortTitle)
+                        .ThenBy(b => b.Id)
+                        .Select(b => new ThumbnailDto
+                        {
+                            BookId = b.Id,
+                            GeneratedAt = b.ThumbnailGeneratedAt.Value,
+                            Thumbhash = b.Thumbhash,
+                            Width = b.ThumbWidth.Value,
+                            Height = b.ThumbHeight.Value
+                        })
+                        .FirstOrDefault()
+            }
+        };
+    }
 
-    /// <summary>A page of series, in one library or all of them.</summary>
-    public async Task<PagedResult<SeriesDto>> ListAsync(Guid userId, Guid? libraryId, SeriesSort sort, bool descending, string after, int limit, BrowseFilter filter = null)
+    /// <summary>
+    /// A page of series, in one library or all of them: the top folder's series, Parents and one-shots, or
+    /// with `parentId` the ones inside that Parent (folders nest like the disk).
+    /// </summary>
+    public async Task<PagedResult<SeriesDto>> ListAsync(Guid userId, Guid? libraryId, SeriesSort sort, bool descending, string after, int limit, BrowseFilter filter = null,
+        Guid? parentId = null)
     {
         limit = Math.Clamp(limit, 1, 100);
-        var query = Visible();
+        var query = Visible().Where(x => x.ParentId == parentId);
         if (libraryId != null)
         {
             query = query.Where(x => x.LibraryId == libraryId);
         }
 
-        // Search and filters: a series matches when any of its books does
+        // Search and filters: a series matches when any of its books does (a Parent: any book below it)
         if (!SmartListFilter.IsEmpty(filter))
         {
             var condition = new SmartListFilter(_db, userId).Build(SmartListFilter.FromBrowse(filter));
-            query = query.Where(x => x.Books.AsQueryable().Any(condition));
+            var matching = _db.Books.Where(condition);
+            query = query.Where(x => x.Kind == SeriesKind.Parent
+                ? matching.Any(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/"))
+                : x.Books.AsQueryable().Any(condition));
         }
 
         // Keyset paging: continue after the last row's (sort value, id), compared as one row value
@@ -103,7 +134,7 @@ public class SeriesService : ContextService
 
         var rows = await query
             .Take(limit + 1)
-            .Select(ToRow)
+            .Select(ToRow(_db))
             .ToListAsync();
 
         string nextCursor = null;
@@ -126,13 +157,22 @@ public class SeriesService : ContextService
                 Id = x.Id,
                 LibraryId = x.LibraryId,
                 LibraryName = x.Library.Name,
+                Kind = x.Kind,
+                ParentId = x.ParentId,
+                ParentName = x.Parent.Name,
+                ChildCount = x.Children.Count(c => c.Kind == SeriesKind.Parent
+                    ? _db.Books.Any(b => b.LibraryId == c.LibraryId && b.Path.StartsWith(c.Path + "/"))
+                    : c.Books.Any()),
+                BookId = x.Kind == SeriesKind.OneShot ? x.Books.Select(b => (Guid?)b.Id).FirstOrDefault() : null,
                 Name = x.Name,
                 Summary = x.Summary,
                 AgeRatingOverride = x.AgeRatingOverride,
                 Tags = x.Tags.OrderBy(t => t.Tag.NormalizedName).Select(t => t.Tag.Name).ToList(),
                 Favorite = _db.Favorites.Any(f => f.UserId == userId && f.SeriesId == x.Id),
                 WantToRead = _db.WantToRead.Any(f => f.UserId == userId && f.SeriesId == x.Id),
-                BookCount = x.Books.Count(),
+                BookCount = x.Kind == SeriesKind.Parent
+                    ? _db.Books.Count(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/"))
+                    : x.Books.Count(),
                 CreatedAt = x.CreatedAt,
                 Cover = x.Books
                     .Where(b => b.HasThumbnail)
@@ -214,10 +254,10 @@ public class SeriesService : ContextService
         }
     }
 
-    /// <summary>The series' books the user can see, for "Mark all read / unread".</summary>
+    /// <summary>The series' books the user can see (a Parent: every book below it), for "Mark all read / unread".</summary>
     public async Task<List<Guid>> BookIdsAsync(Guid id)
     {
-        var ids = await _db.Books.Where(x => x.SeriesId == id).Select(x => x.Id).ToListAsync();
+        var ids = await BooksOf(id).Select(x => x.Id).ToListAsync();
         if (ids.Count == 0)
         {
             throw ApiException.NotFound("Series not found.");
@@ -237,8 +277,19 @@ public class SeriesService : ContextService
         await AgeRatings.ApplyAsync(_db, series.LibraryId, [series.Id]);
     }
 
+    /// <summary>Series with a visible book; a Parent with one anywhere below it.</summary>
     public IQueryable<Series> Visible()
     {
-        return _db.Series.AsNoTracking().Where(x => x.Books.Any());
+        return _db.Series.AsNoTracking().Where(x => x.Kind == SeriesKind.Parent
+            ? _db.Books.Any(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/"))
+            : x.Books.Any());
+    }
+
+    /// <summary>A series' books: its own, or for a Parent every book below its folder (all of Batman's arcs).</summary>
+    public IQueryable<Book> BooksOf(Guid seriesId)
+    {
+        var parent = _db.Series.Where(x => x.Id == seriesId && x.Kind == SeriesKind.Parent);
+        return _db.Books.Where(b => b.SeriesId == seriesId
+            || parent.Any(p => p.LibraryId == b.LibraryId && b.Path.StartsWith(p.Path + "/")));
     }
 }

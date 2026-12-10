@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8060/"
+      "url": "http://127.0.0.1:18082/"
     }
   ],
   "paths": {
@@ -3800,6 +3800,14 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "parentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -5378,6 +5386,19 @@
               "string"
             ]
           },
+          "parentSeriesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "parentSeriesName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "libraryType": {
             "$ref": "#/components/schemas/LibraryType"
           },
@@ -5582,6 +5603,9 @@
               "string"
             ]
           },
+          "oneShot": {
+            "type": "boolean"
+          },
           "title": {
             "type": [
               "null",
@@ -5633,6 +5657,9 @@
               "null",
               "string"
             ]
+          },
+          "oneShot": {
+            "type": "boolean"
           },
           "title": {
             "type": [
@@ -7191,6 +7218,19 @@
               "string"
             ]
           },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "parentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "summary": {
             "type": [
               "null",
@@ -7243,6 +7283,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "kind": {
+            "$ref": "#/components/schemas/SeriesKind"
+          },
           "name": {
             "type": [
               "null",
@@ -7252,6 +7295,17 @@
           "bookCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "childCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "createdAt": {
             "type": "string",
@@ -7273,6 +7327,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "kind": {
+            "$ref": "#/components/schemas/SeriesKind"
+          },
           "name": {
             "type": [
               "null",
@@ -7283,6 +7340,17 @@
             "type": "integer",
             "format": "int32"
           },
+          "childCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -7291,6 +7359,13 @@
             "$ref": "#/components/schemas/ThumbnailDto"
           }
         }
+      },
+      "SeriesKind": {
+        "enum": [
+          "Series",
+          "Parent",
+          "OneShot"
+        ]
       },
       "SeriesSort": {
         "enum": [

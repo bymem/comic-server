@@ -3,7 +3,7 @@ import { Settings } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { BookSort, SeriesSort, useBooksListInfinite, useLibrariesGet, useSeriesListInfinite } from '~/api/generated'
+import { BookSort, type SeriesDetailDto, SeriesSort, useBooksListInfinite, useLibrariesGet, useSeriesListInfinite } from '~/api/generated'
 import { useBrowseFilter } from '~/components/browse/BrowseFilter'
 import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
@@ -14,6 +14,7 @@ import { ScreenHeader } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
 import { Icon, Text } from '~/components/ui'
 import { count } from '~/lib/format'
+import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useAuthStore } from '~/stores/auth'
 import { useBrowseView } from '~/stores/browseView'
@@ -35,13 +36,20 @@ const bookSorts: SortField<BookSort>[] = [
 	{ value: BookSort.Added, label: 'Date added', descending: true },
 ]
 
-/**
- * One library's series as a cover grid. Desktop (Stump-like): Series / Books tabs in the top bar, and a
- * toolbar with the cover size, sort and grid/table switch.
- */
+/** The library route. */
 export default function LibraryScreen() {
 	const { libraryId } = useLocalSearchParams<{ libraryId: string }>()
-	const library = useLibrariesGet(libraryId)
+	return <FolderView libraryId={libraryId} />
+}
+
+/**
+ * One library's series as a cover grid, or with `parent` a Parent series (a folder of series, e.g. Batman's
+ * arcs) shown the same way: its series and one-shots, its books in the Books tab. Desktop (Stump-like):
+ * Series / Books tabs in the top bar, and a toolbar with the cover size, sort and grid/table switch.
+ */
+export function FolderView({ libraryId, parent }: { libraryId: string; parent?: SeriesDetailDto }) {
+	const library = useLibrariesGet(libraryId, { query: { enabled: !parent } })
+	const href = useBrowseHref()
 	const desktop = useDesktopLayout()
 	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const layout = useBrowseView((state) => state.layout)
@@ -53,45 +61,62 @@ export default function LibraryScreen() {
 	const filter = useBrowseFilter()
 
 	const series = useSeriesListInfinite(
-		{ libraryId, sort: seriesSort.sort.by, descending: seriesSort.sort.descending, limit: 60, ...filter.params },
+		{ libraryId, parentId: parent?.id, sort: seriesSort.sort.by, descending: seriesSort.sort.descending, limit: 60, ...filter.params },
 		{ query: { enabled: tab === 'series', initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const books = useBooksListInfinite(
-		{ libraryId, sort: bookSort.sort.by, descending: bookSort.sort.descending, limit: 60, ...filter.params },
+		// A Parent's books: every book below it
+		{ ...(parent ? { seriesId: parent.id } : { libraryId }), sort: bookSort.sort.by, descending: bookSort.sort.descending, limit: 60, ...filter.params },
 		{ query: { enabled: tab === 'books', initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const list = tab === 'series' ? series : books
 	const seriesItems = series.data?.pages.flatMap((page) => page.items ?? []) ?? []
 	const bookItems = books.data?.pages.flatMap((page) => page.items ?? []) ?? []
 
+	// Phones: the sort in the header (desktop: the toolbar)
+	const phoneSort = (
+		<SortMenu value={seriesSort.sort.by === SeriesSort.Added ? 'added' : 'name'} onChange={(value) => seriesSort.pick(value === 'added' ? SeriesSort.Added : SeriesSort.Name)} />
+	)
+
 	const header = (
 		<View className="gap-4">
-			<ScreenHeader
-				title={library.data?.name ?? ' '}
-				// Desktop: no parent (libraries are top level in the sidebar)
-				backTo={desktop ? undefined : '/library/libraries'}
-				backLabel={desktop ? undefined : 'Libraries'}
-				subtitle={library.data ? `${count(library.data.seriesCount, 'series', 'series')} · ${count(library.data.bookCount, 'book')}` : ' '}
-				actions={
-					desktop ? (
-						<View className="flex-row items-center gap-2">
-							<Segmented compact options={tabs} value={tab} onChange={setTab} />
-							{isAdmin && (
-								<Pressable
-									onPress={() => router.push(`/settings/libraries/${libraryId}`)}
-									aria-label="Library settings"
-									role="link"
-									className="squircle h-8 w-8 items-center justify-center rounded-md web:hover:bg-background-surface-hover"
-								>
-									<Icon as={Settings} size={16} className="text-foreground-muted" />
-								</Pressable>
-							)}
-						</View>
-					) : (
-						<SortMenu value={seriesSort.sort.by === SeriesSort.Added ? 'added' : 'name'} onChange={(value) => seriesSort.pick(value === 'added' ? SeriesSort.Added : SeriesSort.Name)} />
-					)
-				}
-			/>
+			{parent ? (
+				// A Parent: back to the folder above (or its library)
+				<ScreenHeader
+					title={parent.name ?? ''}
+					backTo={parent.parentId ? href.series(parent.parentId) : desktop ? `/library/${parent.libraryId}` : href.root}
+					backLabel={parent.parentName ?? parent.libraryName ?? undefined}
+					subtitle={`${count(parent.childCount, 'series', 'series')} · ${count(parent.bookCount, 'book')}`}
+					actions={desktop ? <Segmented compact options={tabs} value={tab} onChange={setTab} /> : phoneSort}
+				/>
+			) : (
+				<ScreenHeader
+					title={library.data?.name ?? ' '}
+					// Desktop: no parent (libraries are top level in the sidebar)
+					backTo={desktop ? undefined : '/library/libraries'}
+					backLabel={desktop ? undefined : 'Libraries'}
+					subtitle={library.data ? `${count(library.data.seriesCount, 'series', 'series')} · ${count(library.data.bookCount, 'book')}` : ' '}
+					actions={
+						desktop ? (
+							<View className="flex-row items-center gap-2">
+								<Segmented compact options={tabs} value={tab} onChange={setTab} />
+								{isAdmin && (
+									<Pressable
+										onPress={() => router.push(`/settings/libraries/${libraryId}`)}
+										aria-label="Library settings"
+										role="link"
+										className="squircle h-8 w-8 items-center justify-center rounded-md web:hover:bg-background-surface-hover"
+									>
+										<Icon as={Settings} size={16} className="text-foreground-muted" />
+									</Pressable>
+								)}
+							</View>
+						) : (
+							phoneSort
+						)
+					}
+				/>
+			)}
 			{desktop &&
 				(tab === 'series' ? (
 					<BrowseToolbar fields={seriesSorts} sort={seriesSort.sort} onSort={seriesSort.setSort} filter={filter} />

@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { CircleCheck, RotateCcw } from 'lucide-react-native'
+import { useEffect } from 'react'
 import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { BookSort, type SeriesDetailDto, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
+import { BookSort, type SeriesDetailDto, SeriesKind, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
 import { useBrowseFilter } from '~/components/browse/BrowseFilter'
 import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
@@ -21,6 +22,7 @@ import { confirm, showError } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { FolderView } from '~/screens/LibraryScreen'
 import { useBrowseView } from '~/stores/browseView'
 
 const bookSorts: SortField<BookSort>[] = [
@@ -36,9 +38,11 @@ export default function SeriesScreen() {
 	const { sort, setSort } = useSort(bookSorts, BookSort.Number)
 	const filter = useBrowseFilter()
 	const layout = useBrowseView((state) => state.layout)
+	// Only a plain series lists its books here (a Parent shows as a library, a one-shot opens its book)
+	const plain = series.data?.kind === SeriesKind.Series
 	const books = useBooksListInfinite(
 		{ seriesId: id, sort: sort.by, descending: sort.descending, limit: 60, ...filter.params },
-		{ query: { initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
+		{ query: { enabled: plain, initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const items = books.data?.pages.flatMap((page) => page.items ?? []) ?? []
 	const data = series.data
@@ -47,6 +51,18 @@ export default function SeriesScreen() {
 	const next = data?.continue
 	const desktop = useDesktopLayout()
 	const table = desktop && layout === 'table'
+
+	// A one-shot's page is its book's (a link to the series of a loose book lands there)
+	useEffect(() => {
+		if (data?.kind === SeriesKind.OneShot && data.bookId) {
+			router.replace(href.book(data.bookId))
+		}
+	}, [data?.kind, data?.bookId, href])
+
+	// A folder of series (Batman's arcs): shown like a library
+	if (data?.kind === SeriesKind.Parent) {
+		return <FolderView libraryId={data.libraryId!} parent={data} />
+	}
 
 	return (
 		<View className="flex-1">
@@ -93,9 +109,19 @@ export default function SeriesScreen() {
 									<ScreenHeader
 										title=""
 										compactTitle={data?.name ?? ''}
-										// Desktop: the breadcrumb is the series' library (the sidebar has no Library page)
-										backTo={desktop && data ? `/library/${data.libraryId}` : href.root}
-										backLabel={desktop && data ? (data.libraryName ?? 'Library') : href.root === '/lists' ? 'Lists' : href.root === '/' ? 'Home' : 'Library'}
+										// In a Parent folder: back to it. Desktop: else the series' library (the sidebar has no Library page)
+										backTo={data?.parentId ? href.series(data.parentId) : desktop && data ? `/library/${data.libraryId}` : href.root}
+										backLabel={
+											data?.parentId
+												? (data.parentName ?? undefined)
+												: desktop && data
+													? (data.libraryName ?? 'Library')
+													: href.root === '/lists'
+														? 'Lists'
+														: href.root === '/'
+															? 'Home'
+															: 'Library'
+										}
 										actions={
 											data && (
 												<OptionsMenu>

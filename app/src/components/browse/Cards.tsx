@@ -3,7 +3,7 @@ import { Check } from 'lucide-react-native'
 import { useState } from 'react'
 import { Platform, Pressable, View } from 'react-native'
 
-import type { BookDto, SeriesDto } from '~/api/generated'
+import { type BookDto, type SeriesDto, SeriesKind } from '~/api/generated'
 import { BookMenuSheet, SeriesMenuSheet } from '~/components/browse/BookActions'
 import { Cover, CoverHoverContext, readingPercentage } from '~/components/browse/Cover'
 import { useSelectionContext } from '~/components/browse/Selection'
@@ -84,25 +84,38 @@ function CardTitle({ children }: { children?: string | null }) {
 export function SeriesCard({ series, width, onOpen }: CardProps & { series: SeriesDto; onOpen?: () => void }) {
 	const href = useBrowseHref()
 	const [menu, setMenu] = useState(false)
+	// A one-shot (a loose book) opens its book and has the book's menu; a Parent (a folder of series) says how many it holds
+	const oneShot = series.kind === SeriesKind.OneShot && !!series.bookId
 	return (
 		<CardFrame
 			width={width}
 			onPress={() => {
 				onOpen?.()
-				router.push(href.series(series.id!))
+				router.push(oneShot ? href.book(series.bookId!) : href.series(series.id!))
 			}}
 			onMenu={() => setMenu(true)}
-			sheet={menu && <SeriesMenuSheet seriesId={series.id!} onClose={() => setMenu(false)} />}
+			sheet={
+				menu &&
+				(oneShot ? <BookMenuSheet bookId={series.bookId!} onClose={() => setMenu(false)} /> : <SeriesMenuSheet seriesId={series.id!} onClose={() => setMenu(false)} />)
+			}
 		>
 			<Cover thumbnail={series.cover} title={series.name ?? ''} />
 			<View>
 				<CardTitle>{series.name}</CardTitle>
 				<Text size="xs" className="text-foreground-muted">
-					{count(series.bookCount, 'book')}
+					{seriesDetail(series)}
 				</Text>
 			</View>
 		</CardFrame>
 	)
+}
+
+/** The grey line under a series: its books, a Parent's series, or "One-shot". */
+export function seriesDetail(series: SeriesDto) {
+	if (series.kind === SeriesKind.OneShot) {
+		return 'One-shot'
+	}
+	return series.kind === SeriesKind.Parent ? count(series.childCount, 'series', 'series') : count(series.bookCount, 'book')
 }
 
 /**
@@ -126,7 +139,8 @@ export function BookCard({ book, width, subtitle, read }: CardProps & { book: Bo
 			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} badge={book.number && `#${book.number}`} />
 			<View>
 				<CardTitle>{book.title}</CardTitle>
-				{subtitle && (
+				{/* A one-shot's "series" is just itself: not shown as its subtitle */}
+				{subtitle && !(book.oneShot && subtitle === book.seriesName) && (
 					<Text size="xs" className="text-foreground-muted" numberOfLines={1}>
 						{subtitle}
 					</Text>

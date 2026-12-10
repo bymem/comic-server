@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using ComicServer.Data;
+using ComicServer.Models;
 using ComicServer.Models.ModelsDal;
 using ComicServer.Models.ModelsDto;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,7 @@ public class ServerService : ContextService
             DotnetVersion = RuntimeInformation.FrameworkDescription,
             TimeZone = TimeZoneInfo.Local.Id,
             Libraries = await _db.Libraries.CountAsync(),
-            Series = await _db.Series.CountAsync(x => x.Books.Any()),
+            Series = await _db.Series.CountAsync(x => x.Kind == SeriesKind.Series && x.Books.Any()),
             Books = await _db.Books.CountAsync(),
             Users = await _db.Users.CountAsync(),
             BookBytes = await _db.Books.SumAsync(x => x.SizeBytes),

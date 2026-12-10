@@ -687,12 +687,20 @@ namespace ComicServer.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<Guid>("LibraryId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Path")
                         .IsRequired()
@@ -715,6 +723,8 @@ namespace ComicServer.Data.Migrations
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("ParentId");
 
                     b.HasIndex("Path")
                         .IsUnique();
@@ -1178,7 +1188,14 @@ namespace ComicServer.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ComicServer.Models.ModelsDal.Series", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Library");
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("ComicServer.Models.ModelsDal.SeriesTag", b =>
@@ -1273,6 +1290,8 @@ namespace ComicServer.Data.Migrations
             modelBuilder.Entity("ComicServer.Models.ModelsDal.Series", b =>
                 {
                     b.Navigation("Books");
+
+                    b.Navigation("Children");
 
                     b.Navigation("Tags");
                 });

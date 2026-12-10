@@ -49,6 +49,7 @@ public class BookService : ContextService
             LibraryId = x.LibraryId,
             SeriesId = x.SeriesId,
             SeriesName = x.Series.Name,
+            OneShot = x.Series.Kind == SeriesKind.OneShot,
             Title = x.Metadata.Title,
             Number = x.Metadata.Number,
             Kind = x.Kind,
@@ -92,9 +93,11 @@ public class BookService : ContextService
             query = query.Where(x => x.LibraryId == libraryId);
         }
 
+        // A series' books; a Parent's are every book below its folder (all of its arcs)
         if (seriesId != null)
         {
-            query = query.Where(x => x.SeriesId == seriesId);
+            var parent = _db.Series.Where(x => x.Id == seriesId && x.Kind == SeriesKind.Parent);
+            query = query.Where(x => x.SeriesId == seriesId || parent.Any(p => p.LibraryId == x.LibraryId && x.Path.StartsWith(p.Path + "/")));
         }
 
         if (!SmartListFilter.IsEmpty(filter))
@@ -267,6 +270,9 @@ public class BookService : ContextService
                 LibraryType = x.Series.Library.Type,
                 SeriesId = x.SeriesId,
                 SeriesName = x.Series.Name,
+                OneShot = x.Series.Kind == SeriesKind.OneShot,
+                ParentSeriesId = x.Series.Kind == SeriesKind.OneShot ? x.Series.ParentId : null,
+                ParentSeriesName = x.Series.Kind == SeriesKind.OneShot ? x.Series.Parent.Name : null,
                 Title = x.Metadata.Title,
                 Number = x.Metadata.Number,
                 Kind = x.Kind,

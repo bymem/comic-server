@@ -67,6 +67,7 @@ public class AppDbContext : DbContext
     {
         // Enums as readable strings in the database (and safe to reorder in code)
         configurationBuilder.Properties<LibrarySource>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<SeriesKind>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<LibraryType>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<ScanSchedule>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<DevicePlatform>().HaveConversion<string>().HaveMaxLength(32);
@@ -156,6 +157,9 @@ public class AppDbContext : DbContext
             entity.HasIndex(x => new { x.LibraryId, x.SortName });
             entity.HasIndex(x => x.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
             entity.HasOne(x => x.Library).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // The scanner rebuilds the folder links on every scan; a parent going away just unlinks
+            entity.HasOne(x => x.Parent).WithMany(x => x.Children).HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(x => x.ParentId);
             entity.HasQueryFilter(BookFilters.Access, x => !AccessRestricted || !HiddenLibraryIds.Contains(x.LibraryId));
         });
 

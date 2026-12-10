@@ -193,7 +193,7 @@ public class LibraryService : ContextService
         var visible = await _db.Books
             .Where(x => ids.Contains(x.LibraryId))
             .GroupBy(x => x.LibraryId)
-            .Select(g => new { LibraryId = g.Key, Books = g.Count(), Series = g.Select(b => b.SeriesId).Distinct().Count() })
+            .Select(g => new { LibraryId = g.Key, Books = g.Count(), Series = g.Where(b => b.Series.Kind == SeriesKind.Series).Select(b => b.SeriesId).Distinct().Count() })
             .ToDictionaryAsync(x => x.LibraryId);
 
         var issues = await _db.Books.IgnoreQueryFilters([AppDbContext.BookFilters.Ready])

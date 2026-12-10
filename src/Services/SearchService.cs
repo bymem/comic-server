@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using ComicServer.Data;
+using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,13 +38,15 @@ public class SearchService : ContextService
         string contains = $"%{escaped}%";
         string startsWith = $"{escaped}%";
 
+        // One-shots are found as books (below), not twice
         var series = await _seriesService.Visible()
+            .Where(x => x.Kind != SeriesKind.OneShot)
             .Where(x => EF.Functions.ILike(x.Name, contains, @"\"))
             .OrderBy(x => !EF.Functions.ILike(x.Name, startsWith, @"\"))
             .ThenBy(x => x.SortName)
             .ThenBy(x => x.Id)
             .Take(limit)
-            .Select(SeriesService.ToRow)
+            .Select(SeriesService.ToRow(_db))
             .Select(x => x.Dto)
             .ToListAsync();
 

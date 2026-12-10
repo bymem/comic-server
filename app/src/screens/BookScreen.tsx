@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
+import { type Href, router, useLocalSearchParams } from 'expo-router'
 import { BookCheck, BookX, ListPlus, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
@@ -41,6 +41,10 @@ export default function BookScreen() {
 	const queryClient = useQueryClient()
 	const [picking, setPicking] = useState(false)
 	const desktop = useDesktopLayout()
+	// Up from a book: its series; a one-shot's (a loose book): the folder it's in, or its library
+	const up = (book: BookDetailDto): Href =>
+		!book.oneShot ? href.series(book.seriesId!) : book.parentSeriesId ? href.series(book.parentSeriesId) : desktop ? (`/library/${book.libraryId}` as Href) : href.root
+	const upLabel = (book: BookDetailDto) => (!book.oneShot ? (book.seriesName ?? undefined) : (book.parentSeriesName ?? book.libraryName ?? undefined))
 	const data = book.data
 	const finished = !!data?.progress?.finished
 
@@ -58,8 +62,8 @@ export default function BookScreen() {
 		<Screen
 			title=""
 			compactTitle={data?.title ?? ''}
-			backTo={data ? href.series(data.seriesId!) : href.root}
-			backLabel={data?.seriesName ?? undefined}
+			backTo={data ? up(data) : href.root}
+			backLabel={data ? upLabel(data) : undefined}
 			cover={data?.thumbnail?.url}
 			dimCover
 			// Desktop: cover and details side by side, using the width
@@ -76,7 +80,7 @@ export default function BookScreen() {
 								icon={Trash2}
 								label="Mark for deletion"
 								destructive
-								onPress={() => markForDeletion([data.id!]).then((marked) => marked && router.replace(href.series(data.seriesId!)))}
+								onPress={() => markForDeletion([data.id!]).then((marked) => marked && router.replace(up(data)))}
 							/>
 						)}
 					</OptionsMenu>
@@ -113,13 +117,18 @@ export default function BookScreen() {
 							</View>
 						}
 					>
-						<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link">
-							<DetailLine>{[data.seriesName + (data.number ? ` #${data.number}` : ''), ...subtitle(data)].join(' · ')}</DetailLine>
-						</Pressable>
+						{data.oneShot ? (
+							// A one-shot has no series of its own to link to
+							subtitle(data).length > 0 && <DetailLine>{subtitle(data).join(' · ')}</DetailLine>
+						) : (
+							<Pressable onPress={() => router.push(href.series(data.seriesId!))} role="link">
+								<DetailLine>{[data.seriesName + (data.number ? ` #${data.number}` : ''), ...subtitle(data)].join(' · ')}</DetailLine>
+							</Pressable>
+						)}
 						{!!creators(data) && <DetailLine>By {creators(data)}</DetailLine>}
 						<GenrePills genres={data.genres} />
 					</DetailTop>
-					{desktop && <SeriesBooksRow book={data} />}
+					{desktop && !data.oneShot && <SeriesBooksRow book={data} />}
 					{picking && <ReadingListPicker bookIds={[data.id!]} onClose={() => setPicking(false)} />}
 				</>
 			)}

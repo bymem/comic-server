@@ -6,10 +6,10 @@ namespace ComicServer.Models;
 /// <summary>How the scanner finds books in a library. Fixed after the library is created.</summary>
 public enum LibrarySource
 {
-    /// <summary>CBZ/CBR/EPUB/PDF files; any folder that directly contains book files is a series.</summary>
+    /// <summary>CBZ/CBR/EPUB/PDF files; folders nest into series and Parents (see SeriesKind).</summary>
     Files,
 
-    /// <summary>Folders of images (root / series / issue / images); each issue folder is a book.</summary>
+    /// <summary>Folders of images: a folder that directly contains images is a book; the folders above nest like Files.</summary>
     ImageFolders
 }
 
@@ -148,6 +148,17 @@ public enum ThumbnailSize
 
     /// <summary>Book and series pages (800 px wide).</summary>
     Detail
+}
+
+/// <summary>What a series row stands for: the folder rules (spec Part 3).</summary>
+public enum SeriesKind
+{
+    /// <summary>A folder of books: the series page.</summary>
+    Series,
+    /// <summary>A folder of other folders (and maybe loose books): shown like a library of its series.</summary>
+    Parent,
+    /// <summary>One loose book in the library's top folder or in a parent folder: opens the book itself.</summary>
+    OneShot
 }
 
 /// <summary>Sort orders for Favorites and Want to read.</summary>

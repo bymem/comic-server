@@ -2,7 +2,8 @@ import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 
-import type { BookDto, SeriesDto, ThumbnailDto } from '~/api/generated'
+import { type BookDto, type SeriesDto, SeriesKind, type ThumbnailDto } from '~/api/generated'
+import { seriesDetail } from '~/components/browse/Cards'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
 import { count } from '~/lib/format'
@@ -39,9 +40,11 @@ const added = (date?: string) => (date ? new Date(date).toLocaleDateString() : '
 
 export function SeriesRow({ series }: { series: SeriesDto }) {
 	const href = useBrowseHref()
+	// A one-shot opens its book, like its card
+	const open = series.kind === SeriesKind.OneShot && series.bookId ? href.book(series.bookId) : href.series(series.id!)
 	return (
-		<Row thumbnail={series.cover} title={series.name ?? ''} onPress={() => router.push(href.series(series.id!))}>
-			<Cell width={90}>{count(series.bookCount, 'book')}</Cell>
+		<Row thumbnail={series.cover} title={series.name ?? ''} onPress={() => router.push(open)}>
+			<Cell width={90}>{seriesDetail(series)}</Cell>
 			<Cell width={100}>{added(series.createdAt)}</Cell>
 		</Row>
 	)
@@ -52,7 +55,7 @@ export function BookRow({ book, showSeries }: { book: BookDto; showSeries?: bool
 	const href = useBrowseHref()
 	return (
 		<Row thumbnail={book.thumbnail} title={book.title ?? ''} progress={readingPercentage(book.progress)} onPress={() => router.push(href.book(book.id!))}>
-			{showSeries && <Cell width={200}>{book.seriesName}</Cell>}
+			{showSeries && <Cell width={200}>{book.oneShot ? '' : book.seriesName}</Cell>}
 			<Cell width={50}>{book.number ? `#${book.number}` : ''}</Cell>
 			<Cell width={80}>{book.pageCount ? count(book.pageCount, 'page') : ''}</Cell>
 			<Cell width={100}>{added(book.createdAt)}</Cell>

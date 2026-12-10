@@ -141,6 +141,10 @@ export interface ProgressDto {
 export interface BookDetailDto {
   /** @nullable */
   libraryName?: string | null;
+  /** @nullable */
+  parentSeriesId?: string | null;
+  /** @nullable */
+  parentSeriesName?: string | null;
   libraryType?: LibraryType;
   /** @nullable */
   fileName?: string | null;
@@ -195,6 +199,7 @@ export interface BookDetailDto {
   seriesId?: string;
   /** @nullable */
   seriesName?: string | null;
+  oneShot?: boolean;
   /** @nullable */
   title?: string | null;
   /** @nullable */
@@ -212,6 +217,7 @@ export interface BookDto {
   seriesId?: string;
   /** @nullable */
   seriesName?: string | null;
+  oneShot?: boolean;
   /** @nullable */
   title?: string | null;
   /** @nullable */
@@ -683,12 +689,25 @@ export interface MarkedBooksRequest {
   bookIds: string[] | null;
 }
 
+export type SeriesKind = typeof SeriesKind[keyof typeof SeriesKind];
+
+
+export const SeriesKind = {
+  Series: 'Series',
+  Parent: 'Parent',
+  OneShot: 'OneShot',
+} as const;
+
 export interface SeriesDto {
   id?: string;
   libraryId?: string;
+  kind?: SeriesKind;
   /** @nullable */
   name?: string | null;
   bookCount?: number;
+  childCount?: number;
+  /** @nullable */
+  bookId?: string | null;
   createdAt?: string;
   cover?: ThumbnailDto;
 }
@@ -1099,6 +1118,10 @@ export interface SeriesDetailDto {
   /** @nullable */
   libraryName?: string | null;
   /** @nullable */
+  parentId?: string | null;
+  /** @nullable */
+  parentName?: string | null;
+  /** @nullable */
   summary?: string | null;
   /** @nullable */
   ageRatingOverride?: number | null;
@@ -1112,9 +1135,13 @@ export interface SeriesDetailDto {
   continue?: SeriesContinueDto;
   id?: string;
   libraryId?: string;
+  kind?: SeriesKind;
   /** @nullable */
   name?: string | null;
   bookCount?: number;
+  childCount?: number;
+  /** @nullable */
+  bookId?: string | null;
   createdAt?: string;
   cover?: ThumbnailDto;
 }
@@ -1418,6 +1445,7 @@ export type SeriesListParams = {
   ageRatings?: string[];
   yearFrom?: number;
   yearTo?: number;
+  parentId?: string;
 };
 
 export type SmartListsBooksParams = {
