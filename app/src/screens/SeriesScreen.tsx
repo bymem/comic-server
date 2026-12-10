@@ -93,8 +93,9 @@ export default function SeriesScreen() {
 									<ScreenHeader
 										title=""
 										compactTitle={data?.name ?? ''}
-										backTo={href.root}
-										backLabel={href.root === '/lists' ? 'Lists' : href.root === '/' ? 'Home' : 'Library'}
+										// Desktop: the breadcrumb is the series' library (the sidebar has no Library page)
+										backTo={desktop && data ? `/library/${data.libraryId}` : href.root}
+										backLabel={desktop && data ? (data.libraryName ?? 'Library') : href.root === '/lists' ? 'Lists' : href.root === '/' ? 'Home' : 'Library'}
 										actions={
 											data && (
 												<OptionsMenu>

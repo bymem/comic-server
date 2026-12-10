@@ -68,8 +68,9 @@ export default function LibraryScreen() {
 		<View className="gap-4">
 			<ScreenHeader
 				title={library.data?.name ?? ' '}
-				backTo="/library/libraries"
-				backLabel="Libraries"
+				// Desktop: no parent (libraries are top level in the sidebar)
+				backTo={desktop ? undefined : '/library/libraries'}
+				backLabel={desktop ? undefined : 'Libraries'}
 				subtitle={library.data ? `${count(library.data.seriesCount, 'series', 'series')} · ${count(library.data.bookCount, 'book')}` : ' '}
 				actions={
 					desktop ? (
