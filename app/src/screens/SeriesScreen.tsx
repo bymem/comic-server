@@ -59,6 +59,8 @@ export default function SeriesScreen() {
 					renderItem={(book) => (table ? <BookRow book={book} /> : <BookCard book={book} />)}
 					header={
 						<View className="gap-5 pb-2">
+							{/* Desktop: the toolbar (search, cover size, filters, sort, grid/table) at the top, like the library pages; kept while nothing matches */}
+							{desktop && !!data?.bookCount && <BrowseToolbar fields={bookSorts} sort={sort} onSort={setSort} filter={filter} />}
 							<DetailTop
 								title={data?.name ?? ''}
 								// Desktop: the cover as a card beside the title (phones only show it blurred behind the page)
@@ -114,15 +116,7 @@ export default function SeriesScreen() {
 								)}
 							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{desktop
-								? // Desktop: the heading and the toolbar (search, cover size, filters, sort, grid/table), kept while nothing matches
-									!!data?.bookCount && (
-										<View className="gap-3">
-											<Text className="text-lg font-extrabold desktop:text-lg">Books</Text>
-											<BrowseToolbar fields={bookSorts} sort={sort} onSort={setSort} filter={filter} />
-										</View>
-									)
-								: items.length > 0 && <Text className="text-2xl font-extrabold">Books</Text>}
+							{!desktop && items.length > 0 && <Text className="text-2xl font-extrabold">Books</Text>}
 						</View>
 					}
 					isLoading={books.isLoading}

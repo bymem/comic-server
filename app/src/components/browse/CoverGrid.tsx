@@ -86,7 +86,7 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 						paddingBottom: desktop ? padding : insets.bottom + 88,
 					}}
 				/>
-				<CompactBar store={chrome.store} visible={chrome.compact} />
+				<CompactBar store={chrome.store} visible={chrome.compact} scrollY={chrome.scrollY} />
 			</View>
 		</PageHeaderContext.Provider>
 	)

@@ -41,18 +41,18 @@ export function DetailTop({
 
 	if (desktop) {
 		return (
-			<View className="gap-5">
+			<View className="gap-4">
 				{header}
-				<View className="flex-row items-start gap-8">
+				<View className="flex-row items-start gap-6">
 					{card && (
-						<View style={{ width: 200 }}>
+						<View style={{ width: 140 }}>
 							<Cover thumbnail={card.thumbnail} title={title} detail progress={card.progress} />
 						</View>
 					)}
 					{/* A readable column: long summaries and the detail grid don't stretch across a wide screen */}
-					<View className="flex-1 gap-5" style={{ maxWidth: 720 }}>
-						<View className="gap-2">
-							<Text className="text-xl font-extrabold desktop:text-xl">{title}</Text>
+					<View className="flex-1 gap-3" style={{ maxWidth: 720 }}>
+						<View className="gap-1">
+							<Text className="text-lg font-extrabold desktop:text-lg">{title}</Text>
 							{children}
 						</View>
 						{belowCard}
@@ -119,10 +119,11 @@ export function GenrePills({ genres }: { genres?: string[] | null }) {
 export function DetailActions({ target, id, favorite, wantToRead, pill }: { target: MarkTarget; id: string; favorite?: boolean; wantToRead?: boolean; pill?: ReactNode }) {
 	const desktop = useDesktopLayout()
 	return (
-		<View className={cn('flex-row items-center', desktop ? 'gap-4' : 'justify-center gap-6')}>
-			<MarkToggle mark="favorite" target={target} id={id} on={favorite} />
+		<View className={cn('flex-row items-center', desktop ? 'gap-2' : 'justify-center gap-6')}>
+			{/* Desktop: the toolbar's button size */}
+			<MarkToggle mark="favorite" target={target} id={id} on={favorite} size={desktop ? 40 : undefined} />
 			{pill}
-			<MarkToggle mark="wantToRead" target={target} id={id} on={wantToRead} />
+			<MarkToggle mark="wantToRead" target={target} id={id} on={wantToRead} size={desktop ? 40 : undefined} />
 		</View>
 	)
 }
@@ -131,9 +132,9 @@ export function DetailActions({ target, id, favorite, wantToRead, pill }: { targ
 export function ReadPill({ label, ariaLabel, onPress }: { label: string; ariaLabel?: string; onPress: () => void }) {
 	const desktop = useDesktopLayout()
 	return (
-		<Button variant="brand" size="lg" onPress={onPress} aria-label={ariaLabel} className="h-14 min-w-40 shrink flex-row gap-2 desktop:h-11 desktop:min-w-32" style={{ maxWidth: 224 }}>
-			<Icon as={BookOpen} size={desktop ? 17 : 20} className="text-foreground-on-fill" />
-			<Text numberOfLines={1} className="shrink">
+		<Button variant="brand" size="lg" onPress={onPress} aria-label={ariaLabel} className="h-14 min-w-40 shrink flex-row gap-2 desktop:h-8 desktop:min-w-24 desktop:px-4" style={{ maxWidth: 224 }}>
+			<Icon as={BookOpen} size={desktop ? 15 : 20} className="text-foreground-on-fill" />
+			<Text numberOfLines={1} className="shrink desktop:text-sm">
 				{label}
 			</Text>
 		</Button>

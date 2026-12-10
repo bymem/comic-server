@@ -103,7 +103,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 						{children}
 					</View>
 				</ScrollView>
-				<CompactBar store={chrome.store} visible={chrome.compact} />
+				<CompactBar store={chrome.store} visible={chrome.compact} scrollY={chrome.scrollY} />
 			</View>
 		</PageHeaderContext.Provider>
 	)

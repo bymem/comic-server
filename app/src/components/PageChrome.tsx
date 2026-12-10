@@ -8,7 +8,6 @@ import { Animated as RNAnimated, type NativeScrollEvent, type NativeSyntheticEve
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Frosted } from '~/components/Frosted'
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
@@ -120,10 +119,10 @@ const barFade = 40
  * Once scrolled: a bar at the top with the back button, the page title in the middle and the page's
  * buttons on the right, over the page colour fading out downwards (the content scrolls softly under it).
  */
-export function CompactBar({ store, visible }: { store: HeaderStore; visible: boolean }) {
+export function CompactBar({ store, visible, scrollY }: { store: HeaderStore; visible: boolean; scrollY: RNAnimated.Value }) {
 	const desktop = useDesktopLayout()
 	if (desktop) {
-		return <DesktopBar store={store} />
+		return <DesktopBar store={store} scrollY={scrollY} />
 	}
 	return <TouchCompactBar store={store} visible={visible} />
 }
@@ -169,40 +168,43 @@ export const desktopBarHeight = 48
  * Desktop (Stump-like): a slim glass bar across the top of every page, always there: the sidebar button,
  * a breadcrumb (the page it came from › this page, the first a link back) and the page's buttons on the right.
  */
-function DesktopBar({ store }: { store: HeaderStore }) {
+function DesktopBar({ store, scrollY }: { store: HeaderStore; scrollY: RNAnimated.Value }) {
 	const header = useSyncExternalStore(store.subscribe, store.get, store.get)
 	const inset = useSidebarInset()
 	const toggleSidebar = useSidebar((state) => state.toggle)
 	const goBack = useGoBack(header?.backTo)
 	// "Back" is the default label: no page name to show, so a back arrow instead
 	const parent = header?.backTo && header.backLabel && header.backLabel !== 'Back' ? header.backLabel : null
+	// No background: it sits at the top of the page and scrolls away with it (never down on a pull-to-refresh bounce)
+	const translateY = scrollY.interpolate({ inputRange: [0, 100000], outputRange: [0, -100000], extrapolate: 'clamp' })
 	return (
-		<View style={[styles.bar, { left: inset, height: desktopBarHeight }]} className="flex-row items-center gap-1 px-3">
-			<Frosted glass className="absolute inset-0" />
-			<BarButton icon={PanelLeft} label="Show or hide the sidebar" onPress={toggleSidebar} />
-			{header?.backTo && !parent && <BarButton icon={ChevronLeft} label="Back" onPress={goBack} />}
-			<View className="ml-1 shrink flex-row items-center gap-1.5">
-				{parent && (
-					<>
-						<Pressable onPress={goBack} role="link" className="web:hover:opacity-80">
-							<Text size="sm" numberOfLines={1} className="text-foreground-muted">
-								{parent}
-							</Text>
-						</Pressable>
-						<Icon as={ChevronRight} size={14} className="text-foreground-muted" />
-					</>
-				)}
-				<Text size="sm" numberOfLines={1} className="shrink font-medium">
-					{header?.title}
-				</Text>
-				{!!header?.subtitle && (
-					<Text size="xs" numberOfLines={1} className="ml-2 text-foreground-muted">
-						{header.subtitle}
+		<RNAnimated.View style={[styles.bar, { left: inset, height: desktopBarHeight, transform: [{ translateY }] }]}>
+			<View className="h-full flex-row items-center gap-1 px-3">
+				<BarButton icon={PanelLeft} label="Show or hide the sidebar" onPress={toggleSidebar} />
+				{header?.backTo && !parent && <BarButton icon={ChevronLeft} label="Back" onPress={goBack} />}
+				<View className="ml-1 shrink flex-row items-center gap-1.5">
+					{parent && (
+						<>
+							<Pressable onPress={goBack} role="link" className="web:hover:opacity-80">
+								<Text size="sm" numberOfLines={1} className="text-foreground-muted">
+									{parent}
+								</Text>
+							</Pressable>
+							<Icon as={ChevronRight} size={14} className="text-foreground-muted" />
+						</>
+					)}
+					<Text size="sm" numberOfLines={1} className="shrink font-medium">
+						{header?.title}
 					</Text>
-				)}
+					{!!header?.subtitle && (
+						<Text size="xs" numberOfLines={1} className="ml-2 text-foreground-muted">
+							{header.subtitle}
+						</Text>
+					)}
+				</View>
+				<View className="flex-1 flex-row items-center justify-end">{header?.actions}</View>
 			</View>
-			<View className="flex-1 flex-row items-center justify-end">{header?.actions}</View>
-		</View>
+		</RNAnimated.View>
 	)
 }
 
