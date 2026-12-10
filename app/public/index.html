@@ -40,8 +40,22 @@
           height: 100vh;
         }
       }
+      /* Home screen app: no double-tap zoom (the reader's own gestures set their own touch handling) */
+      @media (display-mode: standalone) {
+        html {
+          touch-action: manipulation;
+        }
+      }
     </style>
     <script>
+      // Home screen app: the page never zooms, like a native app (no pinch, no zoom into a field on the iPhone).
+      // The reader's own pinch zoom is the app's, not the browser's, and keeps working. A browser tab can still zoom
+      if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+        const viewport = document.querySelector('meta[name="viewport"]')
+        viewport.setAttribute('content', viewport.getAttribute('content') + ', maximum-scale=1, user-scalable=no')
+        // The iPhone ignores user-scalable=no; its pinch starts with this event
+        document.addEventListener('gesturestart', (event) => event.preventDefault())
+      }
       // The service worker makes the app installable and quick to open (see sw.js)
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'))
