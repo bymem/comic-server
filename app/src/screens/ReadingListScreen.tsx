@@ -11,9 +11,12 @@ import {
 	readingListsReorder,
 	useReadingListsGet,
 } from '~/api/generated'
+import { useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar } from '~/components/browse/BrowseToolbar'
+import { BookCard } from '~/components/browse/Cards'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { useRefreshReadingLists } from '~/components/browse/ReadingListPicker'
-import { SelectMenuItem, useSelection } from '~/components/browse/Selection'
+import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { MenuItem } from '~/components/MenuButton'
 import { ReorderList } from '~/components/ReorderList'
@@ -22,14 +25,23 @@ import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useGrid } from '~/lib/useGrid'
 import { cn } from '~/lib/utils'
+import { useBrowseView } from '~/stores/browseView'
 
 const rowHeight = 76
 
 /** A reading list (spec 6.5): its books in order and "Continue". Edit mode: drag to reorder, remove, rename, delete. */
 export default function ReadingListScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
-	const list = useReadingListsGet(id)
+	const desktop = useDesktopLayout()
+	const layout = useBrowseView((state) => state.layout)
+	const grid = useGrid()
+	// Desktop: the toolbar's search and filters keep the matching books, in the list's order
+	const filter = useBrowseFilter()
+	const filtered = filter.count > 0 || !!filter.params.search
+	const list = useReadingListsGet(id, filter.params)
 	const refresh = useRefreshReadingLists()
 	const href = useBrowseHref()
 	const [editing, setEditing] = useState(false)
@@ -80,6 +92,8 @@ export default function ReadingListScreen() {
 				subtitle={data && !editing ? `${count(books.length, 'book')}${finished > 0 ? ` · ${finished} read` : ''}` : undefined}
 				backTo={href.lists}
 				backLabel="Lists"
+				// Desktop: covers use the width, like the other grid pages
+				wide={desktop}
 				onRefresh={list.refetch}
 				refreshing={list.isRefetching}
 				actions={
@@ -90,7 +104,8 @@ export default function ReadingListScreen() {
 						</Button>
 					) : (
 						<OptionsMenu>
-							{!selection.selecting && <MenuItem icon={Pencil} label="Edit list" onPress={() => setEditing(true)} />}
+							{/* Reordering needs the whole list: not while searching or filtering */}
+							{!selection.selecting && !filtered && <MenuItem icon={Pencil} label="Edit list" onPress={() => setEditing(true)} />}
 							<SelectMenuItem selection={selection} allIds={books.map((book) => book.id!)} />
 						</OptionsMenu>
 					))
@@ -107,7 +122,9 @@ export default function ReadingListScreen() {
 					</View>
 				)}
 
-				{data && !editing && books.length > 0 && (
+				{desktop && !editing && data && <BrowseToolbar filter={filter} />}
+
+				{data && !editing && !filtered && books.length > 0 && (
 					<View className="flex-row flex-wrap items-center gap-3">
 						{next ? (
 							<Button variant="brand" onPress={() => router.push(`/read/${next.id}`)} className="flex-row gap-2">
@@ -126,10 +143,21 @@ export default function ReadingListScreen() {
 				)}
 
 				{data && books.length === 0 && (
-					<Text className="text-foreground-muted">No books in this list yet. Use "Add to list" on a book's page.</Text>
+					<Text className="text-foreground-muted">{filtered ? 'Nothing matches.' : 'No books in this list yet. Use "Add to list" on a book\'s page.'}</Text>
 				)}
 
-				{books.length > 0 && (
+				{/* Desktop grid view: the covers in the list's order */}
+				{desktop && layout === 'grid' && !editing && books.length > 0 && (
+					<SelectionProvider value={selection.value}>
+						<View className="flex-row flex-wrap" style={{ gap: grid.gap }}>
+							{books.map((book) => (
+								<BookCard key={book.id} book={book} width={grid.coverWidth} subtitle={book.seriesName} />
+							))}
+						</View>
+					</SelectionProvider>
+				)}
+
+				{books.length > 0 && !(desktop && layout === 'grid' && !editing) && (
 					<View className="squircle overflow-hidden rounded-2xl bg-background-surface">
 						{editing ? (
 							<ReorderList

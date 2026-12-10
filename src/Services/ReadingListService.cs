@@ -58,7 +58,8 @@ public class ReadingListService : ContextService
             .ToListAsync();
     }
 
-    public async Task<ReadingListDetailDto> GetAsync(Guid userId, Guid id)
+    /// <summary>The list in its order; `filter` (search and filters) keeps only the matching books, Continue still looks at all of them.</summary>
+    public async Task<ReadingListDetailDto> GetAsync(Guid userId, Guid id, BrowseFilter filter = null)
     {
         string name = await _db.ReadingLists.AsNoTracking()
                           .Where(x => x.Id == id && x.UserId == userId)
@@ -75,12 +76,24 @@ public class ReadingListService : ContextService
             .Select(BookService.ToRow(userId)).Select(x => x.Dto)
             .ToListAsync();
 
+        var continueBookId = books.FirstOrDefault(x => x.Progress?.Finished != true)?.Id;
+        if (!SmartListFilter.IsEmpty(filter))
+        {
+            var ids = books.Select(x => x.Id).ToList();
+            var matching = await _db.Books.AsNoTracking()
+                .Where(x => ids.Contains(x.Id))
+                .Where(new SmartListFilter(_db, userId).Build(SmartListFilter.FromBrowse(filter)))
+                .Select(x => x.Id)
+                .ToListAsync();
+            books = books.Where(x => matching.Contains(x.Id)).ToList();
+        }
+
         return new ReadingListDetailDto
         {
             Id = id,
             Name = name,
             Books = books,
-            ContinueBookId = books.FirstOrDefault(x => x.Progress?.Finished != true)?.Id
+            ContinueBookId = continueBookId
         };
     }
 

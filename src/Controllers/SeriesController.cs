@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
@@ -25,13 +24,8 @@ public class SeriesController : ControllerBase
     [HttpGet]
     public async Task<PagedResult<SeriesDto>> List([FromQuery] Guid? libraryId, [FromQuery] SeriesSort sort = SeriesSort.Name,
         [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50,
-        [FromQuery] string search = null, [FromQuery] List<ReadingState> readingStatus = null, [FromQuery] List<string> genres = null,
-        [FromQuery] List<string> publishers = null, [FromQuery] List<string> ageRatings = null, [FromQuery] int? yearFrom = null, [FromQuery] int? yearTo = null)
+        [FromQuery] BrowseFilter filter = null)
     {
-        var filter = new BrowseFilter
-        {
-            Search = search, ReadingStatus = readingStatus, Genres = genres, Publishers = publishers, AgeRatings = ageRatings, YearFrom = yearFrom, YearTo = yearTo
-        };
         return await _seriesService.ListAsync(User.GetUserId(), libraryId, sort, descending, after, limit, filter);
     }
 

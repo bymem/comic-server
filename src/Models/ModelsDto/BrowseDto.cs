@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ComicServer.Models.ModelsDto;
 
@@ -157,29 +158,36 @@ public class SetAgeRatingRequest
 }
 
 /// <summary>
-/// The search and filters of a library, series or book list (the desktop toolbar). Empty = everything.
-/// A series matches when any of its books does.
+/// The search and filters of a library, series or book list (the desktop toolbar), bound from the query string
+/// with the same names on every list endpoint. Empty = everything. A series matches when any of its books does.
 /// </summary>
 public class BrowseFilter
 {
     /// <summary>Part of a book's title or its series' name, any case.</summary>
+    [FromQuery(Name = "search")]
     public string Search { get; set; }
 
     /// <summary>Any of these reading states (for the signed-in user).</summary>
+    [FromQuery(Name = "readingStatus")]
     public List<ReadingState> ReadingStatus { get; set; }
 
     /// <summary>Any of these genres.</summary>
+    [FromQuery(Name = "genres")]
     public List<string> Genres { get; set; }
 
     /// <summary>Any of these publishers.</summary>
+    [FromQuery(Name = "publishers")]
     public List<string> Publishers { get; set; }
 
     /// <summary>Any of these age ratings.</summary>
+    [FromQuery(Name = "ageRatings")]
     public List<string> AgeRatings { get; set; }
 
     /// <summary>Published in or after this year.</summary>
+    [FromQuery(Name = "yearFrom")]
     public int? YearFrom { get; set; }
 
     /// <summary>Published in or before this year.</summary>
+    [FromQuery(Name = "yearTo")]
     public int? YearTo { get; set; }
 }

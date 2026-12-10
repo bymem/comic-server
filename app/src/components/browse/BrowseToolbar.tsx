@@ -20,9 +20,10 @@ export function useSort<T extends string>(fields: SortField<T>[], initial: T) {
 }
 
 type Props<T extends string> = {
-	fields: SortField<T>[]
-	sort: Sort<T>
-	onSort: (sort: Sort<T>) => void
+	/** The page's sorts; without them no sort button (a list with its own order). */
+	fields?: SortField<T>[]
+	sort?: Sort<T>
+	onSort?: (sort: Sort<T>) => void
 	/** The page's search and filters: a search box on the left, a filter button, and the filters that are on below. */
 	filter?: BrowseFilterState
 }
@@ -76,24 +77,26 @@ export function BrowseToolbar<T extends string>({ fields, sort, onSort, filter }
 						)}
 					</Pressable>
 				)}
-				<MenuButton
-					label="Sort"
-					bare
-					className="squircle h-8 w-8 items-center justify-center rounded-md web:hover:bg-background-surface-hover"
-					menu={
-						<>
-							<MenuHeading>Sort by</MenuHeading>
-							{fields.map((field) => (
-								<MenuItem key={field.value} label={field.label} checked={sort.by === field.value} onPress={() => onSort({ by: field.value, descending: !!field.descending })} />
-							))}
-							<MenuDivider />
-							<MenuItem label="Ascending" checked={!sort.descending} onPress={() => onSort({ ...sort, descending: false })} />
-							<MenuItem label="Descending" checked={sort.descending} onPress={() => onSort({ ...sort, descending: true })} />
-						</>
-					}
-				>
-					<Icon as={ArrowUpDown} size={16} className="text-foreground-muted" />
-				</MenuButton>
+				{fields && sort && onSort && (
+					<MenuButton
+						label="Sort"
+						bare
+						className="squircle h-8 w-8 items-center justify-center rounded-md web:hover:bg-background-surface-hover"
+						menu={
+							<>
+								<MenuHeading>Sort by</MenuHeading>
+								{fields.map((field) => (
+									<MenuItem key={field.value} label={field.label} checked={sort.by === field.value} onPress={() => onSort({ by: field.value, descending: !!field.descending })} />
+								))}
+								<MenuDivider />
+								<MenuItem label="Ascending" checked={!sort.descending} onPress={() => onSort({ ...sort, descending: false })} />
+								<MenuItem label="Descending" checked={sort.descending} onPress={() => onSort({ ...sort, descending: true })} />
+							</>
+						}
+					>
+						<Icon as={ArrowUpDown} size={16} className="text-foreground-muted" />
+					</MenuButton>
+				)}
 				<View className="ml-1 flex-row rounded-md border border-edge">
 					<LayoutButton icon={LayoutGrid} label="Grid" active={layout === 'grid'} onPress={() => setLayout('grid')} />
 					<LayoutButton icon={Rows3} label="Table" active={layout === 'table'} onPress={() => setLayout('table')} />

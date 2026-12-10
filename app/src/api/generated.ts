@@ -700,6 +700,14 @@ export interface MarkedItemsDto {
   books?: BookDto[] | null;
 }
 
+export type MarkSort = typeof MarkSort[keyof typeof MarkSort];
+
+
+export const MarkSort = {
+  Added: 'Added',
+  Name: 'Name',
+} as const;
+
 export interface OpdsSettingsRequest {
   pageProgress?: boolean;
 }
@@ -1307,6 +1315,13 @@ export type BooksListParams = {
 
 export type BooksContinueReadingParams = {
   limit?: number;
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
 };
 
 export type BooksOnDeckParams = {
@@ -1324,6 +1339,30 @@ export type BooksPageThumbnailParams = {
 export type BooksThumbnailParams = {
   size?: ThumbnailSize;
   v?: number;
+};
+
+export type CollectionsFavoritesParams = {
+  sort?: MarkSort;
+  descending?: boolean;
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
+};
+
+export type CollectionsWantToReadParams = {
+  sort?: MarkSort;
+  descending?: boolean;
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
 };
 
 export type JobsListParams = {
@@ -1351,6 +1390,16 @@ export type ReadingListsListParams = {
   bookId?: string;
 };
 
+export type ReadingListsGetParams = {
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
+};
+
 export type SearchSearchParams = {
   q?: string;
   limit?: number;
@@ -1374,6 +1423,13 @@ export type SeriesListParams = {
 export type SmartListsBooksParams = {
   after?: string;
   limit?: number;
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
 };
 
 export type SmartListsPreviewParams = {
@@ -3414,6 +3470,14 @@ export const getBooksContinueReadingUrl = (params?: BooksContinueReadingParams,)
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
@@ -4374,17 +4438,32 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCollectionsBatchMutationOptions(options), queryClient);
     }
 
-export const getCollectionsFavoritesUrl = () => {
+export const getCollectionsFavoritesUrl = (params?: CollectionsFavoritesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
 
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
-  return `/api/v1/favorites`
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/favorites?${stringifiedParams}` : `/api/v1/favorites`
 }
 
-export const collectionsFavorites = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MarkedItemsDto> => {
+export const collectionsFavorites = async (params?: CollectionsFavoritesParams, options?: Parameters<typeof apiFetch>[1]): Promise<MarkedItemsDto> => {
 
-  return apiFetch<MarkedItemsDto>(getCollectionsFavoritesUrl(),
+  return apiFetch<MarkedItemsDto>(getCollectionsFavoritesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -4397,23 +4476,23 @@ export const collectionsFavorites = async ( options?: Parameters<typeof apiFetch
 
 
 
-export const getCollectionsFavoritesQueryKey = () => {
+export const getCollectionsFavoritesQueryKey = (params?: CollectionsFavoritesParams,) => {
     return [
-    `/api/v1/favorites`
+    `/api/v1/favorites`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getCollectionsFavoritesQueryOptions = <TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getCollectionsFavoritesQueryOptions = <TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(params?: CollectionsFavoritesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getCollectionsFavoritesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getCollectionsFavoritesQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionsFavorites>>> = ({ signal }) => collectionsFavorites({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionsFavorites>>> = ({ signal }) => collectionsFavorites(params, { signal, ...requestOptions });
 
 
 
@@ -4427,7 +4506,7 @@ export type CollectionsFavoritesQueryError = unknown
 
 
 export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>> & Pick<
+ params: undefined |  CollectionsFavoritesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof collectionsFavorites>>,
           TError,
@@ -4437,7 +4516,7 @@ export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collec
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>> & Pick<
+ params?: CollectionsFavoritesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof collectionsFavorites>>,
           TError,
@@ -4447,15 +4526,15 @@ export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collec
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: CollectionsFavoritesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collectionsFavorites>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: CollectionsFavoritesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getCollectionsFavoritesQueryOptions(options)
+  const queryOptions = getCollectionsFavoritesQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -4468,17 +4547,32 @@ export function useCollectionsFavorites<TData = Awaited<ReturnType<typeof collec
 
 
 
-export const getCollectionsWantToReadUrl = () => {
+export const getCollectionsWantToReadUrl = (params?: CollectionsWantToReadParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
 
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
-  return `/api/v1/want-to-read`
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/want-to-read?${stringifiedParams}` : `/api/v1/want-to-read`
 }
 
-export const collectionsWantToRead = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MarkedItemsDto> => {
+export const collectionsWantToRead = async (params?: CollectionsWantToReadParams, options?: Parameters<typeof apiFetch>[1]): Promise<MarkedItemsDto> => {
 
-  return apiFetch<MarkedItemsDto>(getCollectionsWantToReadUrl(),
+  return apiFetch<MarkedItemsDto>(getCollectionsWantToReadUrl(params),
   {
     ...options,
     method: 'GET'
@@ -4491,23 +4585,23 @@ export const collectionsWantToRead = async ( options?: Parameters<typeof apiFetc
 
 
 
-export const getCollectionsWantToReadQueryKey = () => {
+export const getCollectionsWantToReadQueryKey = (params?: CollectionsWantToReadParams,) => {
     return [
-    `/api/v1/want-to-read`
+    `/api/v1/want-to-read`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getCollectionsWantToReadQueryOptions = <TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getCollectionsWantToReadQueryOptions = <TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(params?: CollectionsWantToReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getCollectionsWantToReadQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getCollectionsWantToReadQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionsWantToRead>>> = ({ signal }) => collectionsWantToRead({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionsWantToRead>>> = ({ signal }) => collectionsWantToRead(params, { signal, ...requestOptions });
 
 
 
@@ -4521,7 +4615,7 @@ export type CollectionsWantToReadQueryError = unknown
 
 
 export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>> & Pick<
+ params: undefined |  CollectionsWantToReadParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof collectionsWantToRead>>,
           TError,
@@ -4531,7 +4625,7 @@ export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof colle
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>> & Pick<
+ params?: CollectionsWantToReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof collectionsWantToRead>>,
           TError,
@@ -4541,15 +4635,15 @@ export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof colle
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: CollectionsWantToReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useCollectionsWantToRead<TData = Awaited<ReturnType<typeof collectionsWantToRead>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ params?: CollectionsWantToReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionsWantToRead>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getCollectionsWantToReadQueryOptions(options)
+  const queryOptions = getCollectionsWantToReadQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -7583,17 +7677,34 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getReadingListsCreateMutationOptions(options), queryClient);
     }
 
-export const getReadingListsGetUrl = (id: string,) => {
+export const getReadingListsGetUrl = (id: string,
+    params?: ReadingListsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
 
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
-  return `/api/v1/reading-lists/${id}`
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/reading-lists/${id}?${stringifiedParams}` : `/api/v1/reading-lists/${id}`
 }
 
-export const readingListsGet = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ReadingListDetailDto> => {
+export const readingListsGet = async (id: string,
+    params?: ReadingListsGetParams, options?: Parameters<typeof apiFetch>[1]): Promise<ReadingListDetailDto> => {
 
-  return apiFetch<ReadingListDetailDto>(getReadingListsGetUrl(id),
+  return apiFetch<ReadingListDetailDto>(getReadingListsGetUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -7606,23 +7717,25 @@ export const readingListsGet = async (id: string, options?: Parameters<typeof ap
 
 
 
-export const getReadingListsGetQueryKey = (id: string,) => {
+export const getReadingListsGetQueryKey = (id: string,
+    params?: ReadingListsGetParams,) => {
     return [
-    `/api/v1/reading-lists/${id}`
+    `/api/v1/reading-lists/${id}`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getReadingListsGetQueryOptions = <TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getReadingListsGetQueryOptions = <TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(id: string,
+    params?: ReadingListsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReadingListsGetQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getReadingListsGetQueryKey(id,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof readingListsGet>>> = ({ signal }) => readingListsGet(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof readingListsGet>>> = ({ signal }) => readingListsGet(id,params, { signal, ...requestOptions });
 
 
 
@@ -7636,7 +7749,8 @@ export type ReadingListsGetQueryError = unknown
 
 
 export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>> & Pick<
+ id: string,
+    params: undefined |  ReadingListsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof readingListsGet>>,
           TError,
@@ -7646,7 +7760,8 @@ export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingList
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>> & Pick<
+ id: string,
+    params?: ReadingListsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof readingListsGet>>,
           TError,
@@ -7656,15 +7771,17 @@ export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingList
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string,
+    params?: ReadingListsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useReadingListsGet<TData = Awaited<ReturnType<typeof readingListsGet>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string,
+    params?: ReadingListsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readingListsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getReadingListsGetQueryOptions(id,options)
+  const queryOptions = getReadingListsGetQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -9254,6 +9371,14 @@ export const getSmartListsBooksUrl = (id: string,
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))

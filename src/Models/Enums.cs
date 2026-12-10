@@ -150,6 +150,15 @@ public enum ThumbnailSize
     Detail
 }
 
+/// <summary>Sort orders for Favorites and Want to read.</summary>
+public enum MarkSort
+{
+    /// <summary>By when it was marked.</summary>
+    Added,
+    /// <summary>By series name or book title.</summary>
+    Name
+}
+
 /// <summary>Sort orders for series lists.</summary>
 public enum SeriesSort
 {

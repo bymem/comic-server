@@ -56,9 +56,9 @@ public class SmartListsController : ControllerBase
 
     /// <summary>A page of the list's books, grouped and sorted as the list says.</summary>
     [HttpGet("{id:guid}/books")]
-    public async Task<SmartListPageDto> Books(Guid id, [FromQuery] string after = null, [FromQuery] int limit = 60)
+    public async Task<SmartListPageDto> Books(Guid id, [FromQuery] string after = null, [FromQuery] int limit = 60, [FromQuery] BrowseFilter filter = null)
     {
-        return await _lists.BooksAsync(User.GetUserId(), id, after, limit);
+        return await _lists.BooksAsync(User.GetUserId(), id, after, limit, filter);
     }
 
     /// <summary>The editor's live preview: results of a filter that isn't saved.</summary>

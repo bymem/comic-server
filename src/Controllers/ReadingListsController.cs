@@ -35,9 +35,9 @@ public class ReadingListsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ReadingListDetailDto> Get(Guid id)
+    public async Task<ReadingListDetailDto> Get(Guid id, [FromQuery] BrowseFilter filter = null)
     {
-        return await _lists.GetAsync(User.GetUserId(), id);
+        return await _lists.GetAsync(User.GetUserId(), id, filter);
     }
 
     /// <summary>Renames the list (BookIds is ignored).</summary>

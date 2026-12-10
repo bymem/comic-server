@@ -147,10 +147,16 @@ public class BookService : ContextService
     }
 
     /// <summary>Home's "Continue reading": books the user is part-way through, most recently read first.</summary>
-    public async Task<List<BookDto>> ContinueReadingAsync(Guid userId, int limit)
+    public async Task<List<BookDto>> ContinueReadingAsync(Guid userId, int limit, BrowseFilter filter = null)
     {
         limit = Math.Clamp(limit, 1, 50);
-        return await _db.Books.AsNoTracking()
+        var query = _db.Books.AsNoTracking();
+        if (!SmartListFilter.IsEmpty(filter))
+        {
+            query = query.Where(new SmartListFilter(_db, userId).Build(SmartListFilter.FromBrowse(filter)));
+        }
+
+        return await query
             .Where(x => x.ReadingSessions.Any(s => s.UserId == userId && s.Status == ReadingStatus.Reading))
             .OrderByDescending(x => x.ReadingSessions.Where(s => s.UserId == userId).Max(s => s.LastReadAt))
             .Take(limit)

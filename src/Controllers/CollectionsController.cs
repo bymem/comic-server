@@ -50,16 +50,18 @@ public class CollectionsController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Favorite series and books, newest first by default; optionally searched and filtered.</summary>
     [HttpGet("favorites")]
-    public async Task<MarkedItemsDto> Favorites()
+    public async Task<MarkedItemsDto> Favorites([FromQuery] MarkSort sort = MarkSort.Added, [FromQuery] bool descending = true, [FromQuery] BrowseFilter filter = null)
     {
-        return await _collections.ListAsync<Favorite>(User.GetUserId());
+        return await _collections.ListAsync<Favorite>(User.GetUserId(), sort, descending, filter);
     }
 
+    /// <summary>Series and books to read, newest first by default; optionally searched and filtered.</summary>
     [HttpGet("want-to-read")]
-    public async Task<MarkedItemsDto> WantToRead()
+    public async Task<MarkedItemsDto> WantToRead([FromQuery] MarkSort sort = MarkSort.Added, [FromQuery] bool descending = true, [FromQuery] BrowseFilter filter = null)
     {
-        return await _collections.ListAsync<WantToRead>(User.GetUserId());
+        return await _collections.ListAsync<WantToRead>(User.GetUserId(), sort, descending, filter);
     }
 
     [HttpPut("books/{id:guid}/favorite")]

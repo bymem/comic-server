@@ -85,7 +85,8 @@ public class SmartListService : ContextService
     }
 
     /// <summary>A page of a saved list's books.</summary>
-    public async Task<SmartListPageDto> BooksAsync(Guid userId, Guid id, string after, int limit)
+    /// <summary>A page of the list's books; `filter` (search and filters) narrows them further.</summary>
+    public async Task<SmartListPageDto> BooksAsync(Guid userId, Guid id, string after, int limit, BrowseFilter filter = null)
     {
         var list = await FindAsync(userId, id, tracking: false);
         var query = new SmartListQueryRequest
@@ -95,20 +96,24 @@ public class SmartListService : ContextService
             SortBy = list.SortBy,
             SortDescending = list.SortDescending
         };
-        return await QueryAsync(userId, query, after, limit);
+        return await QueryAsync(userId, query, after, limit, filter);
     }
 
     /// <summary>
     /// A page of the books matching a filter, grouped and sorted. Offset paging: the order is fully decided by
     /// the server, and books joining or leaving between pages only shift the list a little.
     /// </summary>
-    public async Task<SmartListPageDto> QueryAsync(Guid userId, SmartListQueryRequest request, string after, int limit)
+    public async Task<SmartListPageDto> QueryAsync(Guid userId, SmartListQueryRequest request, string after, int limit, BrowseFilter filter = null)
     {
         limit = Math.Clamp(limit, 1, MaxPageSize);
         int offset = after == null ? 0 : Cursor.Decode<int>(after);
 
-        var condition = new SmartListFilter(_db, userId).Build(request.Filter);
-        var matching = _db.Books.AsNoTracking().Where(condition);
+        var rules = new SmartListFilter(_db, userId);
+        var matching = _db.Books.AsNoTracking().Where(rules.Build(request.Filter));
+        if (!SmartListFilter.IsEmpty(filter))
+        {
+            matching = matching.Where(rules.Build(SmartListFilter.FromBrowse(filter)));
+        }
         var ordered = Order(matching, request);
 
         var ids = await ordered.Select(x => x.Id).Skip(offset).Take(limit + 1).ToListAsync();

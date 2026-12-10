@@ -3,8 +3,11 @@ import { Pencil, Pin } from 'lucide-react-native'
 import { Pressable, View } from 'react-native'
 
 import { type SmartListItemDto, useSmartListsBooksInfinite, useSmartListsGet } from '~/api/generated'
+import { useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { BookRow } from '~/components/browse/Rows'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { MenuItem } from '~/components/MenuButton'
@@ -13,6 +16,8 @@ import { Text } from '~/components/ui'
 import { useSmartListPins } from '~/hooks/useSmartListPins'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useBrowseView } from '~/stores/browseView'
 
 /** A heading before each group, or a book. */
 type Item = { heading: string; groupId?: string | null; key: string } | { book: SmartListItemDto; key: string }
@@ -21,7 +26,12 @@ type Item = { heading: string; groupId?: string | null; key: string } | { book: 
 export default function SmartListScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const list = useSmartListsGet(id)
-	const books = useSmartListsBooksInfinite(id, { limit: 60 }, { query: { initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } })
+	const desktop = useDesktopLayout()
+	const layout = useBrowseView((state) => state.layout)
+	const table = desktop && layout === 'table'
+	// Desktop: the toolbar's search and filters narrow the list (its own rules decide the order)
+	const filter = useBrowseFilter()
+	const books = useSmartListsBooksInfinite(id, { limit: 60, ...filter.params }, { query: { initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } })
 	const pins = useSmartListPins()
 	const selection = useSelection()
 	const href = useBrowseHref()
@@ -49,6 +59,7 @@ export default function SmartListScreen() {
 					items={items}
 					keyOf={(item) => item.key}
 					fullWidth={(item) => 'heading' in item}
+					table={table}
 					renderItem={(item) =>
 						'heading' in item ? (
 							<Pressable
@@ -60,6 +71,8 @@ export default function SmartListScreen() {
 									{item.heading}
 								</Text>
 							</Pressable>
+						) : table ? (
+							<BookRow book={item.book.book!} showSeries={!(grouped && data?.grouping === 'Series')} />
 						) : (
 							<BookCard book={item.book.book!} subtitle={grouped && data?.grouping === 'Series' ? undefined : item.book.book!.seriesName} />
 						)
@@ -83,9 +96,10 @@ export default function SmartListScreen() {
 							/>
 							{list.isError && <Text className="text-fill-danger">This smart list isn't available.</Text>}
 							{data?.description && <Text className="text-foreground-muted">{data.description}</Text>}
+							{desktop && <BrowseToolbar filter={filter} />}
 						</View>
 					}
-					empty={<Text className="px-2 text-foreground-muted">No books match this smart list.</Text>}
+					empty={<Text className="px-2 text-foreground-muted">{filter.count || filter.params.search ? 'Nothing matches.' : 'No books match this smart list.'}</Text>}
 					isLoading={books.isLoading}
 					hasNextPage={books.hasNextPage}
 					isFetchingNextPage={books.isFetchingNextPage}

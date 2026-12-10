@@ -34,21 +34,16 @@ public class BooksController : ControllerBase
     [HttpGet]
     public async Task<PagedResult<BookDto>> List([FromQuery] Guid? libraryId, [FromQuery] Guid? seriesId, [FromQuery] BookSort sort = BookSort.Number,
         [FromQuery] bool descending = false, [FromQuery] string after = null, [FromQuery] int limit = 50,
-        [FromQuery] string search = null, [FromQuery] List<ReadingState> readingStatus = null, [FromQuery] List<string> genres = null,
-        [FromQuery] List<string> publishers = null, [FromQuery] List<string> ageRatings = null, [FromQuery] int? yearFrom = null, [FromQuery] int? yearTo = null)
+        [FromQuery] BrowseFilter filter = null)
     {
-        var filter = new BrowseFilter
-        {
-            Search = search, ReadingStatus = readingStatus, Genres = genres, Publishers = publishers, AgeRatings = ageRatings, YearFrom = yearFrom, YearTo = yearTo
-        };
         return await _bookService.ListAsync(User.GetUserId(), libraryId, seriesId, sort, descending, after, limit, filter);
     }
 
     /// <summary>Home's "Continue reading": books the user is part-way through, most recently read first.</summary>
     [HttpGet("continue")]
-    public async Task<List<BookDto>> ContinueReading([FromQuery] int limit = 20)
+    public async Task<List<BookDto>> ContinueReading([FromQuery] int limit = 20, [FromQuery] BrowseFilter filter = null)
     {
-        return await _bookService.ContinueReadingAsync(User.GetUserId(), limit);
+        return await _bookService.ContinueReadingAsync(User.GetUserId(), limit, filter);
     }
 
     /// <summary>Home's "On deck": the next unread book in series the user is reading, most recently read series first.</summary>

@@ -1,16 +1,20 @@
-import { useState } from 'react'
 import { View } from 'react-native'
 
-import { type BookDto, type SeriesDto, useCollectionsFavorites, useCollectionsWantToRead } from '~/api/generated'
+import { type BookDto, MarkSort, type SeriesDto, useCollectionsFavorites, useCollectionsWantToRead } from '~/api/generated'
+import { useBrowseFilter } from '~/components/browse/BrowseFilter'
+import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard, SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { BookRow, SeriesRow } from '~/components/browse/Rows'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
-import { OptionsMenu, SortItems, type SortValue } from '~/components/browse/SortMenu'
+import { OptionsMenu, SortItems } from '~/components/browse/SortMenu'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import type { Mark } from '~/hooks/useMarks'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useBrowseView } from '~/stores/browseView'
 
 type Item = { series: SeriesDto } | { book: BookDto }
 
@@ -19,22 +23,27 @@ const titles: Record<Mark, { title: string; empty: string }> = {
 	wantToRead: { title: 'Want to read', empty: 'Tap "Want to read" on a book or series to add it here.' },
 }
 
+const sorts: SortField<MarkSort>[] = [
+	{ value: MarkSort.Added, label: 'Date added', descending: true },
+	{ value: MarkSort.Name, label: 'Name' },
+]
+
 /** Favorites or Want to read (spec 6.2, 6.3): series first, then books, most recently added first. */
 export default function MarkedScreen({ mark }: { mark: Mark }) {
+	const desktop = useDesktopLayout()
+	const layout = useBrowseView((state) => state.layout)
+	const table = desktop && layout === 'table'
+	// Sorted and filtered by the server (desktop: the toolbar's search and filters)
+	const { sort, setSort, pick } = useSort(sorts, MarkSort.Added)
+	const filter = useBrowseFilter()
+	const params = { sort: sort.by, descending: sort.descending, ...filter.params }
 	// Both hooks are called (hook rules); only the one in use fetches
-	const favorites = useCollectionsFavorites({ query: { enabled: mark === 'favorite' } })
-	const wantToRead = useCollectionsWantToRead({ query: { enabled: mark === 'wantToRead' } })
+	const favorites = useCollectionsFavorites(params, { query: { enabled: mark === 'favorite' } })
+	const wantToRead = useCollectionsWantToRead(params, { query: { enabled: mark === 'wantToRead' } })
 	const query = mark === 'favorite' ? favorites : wantToRead
 	const href = useBrowseHref()
-	// The server sends them newest first; A–Z sorts here (the whole list is loaded)
-	const [sort, setSort] = useState<SortValue>('added')
-	const byName = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').localeCompare(b ?? '', undefined, { sensitivity: 'base' })
-	const series = [...(query.data?.series ?? [])]
-	const books = [...(query.data?.books ?? [])]
-	if (sort === 'name') {
-		series.sort((a, b) => byName(a.name, b.name))
-		books.sort((a, b) => byName(a.title, b.title))
-	}
+	const series = query.data?.series ?? []
+	const books = query.data?.books ?? []
 	const items: Item[] = [...series.map((item) => ({ series: item })), ...books.map((book) => ({ book }))]
 	const selection = useSelection()
 	const bookIds = (query.data?.books ?? []).map((book) => book.id!)
@@ -45,22 +54,41 @@ export default function MarkedScreen({ mark }: { mark: Mark }) {
 				<CoverGrid
 					items={items}
 					keyOf={(item) => ('series' in item ? `s${item.series.id}` : `b${item.book.id}`)}
-					renderItem={(item) => ('series' in item ? <SeriesCard series={item.series} /> : <BookCard book={item.book} subtitle={item.book.seriesName} />)}
-					header={
-						<ScreenHeader
-							title={titles[mark].title}
-							backTo={href.root}
-							backLabel="Back"
-							subtitle={query.data ? `${count(series.length, 'series', 'series')} · ${count(books.length, 'book')}` : ' '}
-							actions={
-								<OptionsMenu>
-									<SortItems value={sort} onChange={setSort} divider={bookIds.length > 0 && !selection.selecting} />
-									<SelectMenuItem selection={selection} allIds={bookIds} />
-								</OptionsMenu>
-							}
-						/>
+					table={table}
+					renderItem={(item) =>
+						'series' in item ? (
+							table ? <SeriesRow series={item.series} /> : <SeriesCard series={item.series} />
+						) : table ? (
+							<BookRow book={item.book} showSeries />
+						) : (
+							<BookCard book={item.book} subtitle={item.book.seriesName} />
+						)
 					}
-					empty={<Text className="px-2 text-foreground-muted">{titles[mark].empty}</Text>}
+					header={
+						<View className="gap-4">
+							<ScreenHeader
+								title={titles[mark].title}
+								backTo={href.root}
+								backLabel="Back"
+								subtitle={query.data ? `${count(series.length, 'series', 'series')} · ${count(books.length, 'book')}` : ' '}
+								actions={
+									<OptionsMenu>
+										{/* Desktop: the sort is in the toolbar */}
+										{!desktop && (
+											<SortItems
+												value={sort.by === MarkSort.Name ? 'name' : 'added'}
+												onChange={(value) => pick(value === 'name' ? MarkSort.Name : MarkSort.Added)}
+												divider={bookIds.length > 0 && !selection.selecting}
+											/>
+										)}
+										<SelectMenuItem selection={selection} allIds={bookIds} />
+									</OptionsMenu>
+								}
+							/>
+							{desktop && <BrowseToolbar fields={sorts} sort={sort} onSort={setSort} filter={filter} />}
+						</View>
+					}
+					empty={<Text className="px-2 text-foreground-muted">{filter.count || filter.params.search ? 'Nothing matches.' : titles[mark].empty}</Text>}
 					isLoading={query.isLoading}
 					hasNextPage={false}
 					isFetchingNextPage={false}

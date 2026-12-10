@@ -77,23 +77,43 @@ public class CollectionService : ContextService
     }
 
     /// <summary>The user's marked series and books, most recently marked first. Hidden books and series are left out.</summary>
-    public async Task<MarkedItemsDto> ListAsync<T>(Guid userId) where T : UserMark
+    public async Task<MarkedItemsDto> ListAsync<T>(Guid userId, MarkSort sort = MarkSort.Added, bool descending = true, BrowseFilter filter = null) where T : UserMark
     {
         var marks = _db.Set<T>().AsNoTracking().Where(x => x.UserId == userId);
 
-        var series = await (from mark in marks
-                            join item in _series.Visible() on mark.SeriesId equals item.Id
-                            orderby mark.CreatedAt descending
-                            select item)
-            .Select(SeriesService.ToRow).Select(x => x.Dto)
-            .ToListAsync();
+        var seriesQuery = from mark in marks
+                          join item in _series.Visible() on mark.SeriesId equals item.Id
+                          select new { mark.CreatedAt, Series = item };
+        var booksQuery = from mark in marks
+                         join book in _db.Books on mark.BookId equals book.Id
+                         select new { mark.CreatedAt, Book = book };
 
-        var books = await (from mark in marks
-                           join book in _db.Books on mark.BookId equals book.Id
-                           orderby mark.CreatedAt descending
-                           select book)
-            .Select(BookService.ToRow(userId)).Select(x => x.Dto)
-            .ToListAsync();
+        // Search and filters: a series matches when any of its books does
+        if (!SmartListFilter.IsEmpty(filter))
+        {
+            var condition = new SmartListFilter(_db, userId).Build(SmartListFilter.FromBrowse(filter));
+            seriesQuery = seriesQuery.Where(x => x.Series.Books.AsQueryable().Any(condition));
+            var matching = _db.Books.Where(condition).Select(x => x.Id);
+            booksQuery = booksQuery.Where(x => matching.Contains(x.Book.Id));
+        }
+
+        seriesQuery = (sort, descending) switch
+        {
+            (MarkSort.Name, false) => seriesQuery.OrderBy(x => x.Series.SortName),
+            (MarkSort.Name, true) => seriesQuery.OrderByDescending(x => x.Series.SortName),
+            (_, false) => seriesQuery.OrderBy(x => x.CreatedAt),
+            _ => seriesQuery.OrderByDescending(x => x.CreatedAt)
+        };
+        booksQuery = (sort, descending) switch
+        {
+            (MarkSort.Name, false) => booksQuery.OrderBy(x => x.Book.Metadata.SortTitle),
+            (MarkSort.Name, true) => booksQuery.OrderByDescending(x => x.Book.Metadata.SortTitle),
+            (_, false) => booksQuery.OrderBy(x => x.CreatedAt),
+            _ => booksQuery.OrderByDescending(x => x.CreatedAt)
+        };
+
+        var series = await seriesQuery.Select(x => x.Series).Select(SeriesService.ToRow).Select(x => x.Dto).ToListAsync();
+        var books = await booksQuery.Select(x => x.Book).Select(BookService.ToRow(userId)).Select(x => x.Dto).ToListAsync();
 
         return new MarkedItemsDto { Series = series, Books = books };
     }
