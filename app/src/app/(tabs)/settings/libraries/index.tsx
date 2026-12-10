@@ -21,14 +21,6 @@ export default function LibrariesScreen() {
 			title="Libraries"
 			backTo="/settings"
 			backLabel="Settings"
-			actions={
-				<Button variant="brand" size="sm" onPress={() => router.push('/settings/libraries/new')}>
-					<View className="flex-row items-center gap-1.5">
-						<Icon as={Plus} size={16} className="text-foreground-on-fill" />
-						<Text>Add</Text>
-					</View>
-				</Button>
-			}
 		>
 			{libraries.isLoading && <ActivityIndicator />}
 			{libraries.isError && <Text className="text-fill-danger">{errorMessage(libraries.error)}</Text>}
@@ -60,6 +52,13 @@ export default function LibrariesScreen() {
 						)
 					})}
 				</ListGroup>
+			)}
+			{/* Under the list, like Add user on the Users page */}
+			{!libraries.isLoading && (
+				<Button variant="outline" onPress={() => router.push('/settings/libraries/new')} className="flex-row gap-2 self-start">
+					<Icon as={Plus} size={18} className="text-foreground" />
+					<Text>Add library</Text>
+				</Button>
 			)}
 		</Screen>
 	)
