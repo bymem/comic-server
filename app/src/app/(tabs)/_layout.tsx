@@ -283,8 +283,8 @@ const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ 
 				{...props}
 				onPress={press}
 				aria-label={label}
-				// At the sidebar's foot, over its scrolling sections
-				style={{ position: 'absolute', left: 8, bottom: 8 }}
+				// At the sidebar's foot, over its scrolling sections (above them, or they take its clicks)
+				style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 1 }}
 				className={cn('squircle h-8 w-8 items-center justify-center rounded-lg', isFocused ? 'bg-background-surface-hover' : 'web:hover:bg-background-surface-hover')}
 			>
 				<Icon as={icon} size={16} className={color} />
