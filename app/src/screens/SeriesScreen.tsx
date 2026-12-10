@@ -5,8 +5,10 @@ import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { BookSort, type SeriesDetailDto, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
+import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { BookRow } from '~/components/browse/Rows'
 import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { OptionsMenu } from '~/components/browse/SortMenu'
@@ -18,13 +20,22 @@ import { confirm, showError } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useBrowseView } from '~/stores/browseView'
+
+const bookSorts: SortField<BookSort>[] = [
+	{ value: BookSort.Number, label: 'Number' },
+	{ value: BookSort.Title, label: 'Title' },
+	{ value: BookSort.Added, label: 'Date added', descending: true },
+]
 
 /** A series: its cover behind the page (clear at the top), title, "Continue", details, then its books in reading order. */
 export default function SeriesScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const series = useSeriesGet(id)
+	const { sort, setSort } = useSort(bookSorts, BookSort.Number)
+	const layout = useBrowseView((state) => state.layout)
 	const books = useBooksListInfinite(
-		{ seriesId: id, sort: BookSort.Number, limit: 60 },
+		{ seriesId: id, sort: sort.by, descending: sort.descending, limit: 60 },
 		{ query: { initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const items = books.data?.pages.flatMap((page) => page.items ?? []) ?? []
@@ -33,6 +44,7 @@ export default function SeriesScreen() {
 	const selection = useSelection()
 	const next = data?.continue
 	const desktop = useDesktopLayout()
+	const table = desktop && layout === 'table'
 
 	return (
 		<View className="flex-1">
@@ -41,7 +53,8 @@ export default function SeriesScreen() {
 					cover={data?.cover?.url}
 					items={items}
 					keyOf={(book) => book.id!}
-					renderItem={(book) => <BookCard book={book} />}
+					table={table}
+					renderItem={(book) => (table ? <BookRow book={book} /> : <BookCard book={book} />)}
 					header={
 						<View className="gap-5 pb-2">
 							<DetailTop
@@ -99,7 +112,13 @@ export default function SeriesScreen() {
 								)}
 							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{items.length > 0 && <Text className="text-2xl font-extrabold desktop:text-lg">Books</Text>}
+							{items.length > 0 && (
+								// Desktop: the heading with the toolbar (cover size, sort, grid/table) on its right
+								<View className="flex-row items-center">
+									<Text className="flex-1 text-2xl font-extrabold desktop:text-lg">Books</Text>
+									{desktop && <BrowseToolbar fields={bookSorts} sort={sort} onSort={setSort} />}
+								</View>
+							)}
 						</View>
 					}
 					isLoading={books.isLoading}

@@ -7,6 +7,9 @@ import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 
+/** The menu's width (w-60). */
+const menuWidth = 240
+
 /** Closes the open menu; menu items call it before their action. */
 const CloseContext = createContext(() => {})
 
@@ -42,9 +45,9 @@ export function MenuButton({ label, children, menu, size = 56, bare, className, 
 						setAnchor(
 							up
 								? { bottom: height - y + 8, left: Math.max(8, x) }
-								: // A bare row (the sidebar's account row) drops its menu from its left edge, so it stays on screen
+								: // A bare button drops its menu from its left edge, kept on screen
 									bare
-									? { top: y + h + 8, left: Math.max(8, x) }
+									? { top: y + h + 8, left: Math.max(8, Math.min(x, width - menuWidth - 8)) }
 									: { top: y + h + 8, right: Math.max(8, width - x - w) },
 						),
 					)

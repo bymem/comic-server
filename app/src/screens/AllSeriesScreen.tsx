@@ -1,13 +1,17 @@
 import type { Href } from 'expo-router'
-import { useState } from 'react'
+import { View } from 'react-native'
 
 import { SeriesSort, useSeriesListInfinite, useLibrariesList } from '~/api/generated'
+import { BrowseToolbar, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { SeriesCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { SeriesRow } from '~/components/browse/Rows'
 import { type SortValue, SortMenu } from '~/components/browse/SortMenu'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { count } from '~/lib/format'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useBrowseView } from '~/stores/browseView'
 
 type Props = {
 	/** The sort it opens with: Home's "New series" opens it newest first. */
@@ -16,13 +20,21 @@ type Props = {
 	backLabel: string
 }
 
+const sorts: SortField<SeriesSort>[] = [
+	{ value: SeriesSort.Name, label: 'Name' },
+	{ value: SeriesSort.Added, label: 'Date added', descending: true },
+]
+
 /** Every series in every library, as a cover grid: A–Z or newest first. */
 export default function AllSeriesScreen({ initialSort = 'name', backTo, backLabel }: Props) {
-	const [sort, setSort] = useState(initialSort)
+	const { sort, setSort, pick } = useSort(sorts, initialSort === 'added' ? SeriesSort.Added : SeriesSort.Name)
+	const desktop = useDesktopLayout()
+	const layout = useBrowseView((state) => state.layout)
+	const table = desktop && layout === 'table'
 	// Totals of every library the user can see (the list pages have no count of their own)
 	const libraries = useLibrariesList()
 	const series = useSeriesListInfinite(
-		{ sort: sort === 'name' ? SeriesSort.Name : SeriesSort.Added, descending: sort === 'added', limit: 60 },
+		{ sort: sort.by, descending: sort.descending, limit: 60 },
 		{ query: { initialPageParam: undefined, getNextPageParam: (page) => page.nextCursor ?? undefined } },
 	)
 	const items = series.data?.pages.flatMap((page) => page.items ?? []) ?? []
@@ -31,15 +43,19 @@ export default function AllSeriesScreen({ initialSort = 'name', backTo, backLabe
 		<CoverGrid
 			items={items}
 			keyOf={(item) => item.id!}
-			renderItem={(item) => <SeriesCard series={item} />}
+			table={table}
+			renderItem={(item) => (table ? <SeriesRow series={item} /> : <SeriesCard series={item} />)}
 			header={
-				<ScreenHeader
-					title="Series"
-					backTo={backTo}
-					backLabel={backLabel}
-					subtitle={libraries.data ? count(libraries.data.reduce((sum, library) => sum + (library.seriesCount ?? 0), 0), 'series', 'series') : ' '}
-					actions={<SortMenu value={sort} onChange={setSort} />}
-				/>
+				<View className="gap-4">
+					<ScreenHeader
+						title="Series"
+						backTo={backTo}
+						backLabel={backLabel}
+						subtitle={libraries.data ? count(libraries.data.reduce((sum, library) => sum + (library.seriesCount ?? 0), 0), 'series', 'series') : ' '}
+						actions={!desktop && <SortMenu value={sort.by === SeriesSort.Added ? 'added' : 'name'} onChange={(value) => pick(value === 'added' ? SeriesSort.Added : SeriesSort.Name)} />}
+					/>
+					{desktop && <BrowseToolbar fields={sorts} sort={sort} onSort={setSort} />}
+				</View>
 			}
 			empty={<Text className="p-2 text-foreground-muted">No series yet.</Text>}
 			isLoading={series.isLoading}

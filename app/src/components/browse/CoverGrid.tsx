@@ -28,14 +28,18 @@ type Props<T> = {
 	backdrop?: string | null
 	/** A cover behind the whole page (a series), instead of the backdrop or glow. */
 	cover?: string | null
+	/** One item per row (the desktop table view) instead of the grid's columns. */
+	table?: boolean
 }
 
 /**
  * A page that is one big recycling cover grid (FlashList), loading the next page as you near the end.
  * Smooth with thousands of items, since only visible cells are rendered.
  */
-export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh, fullWidth, backdrop, cover }: Props<T>) {
-	const { columns, padding, gap } = useGrid()
+export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, refreshing, onRefresh, fullWidth, backdrop, cover, table }: Props<T>) {
+	const grid = useGrid()
+	const { padding, gap } = grid
+	const columns = table ? 1 : grid.columns
 	const insets = useSafeAreaInsets()
 	const desktop = useDesktopLayout()
 	const inset = useSidebarInset()
@@ -54,7 +58,8 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 					data={items}
 					numColumns={columns}
 					keyExtractor={keyOf}
-					renderItem={({ item }) => <View style={{ padding: gap / 2 }}>{renderItem(item)}</View>}
+					// Table rows sit right under each other (their own border divides them)
+					renderItem={({ item }) => <View style={table ? { paddingHorizontal: gap / 2 } : { padding: gap / 2 }}>{renderItem(item)}</View>}
 					overrideItemLayout={
 						fullWidth
 							? (layout, item) => {

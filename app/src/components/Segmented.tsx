@@ -7,12 +7,14 @@ type Props<T extends string> = {
 	options: readonly { value: T; label: string }[]
 	value: T
 	onChange: (value: T) => void
+	/** Small, sized to its labels: a desktop top bar's tabs. */
+	compact?: boolean
 }
 
 /** A row of mutually exclusive options (e.g. library type). */
-export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
+export function Segmented<T extends string>({ options, value, onChange, compact }: Props<T>) {
 	return (
-		<View className="flex-row rounded-full bg-background-surface p-1">
+		<View className={cn('flex-row bg-background-surface', compact ? 'rounded-lg p-0.5' : 'rounded-full p-1')}>
 			{options.map((option) => {
 				const selected = option.value === value
 				return (
@@ -21,7 +23,11 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
 						role="radio"
 						aria-checked={selected}
 						onPress={() => onChange(option.value)}
-						className={cn('min-h-10 flex-1 items-center justify-center rounded-full px-1', selected && 'bg-white shadow-sm dark:bg-white/20')}
+						className={cn(
+							'items-center justify-center',
+							compact ? 'h-7 rounded-md px-3' : 'min-h-10 flex-1 rounded-full px-1',
+							selected && 'bg-white shadow-sm dark:bg-white/20',
+						)}
 					>
 						<Text size="sm" numberOfLines={1} className={cn('font-medium', !selected && 'text-foreground-muted')}>
 							{option.label}
