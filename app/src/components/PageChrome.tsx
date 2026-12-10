@@ -177,7 +177,7 @@ function DesktopBar({ store }: { store: HeaderStore }) {
 	// "Back" is the default label: no page name to show, so a back arrow instead
 	const parent = header?.backTo && header.backLabel && header.backLabel !== 'Back' ? header.backLabel : null
 	return (
-		<View style={[styles.bar, { left: inset, height: desktopBarHeight }]} className="flex-row items-center gap-1 border-b border-edge px-3">
+		<View style={[styles.bar, { left: inset, height: desktopBarHeight }]} className="flex-row items-center gap-1 px-3">
 			<Frosted glass className="absolute inset-0" />
 			<BarButton icon={PanelLeft} label="Show or hide the sidebar" onPress={toggleSidebar} />
 			{header?.backTo && !parent && <BarButton icon={ChevronLeft} label="Back" onPress={goBack} />}
