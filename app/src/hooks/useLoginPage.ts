@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
+
 /** No zooming while a login or first-run page is open (Safari zooms into fields and on taps); back to normal after. */
 export function useNoZoom() {
 	useEffect(() => {
@@ -42,8 +44,14 @@ export function useWebKeyboard() {
 	return keyboard
 }
 
-/** Web: a page's content only uses the height left with the browser's bars showing (Safari's floating bar covers the rest). */
-export const smallViewport = Platform.OS === 'web' ? { flexGrow: 0, minHeight: '100svh' as unknown as number } : {}
+/**
+ * Web: a page's content only uses the height left with the browser's bars showing (Safari's floating bar covers the rest).
+ * Not on desktop, where the page sits in a card (LoginFrame).
+ */
+export function useSmallViewport() {
+	const desktop = useDesktopLayout()
+	return Platform.OS === 'web' && !desktop ? { flexGrow: 0, minHeight: '100svh' as unknown as number } : {}
+}
 
 /** Extra room under the login pages' content in the home screen app, where it otherwise sits low by the home bar. */
 export const homeScreenLift = Platform.OS === 'web' && window.matchMedia('(display-mode: standalone)').matches ? 24 : 0
