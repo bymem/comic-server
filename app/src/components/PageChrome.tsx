@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
-import { type Href, router, useNavigation } from 'expo-router'
+import { type Href, router, useFocusEffect, useNavigation } from 'expo-router'
 import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
 import { createContext, type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react'
@@ -91,8 +91,16 @@ export function usePageChrome() {
 	// How far the page has scrolled, for layers that move with it without re-rendering (the page cover's shade)
 	const [scrollY] = useState(() => new RNAnimated.Value(0))
 	const lastY = useRef(0)
+	// While another page is on top, this one is hidden: its list then reports a scroll to the top, which isn't the reader's
+	const shown = useRef(true)
+	// The last position the list reported (to tell when putting the scroll back has worked)
+	const reported = useRef(0)
 	const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+		if (!shown.current) {
+			return
+		}
 		const y = event.nativeEvent.contentOffset.y
+		reported.current = y
 		scrollY.setValue(y)
 		// Only re-render when crossing the line, not on every scroll event
 		const past = y > 64
@@ -109,8 +117,45 @@ export function usePageChrome() {
 			tabBar.fold()
 		}
 	}, [scrollY])
-	return { store, setHeader: store.set, compact, onScroll, scrollY }
+
+	// Back to a page: it was kept but hidden meanwhile, and the browser drops a hidden list's scroll position.
+	// Put it back where it was (a fresh visit starts at the top: nothing scrolled yet)
+	const scrollRef = useRef<Scrollable>(null)
+	useFocusEffect(
+		useCallback(() => {
+			shown.current = true
+			const y = lastY.current
+			let frame = 0
+			if (y > 0) {
+				reported.current = -1
+				let tries = 0
+				const attempt = () => {
+					const list = scrollRef.current
+					if (list && 'scrollToOffset' in list) {
+						list.scrollToOffset({ offset: y, animated: false })
+					} else {
+						list?.scrollTo({ y, animated: false })
+					}
+					// The page may not be on screen yet (then it can't scroll): again next frame until the list reports it, ~0.5 s at most
+					frame = requestAnimationFrame(() => {
+						if (Math.abs(reported.current - y) > 1 && ++tries < 30) {
+							attempt()
+						}
+					})
+				}
+				attempt()
+			}
+			return () => {
+				cancelAnimationFrame(frame)
+				shown.current = false
+			}
+		}, []),
+	)
+	return { store, setHeader: store.set, compact, onScroll, scrollY, scrollRef }
 }
+
+/** A page's scrolling list: a ScrollView (Screen) or a FlashList (CoverGrid). */
+type Scrollable = { scrollTo: (options: { y: number; animated: boolean }) => void } | { scrollToOffset: (options: { offset: number; animated: boolean }) => void }
 
 /** How far the compact bar's fade runs below its row. */
 const barFade = 40

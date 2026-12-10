@@ -51,6 +51,7 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 				{/* Behind the list, fixed while the grid scrolls over it; toned down on desktop, which shows the cover as a card */}
 				{cover ? <PageCover url={cover} scrollY={chrome.scrollY} dim={desktop} /> : backdrop ? <Backdrop url={backdrop} /> : <Glow />}
 				<FlashList
+					ref={chrome.scrollRef as never}
 					onScroll={chrome.onScroll}
 					scrollEventThrottle={32}
 					// New column count = new layout

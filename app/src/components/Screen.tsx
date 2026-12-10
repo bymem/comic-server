@@ -88,6 +88,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 			<View className="flex-1 bg-background">
 				{cover && <PageCover url={cover} scrollY={chrome.scrollY} dim={dimCover} />}
 				<ScrollView
+					ref={chrome.scrollRef as never}
 					className="flex-1"
 					// Phones: room below the content for the floating tab bar
 					// Desktop: below the top bar and clear of the floating sidebar (the background runs under both)
