@@ -1,17 +1,19 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { type Href, router, useNavigation } from 'expo-router'
-import { ChevronLeft } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
 import { createContext, type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import { Animated as RNAnimated, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { Frosted } from '~/components/Frosted'
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
-import { useControlSize } from '~/lib/useDesktopLayout'
+import { useControlSize, useDesktopLayout } from '~/lib/useDesktopLayout'
+import { useSidebar, useSidebarInset } from '~/stores/sidebar'
 import { useTabBar } from '~/stores/tabBar'
 
 /** Same as --background in global.css, for gradients drawn in JS. */
@@ -24,7 +26,7 @@ export function usePageBackground() {
 }
 
 /** What the compact bar shows: set by the page's ScreenHeader. */
-export type HeaderInfo = { title: string; backTo?: Href; backLabel?: string; actions?: ReactNode }
+export type HeaderInfo = { title: string; subtitle?: string; backTo?: Href; backLabel?: string; actions?: ReactNode }
 
 /**
  * Holds the page's header info for its compact bar. ScreenHeader sends it on every render (so the
@@ -119,6 +121,14 @@ const barFade = 40
  * buttons on the right, over the page colour fading out downwards (the content scrolls softly under it).
  */
 export function CompactBar({ store, visible }: { store: HeaderStore; visible: boolean }) {
+	const desktop = useDesktopLayout()
+	if (desktop) {
+		return <DesktopBar store={store} />
+	}
+	return <TouchCompactBar store={store} visible={visible} />
+}
+
+function TouchCompactBar({ store, visible }: { store: HeaderStore; visible: boolean }) {
 	const insets = useSafeAreaInsets()
 	const { colorScheme } = useColorScheme()
 	const header = useSyncExternalStore(store.subscribe, store.get, store.get)
@@ -149,6 +159,59 @@ export function CompactBar({ store, visible }: { store: HeaderStore; visible: bo
 				</View>
 			</View>
 		</Animated.View>
+	)
+}
+
+/** Desktop: the top bar's height; pages start their content below it. */
+export const desktopBarHeight = 48
+
+/**
+ * Desktop (Stump-like): a slim glass bar across the top of every page, always there: the sidebar button,
+ * a breadcrumb (the page it came from › this page, the first a link back) and the page's buttons on the right.
+ */
+function DesktopBar({ store }: { store: HeaderStore }) {
+	const header = useSyncExternalStore(store.subscribe, store.get, store.get)
+	const inset = useSidebarInset()
+	const toggleSidebar = useSidebar((state) => state.toggle)
+	const goBack = useGoBack(header?.backTo)
+	// "Back" is the default label: no page name to show, so a back arrow instead
+	const parent = header?.backTo && header.backLabel && header.backLabel !== 'Back' ? header.backLabel : null
+	return (
+		<View style={[styles.bar, { left: inset, height: desktopBarHeight }]} className="flex-row items-center gap-1 border-b border-edge px-3">
+			<Frosted glass className="absolute inset-0" />
+			<BarButton icon={PanelLeft} label="Show or hide the sidebar" onPress={toggleSidebar} />
+			{header?.backTo && !parent && <BarButton icon={ChevronLeft} label="Back" onPress={goBack} />}
+			<View className="ml-1 shrink flex-row items-center gap-1.5">
+				{parent && (
+					<>
+						<Pressable onPress={goBack} role="link" className="web:hover:opacity-80">
+							<Text size="sm" numberOfLines={1} className="text-foreground-muted">
+								{parent}
+							</Text>
+						</Pressable>
+						<Icon as={ChevronRight} size={14} className="text-foreground-muted" />
+					</>
+				)}
+				<Text size="sm" numberOfLines={1} className="shrink font-medium">
+					{header?.title}
+				</Text>
+				{!!header?.subtitle && (
+					<Text size="xs" numberOfLines={1} className="ml-2 text-foreground-muted">
+						{header.subtitle}
+					</Text>
+				)}
+			</View>
+			<View className="flex-1 flex-row items-center justify-end">{header?.actions}</View>
+		</View>
+	)
+}
+
+/** A small square icon button in the desktop top bar. */
+function BarButton({ icon, label, onPress }: { icon: typeof PanelLeft; label: string; onPress: () => void }) {
+	return (
+		<Pressable onPress={onPress} aria-label={label} role="button" className="squircle h-8 w-8 items-center justify-center rounded-md web:hover:bg-background-surface-hover">
+			<Icon as={icon} size={16} className="text-foreground-muted" />
+		</Pressable>
 	)
 }
 

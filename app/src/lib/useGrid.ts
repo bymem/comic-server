@@ -1,9 +1,7 @@
 import { useWindowDimensions } from 'react-native'
 
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
-
-/** Sidebar width in the desktop layout, with its 8px inset (see (tabs)/_layout.tsx). */
-const sidebarWidth = 232
+import { useSidebarInset } from '~/stores/sidebar'
 
 /**
  * Columns for cover grids: as many as fit at a minimum cover width — phones get 2, iPads 4–6,
@@ -12,7 +10,7 @@ const sidebarWidth = 232
 export function useGrid() {
 	const { width } = useWindowDimensions()
 	const desktop = useDesktopLayout()
-	const contentWidth = width - (desktop ? sidebarWidth : 0)
+	const contentWidth = width - useSidebarInset()
 	// Desktop: the page's 20 px padding and closer covers, as dense as desktop apps
 	const padding = desktop ? 20 : contentWidth >= 640 ? 24 : 20
 	const gap = desktop ? 12 : contentWidth >= 640 ? 16 : 12

@@ -22,7 +22,7 @@ type Props = {
 	/** The button is `children` as they are, no circle (the desktop sidebar's account row), styled by `className`. */
 	bare?: boolean
 	className?: string
-	/** The menu opens upwards from the button's left edge (a button at the foot of the screen). */
+	/** The menu opens upwards from the button's left edge (a button at the foot of the screen). A bare button's menu drops from its left edge. */
 	up?: boolean
 }
 
@@ -39,7 +39,14 @@ export function MenuButton({ label, children, menu, size = 56, bare, className, 
 			<Pressable
 				onPress={() => {
 					button.current?.measureInWindow((x, y, w, h) =>
-						setAnchor(up ? { bottom: height - y + 8, left: Math.max(8, x) } : { top: y + h + 8, right: Math.max(8, width - x - w) }),
+						setAnchor(
+							up
+								? { bottom: height - y + 8, left: Math.max(8, x) }
+								: // A bare row (the sidebar's account row) drops its menu from its left edge, so it stays on screen
+									bare
+									? { top: y + h + 8, left: Math.max(8, x) }
+									: { top: y + h + 8, right: Math.max(8, width - x - w) },
+						),
 					)
 					setOpen(true)
 				}}

@@ -59,21 +59,26 @@ export default function HomeScreen() {
 	const scanning = !empty && books.data?.items?.length === 0
 
 	return (
-		// No title: a greeting and the account avatar are the top (on desktop the sidebar has the avatar); no compact bar when scrolled
+		// No title: a greeting and the account avatar are the top; no compact bar when scrolled.
+		// Desktop: "Home" in the top bar (the sidebar has the avatar), the Continue reading link on its right
 		<Screen
-			title=""
+			title={desktop ? 'Home' : ''}
 			actions={
-				<View className="flex-1 flex-row items-center gap-2">
-					{/* The greeting with its link right after it, on one baseline; the avatar on the far right */}
-					<View className="flex-1 flex-row items-baseline gap-2">
-						<Text className="shrink text-lg font-extrabold tablet:text-2xl desktop:text-xl" numberOfLines={1}>
-							{greeting()}
-						</Text>
-						{/* The hero below is the books being read: this opens all of them */}
-						{readingBooks.length > 0 && <MoreLink label="Continue reading" onPress={() => router.push('/continue')} />}
+				desktop ? (
+					readingBooks.length > 0 && <MoreLink label="Continue reading" onPress={() => router.push('/continue')} />
+				) : (
+					<View className="flex-1 flex-row items-center gap-2">
+						{/* The greeting with its link right after it, on one baseline; the avatar on the far right */}
+						<View className="flex-1 flex-row items-baseline gap-2">
+							<Text className="shrink text-lg font-extrabold tablet:text-2xl desktop:text-xl" numberOfLines={1}>
+								{greeting()}
+							</Text>
+							{/* The hero below is the books being read: this opens all of them */}
+							{readingBooks.length > 0 && <MoreLink label="Continue reading" onPress={() => router.push('/continue')} />}
+						</View>
+						<AccountMenu />
 					</View>
-					{!desktop && <AccountMenu />}
-				</View>
+				)
 			}
 			backdrop={active?.thumbnail?.url}
 			wide

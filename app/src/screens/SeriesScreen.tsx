@@ -77,6 +77,7 @@ export default function SeriesScreen() {
 										title=""
 										compactTitle={data?.name ?? ''}
 										backTo={href.root}
+										backLabel={href.root === '/lists' ? 'Lists' : href.root === '/' ? 'Home' : 'Library'}
 										actions={
 											data && (
 												<OptionsMenu>

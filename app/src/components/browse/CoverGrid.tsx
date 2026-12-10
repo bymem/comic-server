@@ -3,9 +3,10 @@ import type { ReactElement } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Backdrop, CompactBar, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
+import { Backdrop, CompactBar, desktopBarHeight, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
+import { useSidebarInset } from '~/stores/sidebar'
 
 type Props<T> = {
 	items: T[]
@@ -37,6 +38,7 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 	const { columns, padding, gap } = useGrid()
 	const insets = useSafeAreaInsets()
 	const desktop = useDesktopLayout()
+	const inset = useSidebarInset()
 	const chrome = usePageChrome()
 
 	return (
@@ -72,7 +74,9 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 					onRefresh={onRefresh}
 					contentContainerStyle={{
 						padding: padding - gap / 2,
-						paddingTop: insets.top + padding - gap / 2,
+						// Desktop: below the top bar and clear of the floating sidebar (the background runs under both)
+						paddingTop: (desktop ? desktopBarHeight : insets.top) + padding - gap / 2,
+						paddingLeft: inset + padding - gap / 2,
 						// Phones: room below the grid for the floating tab bar
 						paddingBottom: desktop ? padding : insets.bottom + 88,
 					}}

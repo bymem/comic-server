@@ -3,10 +3,11 @@ import { type ReactNode, useContext, useEffect } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Backdrop, BackButton, CompactBar, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
+import { Backdrop, BackButton, CompactBar, desktopBarHeight, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
 import { Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
+import { useSidebarInset } from '~/stores/sidebar'
 
 type Props = {
 	title: string
@@ -30,23 +31,12 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 	const desktop = useDesktopLayout()
 	useEffect(() => {
 		// Every render, so the bar's copy of the actions stays current (only the bar re-renders)
-		setHeader?.({ title: barTitle, backTo, backLabel, actions })
+		setHeader?.({ title: barTitle, subtitle, backTo, backLabel, actions })
 	})
 
-	// Desktop (Stump-like): one slim row: back button, title and subtitle, the actions on the right
+	// Desktop (Stump-like): the title, back link and buttons are in the page's top bar (PageChrome)
 	if (desktop) {
-		return (
-			<View className="min-h-9 flex-row items-center gap-3">
-				{backTo && <BackButton backTo={backTo} label={backLabel} size={40} />}
-				{!!title && (
-					<View className="flex-1 shrink">
-						<Text className="text-3xl font-extrabold desktop:text-xl">{title}</Text>
-						{!!subtitle && <Text className="text-foreground-muted">{subtitle}</Text>}
-					</View>
-				)}
-				<View className={cn('flex-row justify-end', !title && 'flex-1')}>{actions}</View>
-			</View>
-		)
+		return null
 	}
 
 	return (
@@ -90,6 +80,7 @@ type ScreenProps = Props & {
 export function Screen({ children, onRefresh, refreshing = false, wide, backdrop, cover, dimCover, ...header }: ScreenProps) {
 	const insets = useSafeAreaInsets()
 	const desktop = useDesktopLayout()
+	const inset = useSidebarInset()
 	const chrome = usePageChrome()
 
 	return (
@@ -99,7 +90,8 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 				<ScrollView
 					className="flex-1"
 					// Phones: room below the content for the floating tab bar
-					contentContainerStyle={{ paddingTop: insets.top, paddingBottom: desktop ? 0 : insets.bottom + 88 }}
+					// Desktop: below the top bar and clear of the floating sidebar (the background runs under both)
+					contentContainerStyle={desktop ? { paddingTop: desktopBarHeight, paddingLeft: inset } : { paddingTop: insets.top, paddingBottom: insets.bottom + 88 }}
 					keyboardShouldPersistTaps="handled"
 					onScroll={chrome.onScroll}
 					scrollEventThrottle={32}

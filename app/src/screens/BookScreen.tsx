@@ -59,6 +59,7 @@ export default function BookScreen() {
 			title=""
 			compactTitle={data?.title ?? ''}
 			backTo={data ? href.series(data.seriesId!) : href.root}
+			backLabel={data?.seriesName ?? undefined}
 			cover={data?.thumbnail?.url}
 			dimCover
 			// Desktop: cover and details side by side, using the width

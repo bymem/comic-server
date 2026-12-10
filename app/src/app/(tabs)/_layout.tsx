@@ -1,12 +1,12 @@
 import { type Href, router, usePathname } from 'expo-router'
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
-import { House, Library, LibraryBig, ListOrdered, type LucideIcon, Search, Settings } from 'lucide-react-native'
-import { type ComponentRef, createContext, forwardRef, useContext, useEffect } from 'react'
-import { Pressable, View, useWindowDimensions } from 'react-native'
+import { BookmarkPlus, ChevronDown, ChevronUp, Heart, House, Library, LibraryBig, ListOrdered, type LucideIcon, Search, Settings, Sparkles } from 'lucide-react-native'
+import { type ComponentRef, createContext, forwardRef, useContext, useEffect, useState } from 'react'
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { useLibrariesList } from '~/api/generated'
+import { useLibrariesList, useReadingListsList, useSmartListsList } from '~/api/generated'
 import { Frosted } from '~/components/Frosted'
 import { AccountMenu } from '~/components/home/AccountMenu'
 import { FrostedCircle } from '~/components/FrostedCircle'
@@ -15,7 +15,9 @@ import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useKeyboardShortcuts } from '~/lib/useKeyboardShortcuts'
 import { cn } from '~/lib/utils'
+import { useAuthStore } from '~/stores/auth'
 import { useSearchOverlay } from '~/stores/searchOverlay'
+import { useSidebar } from '~/stores/sidebar'
 import { useTabBar } from '~/stores/tabBar'
 
 const tabs = [
@@ -32,6 +34,7 @@ const tabs = [
  */
 export default function TabsLayout() {
 	const desktop = useDesktopLayout()
+	const sidebarHidden = useSidebar((state) => state.hidden)
 	const insets = useSafeAreaInsets()
 	useKeyboardShortcuts()
 
@@ -43,29 +46,30 @@ export default function TabsLayout() {
 
 	if (desktop) {
 		return (
-			<Tabs style={{ flex: 1, flexDirection: 'row-reverse' }}>
-				<View style={{ flex: 1 }}>
-					<TabSlot style={{ flex: 1 }} />
-					<SearchOverlay />
-				</View>
+			<Tabs style={{ flex: 1 }}>
+				{/* The pages use the window's whole width (their background runs under the sidebar); they keep their content clear of it */}
+				<TabSlot style={{ flex: 1 }} />
 				<TabList asChild>
-					{/* Triggers must be direct children of this view, or expo-router doesn't find the routes */}
-					{/* Floating: a panel inset from the window's edges, the page beside it (Stump-like) */}
+					{/* Triggers must be direct children of this view, or expo-router doesn't find the routes.
+					    Hidden (not removed) when put away: expo-router needs the tab list mounted */}
 					<View
-						className="squircle m-2 mr-0 w-56 gap-0.5 rounded-xl border border-edge bg-sidebar p-2"
-						style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch' }}
+						className="squircle absolute bottom-2 left-2 top-2 w-56 gap-0.5 overflow-hidden rounded-xl border border-edge p-2"
+						style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch', display: sidebarHidden ? 'none' : 'flex' }}
 					>
-						<Text className="mb-3 px-2.5 pt-1.5 text-lg font-extrabold text-foreground-brand desktop:text-lg">Comic Server</Text>
+						{/* Glass, like the phone tab bar: the page's colours glow through */}
+						<Frosted glass className="absolute inset-0" />
+						<AccountMenu sidebar />
 						<SidebarSearch onPress={showSearch} />
 						{tabs.map((tab) => (
 							<TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-								<TabButton label={tab.label} icon={tab.icon} desktop rootHref={tab.href} />
+								{/* Library and Lists are sections below instead; Settings is the cog at the foot */}
+								<TabButton label={tab.label} icon={tab.icon} desktop rootHref={tab.href} variant={tab.name === '(home)' ? 'row' : tab.name === 'settings' ? 'cog' : 'hidden'} />
 							</TabTrigger>
 						))}
-						<SidebarLibraries />
-						<AccountMenu sidebar />
+						<SidebarSections />
 					</View>
 				</TabList>
+				<SearchOverlay />
 			</Tabs>
 		)
 	}
@@ -153,7 +157,7 @@ function usePhoneTabBar() {
 /** Desktop sidebar: opens the search overlay; shows the `/` shortcut. */
 function SidebarSearch({ onPress }: { onPress: () => void }) {
 	return (
-		<Pressable onPress={onPress} role="button" aria-label="Search" className="squircle mb-2 h-8 flex-row items-center gap-2.5 rounded-lg border border-edge bg-background-surface px-2.5 web:hover:border-edge-brand">
+		<Pressable onPress={onPress} role="button" aria-label="Search" className="squircle my-2 h-8 flex-row items-center gap-2.5 rounded-lg border border-edge bg-background-surface px-2.5 web:hover:border-edge-brand">
 			<Icon as={Search} size={15} className="text-foreground-muted" />
 			<Text size="sm" className="flex-1 text-foreground-muted">
 				Search
@@ -167,36 +171,84 @@ function SidebarSearch({ onPress }: { onPress: () => void }) {
 	)
 }
 
-/** Desktop sidebar: a Libraries section under the main links, each library one click away. */
-function SidebarLibraries() {
+/**
+ * Desktop sidebar, like Stump: folding sections under Home. Libraries (each library; admins can add one)
+ * and Lists (Favorites, Want to read, smart lists and reading lists; a new smart list). Scrolls when long.
+ */
+function SidebarSections() {
 	const libraries = useLibrariesList()
-	const pathname = usePathname()
-	if (!libraries.data?.length) {
-		return null
-	}
-
+	const readingLists = useReadingListsList()
+	const smartLists = useSmartListsList()
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	return (
-		<View className="mt-4 gap-0.5">
-			<Text size="xs" className="mb-1 px-2.5 font-semibold uppercase tracking-wider text-foreground-muted">
-				Libraries
-			</Text>
-			{libraries.data.map((library) => {
-				const active = pathname.startsWith(`/library/${library.id}`)
-				return (
-					<Pressable
-						key={library.id}
-						onPress={() => router.navigate(`/library/${library.id}` as Href)}
-						role="link"
-						className={cn('squircle h-8 flex-row items-center gap-2.5 rounded-lg px-2.5', active ? 'bg-background-surface-hover' : 'web:hover:bg-background-surface-hover')}
-					>
-						<Icon as={Library} size={16} className={active ? 'text-foreground-brand' : 'text-foreground-muted'} />
-						<Text size="sm" numberOfLines={1} className={cn('flex-1', active ? 'font-medium text-foreground' : 'text-foreground-muted')}>
-							{library.name}
-						</Text>
-					</Pressable>
-				)
-			})}
+		<ScrollView className="-mx-2 flex-1" contentContainerClassName="gap-4 px-2 pb-12 pt-4" showsVerticalScrollIndicator={false}>
+			<SidebarSection title="Libraries">
+				{libraries.data?.map((library) => (
+					<SidebarLink key={library.id} href={`/library/${library.id}`} icon={Library} label={library.name ?? ''} />
+				))}
+				{isAdmin && <SidebarCreate label="Create library" href="/settings/libraries/new" />}
+			</SidebarSection>
+			<SidebarSection title="Lists">
+				<SidebarLink href="/lists/favorites" icon={Heart} label="Favorites" />
+				<SidebarLink href="/lists/want-to-read" icon={BookmarkPlus} label="Want to read" />
+				{smartLists.data?.map((list) => (
+					<SidebarLink key={list.id} href={`/lists/smart/${list.id}`} icon={Sparkles} label={list.name ?? ''} />
+				))}
+				{readingLists.data?.map((list) => (
+					<SidebarLink key={list.id} href={`/lists/reading-list/${list.id}`} icon={ListOrdered} label={list.name ?? ''} />
+				))}
+				<SidebarCreate label="Create smart list" href="/lists/smart/new" />
+			</SidebarSection>
+		</ScrollView>
+	)
+}
+
+/** A sidebar heading that folds its links away (a chevron on the right). */
+function SidebarSection({ title, children }: { title: string; children: React.ReactNode }) {
+	const [open, setOpen] = useState(true)
+	return (
+		<View className="gap-0.5">
+			<Pressable onPress={() => setOpen(!open)} role="button" aria-expanded={open} className="mb-1 flex-row items-center px-2.5 web:hover:opacity-80">
+				<Text size="xs" className="flex-1 font-semibold uppercase tracking-wider text-foreground-muted">
+					{title}
+				</Text>
+				<Icon as={open ? ChevronUp : ChevronDown} size={14} className="text-foreground-muted" />
+			</Pressable>
+			{open && children}
 		</View>
+	)
+}
+
+/** One link in a sidebar section; highlighted while on its page or below it. */
+function SidebarLink({ href, icon, label }: { href: string; icon: LucideIcon; label: string }) {
+	const pathname = usePathname()
+	const active = pathname === href || pathname.startsWith(`${href}/`)
+	return (
+		<Pressable
+			onPress={() => router.navigate(href as Href)}
+			role="link"
+			className={cn('squircle h-8 flex-row items-center gap-2.5 rounded-lg px-2.5', active ? 'bg-background-surface-hover' : 'web:hover:bg-background-surface-hover')}
+		>
+			<Icon as={icon} size={16} className={active ? 'text-foreground-brand' : 'text-foreground-muted'} />
+			<Text size="sm" numberOfLines={1} className={cn('flex-1', active ? 'font-medium text-foreground' : 'text-foreground-muted')}>
+				{label}
+			</Text>
+		</Pressable>
+	)
+}
+
+/** A dashed "Create …" button at the end of a sidebar section. */
+function SidebarCreate({ label, href }: { label: string; href: string }) {
+	return (
+		<Pressable
+			onPress={() => router.navigate(href as Href)}
+			role="link"
+			className="squircle mt-1 h-8 items-center justify-center rounded-lg border border-dashed border-edge web:hover:bg-background-surface-hover"
+		>
+			<Text size="sm" className="text-foreground-muted">
+				{label}
+			</Text>
+		</Pressable>
 	)
 }
 
@@ -206,9 +258,11 @@ type TabButtonProps = TabTriggerSlotProps & {
 	label: string
 	icon: LucideIcon
 	desktop: boolean
+	/** Desktop: a sidebar row, the cog at the sidebar's foot (Settings), or not shown (a section instead). */
+	variant?: 'row' | 'cog' | 'hidden'
 }
 
-const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ rootHref, label, icon, desktop, isFocused, onPress, ...props }, ref) => {
+const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ rootHref, label, icon, desktop, variant = 'row', isFocused, onPress, ...props }, ref) => {
 	const press: typeof onPress = (event) => {
 		if (isFocused) {
 			router.dismissTo(rootHref)
@@ -217,6 +271,26 @@ const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ 
 		}
 	}
 	const color = isFocused ? 'text-foreground-brand' : 'text-foreground-muted'
+
+	if (desktop && variant === 'hidden') {
+		return <Pressable ref={ref} {...props} style={{ display: 'none' }} />
+	}
+
+	if (desktop && variant === 'cog') {
+		return (
+			<Pressable
+				ref={ref}
+				{...props}
+				onPress={press}
+				aria-label={label}
+				// At the sidebar's foot, over its scrolling sections
+				style={{ position: 'absolute', left: 8, bottom: 8 }}
+				className={cn('squircle h-8 w-8 items-center justify-center rounded-lg', isFocused ? 'bg-background-surface-hover' : 'web:hover:bg-background-surface-hover')}
+			>
+				<Icon as={icon} size={16} className={color} />
+			</Pressable>
+		)
+	}
 
 	if (desktop) {
 		return (
