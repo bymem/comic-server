@@ -2,8 +2,8 @@ import { useWindowDimensions } from 'react-native'
 
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 
-/** Sidebar width in the desktop layout (see (tabs)/_layout.tsx). */
-const sidebarWidth = 224
+/** Sidebar width in the desktop layout, with its 8px inset (see (tabs)/_layout.tsx). */
+const sidebarWidth = 232
 
 /**
  * Columns for cover grids: as many as fit at a minimum cover width — phones get 2, iPads 4–6,

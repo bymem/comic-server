@@ -23,7 +23,7 @@ export function AccountMenu({ sidebar }: { sidebar?: boolean }) {
 			label="Account"
 			bare={sidebar}
 			up={sidebar}
-			className={sidebar ? 'squircle mt-auto rounded-lg px-3 py-2 web:hover:bg-background-surface-hover' : undefined}
+			className={sidebar ? 'squircle mt-auto rounded-lg px-2.5 py-1.5 web:hover:bg-background-surface-hover' : undefined}
 			menu={
 				<>
 					<View className="flex-row items-center gap-3 px-3 py-2.5">
@@ -42,7 +42,7 @@ export function AccountMenu({ sidebar }: { sidebar?: boolean }) {
 		>
 			{sidebar ? (
 				<>
-					<Avatar user={user} size={28} />
+					<Avatar user={user} size={24} />
 					<Text size="sm" numberOfLines={1} className="flex-1 font-medium">
 						{user.username}
 					</Text>

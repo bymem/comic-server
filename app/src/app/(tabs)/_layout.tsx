@@ -1,6 +1,6 @@
 import { type Href, router, usePathname } from 'expo-router'
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
-import { House, LibraryBig, ListOrdered, type LucideIcon, Search, Settings } from 'lucide-react-native'
+import { House, Library, LibraryBig, ListOrdered, type LucideIcon, Search, Settings } from 'lucide-react-native'
 import { type ComponentRef, createContext, forwardRef, useContext, useEffect } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -50,15 +50,19 @@ export default function TabsLayout() {
 				</View>
 				<TabList asChild>
 					{/* Triggers must be direct children of this view, or expo-router doesn't find the routes */}
-					<View className="w-56 gap-1 border-r border-edge bg-sidebar p-3" style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch' }}>
-						<Text className="mb-4 px-3 pt-2 text-xl font-extrabold text-foreground-brand">Comic Server</Text>
+					{/* Floating: a panel inset from the window's edges, the page beside it (Stump-like) */}
+					<View
+						className="squircle m-2 mr-0 w-56 gap-0.5 rounded-xl border border-edge bg-sidebar p-2"
+						style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch' }}
+					>
+						<Text className="mb-3 px-2.5 pt-1.5 text-lg font-extrabold text-foreground-brand desktop:text-lg">Comic Server</Text>
 						<SidebarSearch onPress={showSearch} />
-						{tabs.map((tab) => [
+						{tabs.map((tab) => (
 							<TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
 								<TabButton label={tab.label} icon={tab.icon} desktop rootHref={tab.href} />
-							</TabTrigger>,
-							tab.name === 'library' && <SidebarLibraries key="libraries" />,
-						])}
+							</TabTrigger>
+						))}
+						<SidebarLibraries />
 						<AccountMenu sidebar />
 					</View>
 				</TabList>
@@ -149,8 +153,8 @@ function usePhoneTabBar() {
 /** Desktop sidebar: opens the search overlay; shows the `/` shortcut. */
 function SidebarSearch({ onPress }: { onPress: () => void }) {
 	return (
-		<Pressable onPress={onPress} role="button" aria-label="Search" className="squircle mb-2 flex-row items-center gap-3 rounded-full border border-edge bg-background-surface px-3 py-2 web:hover:border-edge-brand">
-			<Icon as={Search} size={16} className="text-foreground-muted" />
+		<Pressable onPress={onPress} role="button" aria-label="Search" className="squircle mb-2 h-8 flex-row items-center gap-2.5 rounded-lg border border-edge bg-background-surface px-2.5 web:hover:border-edge-brand">
+			<Icon as={Search} size={15} className="text-foreground-muted" />
 			<Text size="sm" className="flex-1 text-foreground-muted">
 				Search
 			</Text>
@@ -163,7 +167,7 @@ function SidebarSearch({ onPress }: { onPress: () => void }) {
 	)
 }
 
-/** Desktop sidebar: each library under Library, one click away. */
+/** Desktop sidebar: a Libraries section under the main links, each library one click away. */
 function SidebarLibraries() {
 	const libraries = useLibrariesList()
 	const pathname = usePathname()
@@ -172,17 +176,21 @@ function SidebarLibraries() {
 	}
 
 	return (
-		<View className="mb-1 ml-5 gap-0.5 border-l border-edge pl-2">
+		<View className="mt-4 gap-0.5">
+			<Text size="xs" className="mb-1 px-2.5 font-semibold uppercase tracking-wider text-foreground-muted">
+				Libraries
+			</Text>
 			{libraries.data.map((library) => {
-				const active = pathname === `/library/${library.id}`
+				const active = pathname.startsWith(`/library/${library.id}`)
 				return (
 					<Pressable
 						key={library.id}
 						onPress={() => router.navigate(`/library/${library.id}` as Href)}
 						role="link"
-						className={cn('squircle rounded-md px-3 py-1.5', active ? 'bg-background-surface-hover' : 'web:hover:bg-background-surface-hover')}
+						className={cn('squircle h-8 flex-row items-center gap-2.5 rounded-lg px-2.5', active ? 'bg-background-surface-hover' : 'web:hover:bg-background-surface-hover')}
 					>
-						<Text size="sm" numberOfLines={1} className={active ? 'text-foreground' : 'text-foreground-muted'}>
+						<Icon as={Library} size={16} className={active ? 'text-foreground-brand' : 'text-foreground-muted'} />
+						<Text size="sm" numberOfLines={1} className={cn('flex-1', active ? 'font-medium text-foreground' : 'text-foreground-muted')}>
 							{library.name}
 						</Text>
 					</Pressable>
@@ -219,11 +227,11 @@ const TabButton = forwardRef<ComponentRef<typeof Pressable>, TabButtonProps>(({ 
 				// TabTrigger passes an inline row/space-between style, which beats classes on web
 				style={{ justifyContent: 'flex-start' }}
 				className={cn(
-					'squircle flex-row items-center gap-3 rounded-lg px-3 py-2',
+					'squircle h-8 flex-row items-center gap-2.5 rounded-lg px-2.5',
 					isFocused ? 'bg-background-surface-hover' : 'web:hover:bg-background-surface-hover',
 				)}
 			>
-				<Icon as={icon} size={18} className={color} />
+				<Icon as={icon} size={16} className={color} />
 				<Text size="sm" className={cn('font-medium', isFocused ? 'text-foreground' : 'text-foreground-muted')}>
 					{label}
 				</Text>
