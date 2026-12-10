@@ -5,8 +5,10 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { type BookDetailDto, BookKind, collectionsBatch, useBooksGet } from '~/api/generated'
+import { type BookDetailDto, BookKind, BookSort, collectionsBatch, useBooksGet, useBooksList } from '~/api/generated'
+import { BookCard } from '~/components/browse/Cards'
 import { readingPercentage } from '~/components/browse/Cover'
+import { CoverRow } from '~/components/browse/CoverRow'
 import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
@@ -116,10 +118,27 @@ export default function BookScreen() {
 						{!!creators(data) && <DetailLine>By {creators(data)}</DetailLine>}
 						<GenrePills genres={data.genres} />
 					</DetailTop>
+					{desktop && <SeriesBooksRow book={data} />}
 					{picking && <ReadingListPicker bookIds={[data.id!]} onClose={() => setPicking(false)} />}
 				</>
 			)}
 		</Screen>
+	)
+}
+
+/** Desktop (Stump-like): the other books in this book's series, as a row under the details. */
+function SeriesBooksRow({ book }: { book: BookDetailDto }) {
+	const href = useBrowseHref()
+	const books = useBooksList({ seriesId: book.seriesId!, sort: BookSort.Number, limit: 60 })
+	const others = books.data?.items?.filter((item) => item.id !== book.id) ?? []
+	return (
+		<CoverRow
+			title={`More in ${book.seriesName}`}
+			onTitlePress={() => router.push(href.series(book.seriesId!))}
+			items={others}
+			keyOf={(item) => item.id!}
+			renderItem={(item, width) => <BookCard book={item} width={width} />}
+		/>
 	)
 }
 
