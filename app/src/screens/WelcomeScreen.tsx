@@ -12,7 +12,7 @@ import { type PinResult, PinPad } from '~/components/PinPad'
 import { Button, Icon, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { webDeviceName } from '~/lib/deviceName'
-import { homeScreenLift, useNoZoom, useSmallViewport } from '~/hooks/useLoginPage'
+import { useLoginLift, useNoZoom, useSmallViewport } from '~/hooks/useLoginPage'
 import { installId } from '~/lib/installId'
 import { useAuthStore } from '~/stores/auth'
 
@@ -34,6 +34,7 @@ export function WelcomeScreen() {
 
 	useNoZoom()
 	const smallViewport = useSmallViewport()
+	const lift = useLoginLift()
 
 	const pick = async (user: DeviceUserDto) => {
 		if (editing) {
@@ -53,7 +54,7 @@ export function WelcomeScreen() {
 					contentContainerStyle={{
 						flexGrow: 1,
 						justifyContent: 'flex-end',
-						paddingBottom: Math.max(insets.bottom, 12) + homeScreenLift,
+						paddingBottom: Math.max(insets.bottom, 12) + lift,
 						// Safari's floating bottom bar mustn't cover Edit on first load (the collage still fills the screen)
 						...smallViewport,
 					}}

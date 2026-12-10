@@ -12,11 +12,12 @@ const collage = require('../../assets/login-collage.jpg')
 /** The login and first-run pages' background: the comic collage, fading towards the bottom but never to solid. */
 export function CollageBackground() {
 	const background = usePageBackground()
+	const desktop = useDesktopLayout()
 	return (
 		<>
-			{/* Zoomed in so each cover reads larger on a phone (and in the desktop card) */}
+			{/* Zoomed in so each cover reads larger on a phone; the desktop card is big enough without */}
 			<View className="overflow-hidden" style={StyleSheet.absoluteFill}>
-				<Image source={collage} contentFit="cover" style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.4 }] }]} />
+				<Image source={collage} contentFit="cover" style={[StyleSheet.absoluteFill, { transform: [{ scale: desktop ? 1 : 1.4 }] }]} />
 			</View>
 			<LinearGradient colors={[`${background}00`, `${background}99`, `${background}cc`]} locations={[0.2, 0.55, 1]} style={StyleSheet.absoluteFill} />
 		</>
@@ -24,7 +25,7 @@ export function CollageBackground() {
 }
 
 /**
- * Desktop: the login and first-run pages as a phone-sized card, centred over the collage (blurred and dimmed).
+ * Desktop: the login and first-run pages in a large card (the phone layout inside it), centred over the collage (blurred and dimmed).
  * Elsewhere the page as it is, filling the screen.
  */
 export function LoginFrame({ children }: { children: ReactNode }) {
@@ -37,7 +38,7 @@ export function LoginFrame({ children }: { children: ReactNode }) {
 		<View className="flex-1 items-center justify-center bg-background p-8">
 			<Image source={collage} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} />
 			<View style={[StyleSheet.absoluteFill, { backgroundColor: `${background}b3` }]} />
-			<View className="squircle w-full overflow-hidden rounded-[40px] border border-edge" style={{ maxWidth: 440, height: '100%', maxHeight: 820 }}>
+			<View className="squircle w-full overflow-hidden rounded-[40px] border border-edge" style={{ maxWidth: 1152, height: '100%', maxHeight: 768 }}>
 				{children}
 			</View>
 		</View>

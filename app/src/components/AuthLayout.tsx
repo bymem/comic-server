@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CollageBackground, LoginFrame } from '~/components/CollageBackground'
 import { Frosted } from '~/components/Frosted'
 import { Text } from '~/components/ui'
-import { homeScreenLift, useNoZoom, useSmallViewport, useWebKeyboard } from '~/hooks/useLoginPage'
+import { useLoginLift, useNoZoom, useSmallViewport, useWebKeyboard } from '~/hooks/useLoginPage'
 
 type Props = {
 	title: string
@@ -22,6 +22,7 @@ export function AuthLayout({ title, description, children }: Props) {
 	const keyboard = useWebKeyboard()
 	useNoZoom()
 	const smallViewport = useSmallViewport()
+	const lift = useLoginLift()
 
 	return (
 		<LoginFrame>
@@ -32,7 +33,7 @@ export function AuthLayout({ title, description, children }: Props) {
 						flexGrow: 1,
 						justifyContent: 'flex-end',
 						paddingTop: insets.top + 20,
-						paddingBottom: keyboard > 0 ? keyboard + 12 : Math.max(insets.bottom, 20) + homeScreenLift,
+						paddingBottom: keyboard > 0 ? keyboard + 12 : Math.max(insets.bottom, 20) + lift,
 						...smallViewport,
 					}}
 					keyboardShouldPersistTaps="handled"

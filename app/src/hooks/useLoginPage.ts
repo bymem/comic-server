@@ -53,5 +53,13 @@ export function useSmallViewport() {
 	return Platform.OS === 'web' && !desktop ? { flexGrow: 0, minHeight: '100svh' as unknown as number } : {}
 }
 
-/** Extra room under the login pages' content in the home screen app, where it otherwise sits low by the home bar. */
-export const homeScreenLift = Platform.OS === 'web' && window.matchMedia('(display-mode: standalone)').matches ? 24 : 0
+const homeScreenApp = Platform.OS === 'web' && window.matchMedia('(display-mode: standalone)').matches
+
+/**
+ * Extra room under the login pages' content: in the home screen app, where it otherwise sits low by the home bar,
+ * and in the desktop card, so the button isn't on the card's edge.
+ */
+export function useLoginLift() {
+	const desktop = useDesktopLayout()
+	return homeScreenApp || desktop ? 24 : 0
+}
