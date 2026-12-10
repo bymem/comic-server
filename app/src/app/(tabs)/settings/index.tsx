@@ -9,33 +9,38 @@ import { Screen } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
 import { Text } from '~/components/ui'
 import { accents } from '~/lib/accent'
+import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { type Accent, useAppearanceStore } from '~/stores/appearance'
 import { useAuthStore } from '~/stores/auth'
 
 export default function SettingsScreen() {
+	// Desktop: the sidebar lists the settings pages, so this is just General (appearance, switch user, log out)
+	const desktop = useDesktopLayout()
 	const user = useAuthStore((state) => state.user)
 	const logout = useAuthStore((state) => state.logout)
-	const libraries = useLibrariesList({ query: { enabled: !!user?.isAdmin } })
+	const libraries = useLibrariesList({ query: { enabled: !!user?.isAdmin && !desktop } })
 	const theme = useAppearanceStore((state) => state.theme)
 	const setTheme = useAppearanceStore((state) => state.setTheme)
 	const accent = useAppearanceStore((state) => state.accent)
 	const setAccent = useAppearanceStore((state) => state.setAccent)
 
 	return (
-		<Screen title="Settings">
-			<ListGroup title="Account">
-				<ListRow
-					leading={user && <Avatar user={user} size={36} />}
-					label={user?.username ?? ''}
-					description="Picture, password and devices"
-					value={user?.isAdmin ? 'Admin' : 'Reader'}
-					onPress={() => router.push('/settings/account')}
-				/>
-				<ListRow icon={ChartColumn} label="Reading stats" description="Time read, pages and finished books" onPress={() => router.push('/settings/stats')} />
-				<ListRow icon={ListOrdered} label="Lists" description="New lists and their order on Home" onPress={() => router.push('/settings/lists')} />
-				<ListRow icon={KeyRound} label="App passwords" description="For reader apps like Panels or Chunky" onPress={() => router.push('/settings/app-passwords')} />
-			</ListGroup>
+		<Screen title={desktop ? 'General' : 'Settings'}>
+			{!desktop && (
+				<ListGroup title="Account">
+					<ListRow
+						leading={user && <Avatar user={user} size={36} />}
+						label={user?.username ?? ''}
+						description="Picture, password and devices"
+						value={user?.isAdmin ? 'Admin' : 'Reader'}
+						onPress={() => router.push('/settings/account')}
+					/>
+					<ListRow icon={ChartColumn} label="Reading stats" description="Time read, pages and finished books" onPress={() => router.push('/settings/stats')} />
+					<ListRow icon={ListOrdered} label="Lists" description="New lists and their order on Home" onPress={() => router.push('/settings/lists')} />
+					<ListRow icon={KeyRound} label="App passwords" description="For reader apps like Panels or Chunky" onPress={() => router.push('/settings/app-passwords')} />
+				</ListGroup>
+			)}
 
 			<ListGroup title="Appearance" footer="Saved on this device.">
 				<View className="p-2 desktop:p-1.5">
@@ -68,7 +73,7 @@ export default function SettingsScreen() {
 				</View>
 			</ListGroup>
 
-			{user?.isAdmin && (
+			{!desktop && user?.isAdmin && (
 				<ListGroup title="Server">
 					<ListRow icon={Server} label="Server" description="Storage, version and public address" onPress={() => router.push('/settings/server')} />
 					<ListRow

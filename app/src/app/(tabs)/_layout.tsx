@@ -1,6 +1,30 @@
 import { type Href, router, usePathname } from 'expo-router'
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
-import { BookmarkPlus, ChevronDown, ChevronUp, Heart, House, Library, LibraryBig, ListOrdered, type LucideIcon, Search, Settings, Sparkles } from 'lucide-react-native'
+import {
+	Activity,
+	BookmarkPlus,
+	ChartColumn,
+	ChevronDown,
+	ChevronLeft,
+	ChevronUp,
+	Heart,
+	House,
+	KeyRound,
+	Library,
+	LibraryBig,
+	ListOrdered,
+	type LucideIcon,
+	Palette,
+	ScrollText,
+	Search,
+	Server,
+	Settings,
+	Sparkles,
+	Tag,
+	Trash2,
+	UserRound,
+	Users,
+} from 'lucide-react-native'
 import { type ComponentRef, createContext, forwardRef, useContext, useEffect, useState } from 'react'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -43,6 +67,9 @@ export default function TabsLayout() {
 	const bar = usePhoneTabBar()
 	// A page in select mode puts its selection bar here instead
 	const selecting = useTabBar((state) => state.selecting)
+	// Desktop: in Settings the sidebar lists the settings pages instead (like Stump)
+	const pathname = usePathname()
+	const inSettings = pathname === '/settings' || pathname.startsWith('/settings/')
 
 	if (desktop) {
 		return (
@@ -59,14 +86,20 @@ export default function TabsLayout() {
 						{/* Glass, like the phone tab bar: the page's colours glow through */}
 						<Frosted glass className="absolute inset-0" />
 						<AccountMenu sidebar />
-						<SidebarSearch onPress={showSearch} />
+						{inSettings ? <SidebarBack /> : <SidebarSearch onPress={showSearch} />}
 						{tabs.map((tab) => (
 							<TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-								{/* Library and Lists are sections below instead; Settings is the cog at the foot */}
-								<TabButton label={tab.label} icon={tab.icon} desktop rootHref={tab.href} variant={tab.name === '(home)' ? 'row' : tab.name === 'settings' ? 'cog' : 'hidden'} />
+								{/* Library and Lists are sections below instead; Settings is the cog at the foot (not shown while in Settings) */}
+								<TabButton
+									label={tab.label}
+									icon={tab.icon}
+									desktop
+									rootHref={tab.href}
+									variant={inSettings ? 'hidden' : tab.name === '(home)' ? 'row' : tab.name === 'settings' ? 'cog' : 'hidden'}
+								/>
 							</TabTrigger>
 						))}
-						<SidebarSections />
+						{inSettings ? <SidebarSettings /> : <SidebarSections />}
 					</View>
 				</TabList>
 				<SearchOverlay />
@@ -203,6 +236,49 @@ function SidebarSections() {
 	)
 }
 
+/** Desktop sidebar in Settings: back to the app (Home). */
+function SidebarBack() {
+	return (
+		<Pressable
+			onPress={() => router.navigate('/')}
+			role="link"
+			className="squircle my-2 h-8 flex-row items-center gap-2 rounded-lg px-2.5 web:hover:bg-background-surface-hover"
+		>
+			<Icon as={ChevronLeft} size={16} className="text-foreground-muted" />
+			<Text size="sm" className="text-foreground-muted">
+				Back
+			</Text>
+		</Pressable>
+	)
+}
+
+/** Desktop sidebar in Settings: every settings page, grouped like the phone's Settings list; server pages for admins. */
+function SidebarSettings() {
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
+	return (
+		<ScrollView className="-mx-2 flex-1" contentContainerClassName="gap-4 px-2 pb-4 pt-2" showsVerticalScrollIndicator={false}>
+			<SidebarSection title="Settings">
+				<SidebarLink href="/settings" exact icon={Palette} label="General" />
+				<SidebarLink href="/settings/account" icon={UserRound} label="Account" />
+				<SidebarLink href="/settings/stats" icon={ChartColumn} label="Reading stats" />
+				<SidebarLink href="/settings/lists" icon={ListOrdered} label="Lists" />
+				<SidebarLink href="/settings/app-passwords" icon={KeyRound} label="App passwords" />
+			</SidebarSection>
+			{isAdmin && (
+				<SidebarSection title="Server">
+					<SidebarLink href="/settings/server" icon={Server} label="Server" />
+					<SidebarLink href="/settings/libraries" icon={LibraryBig} label="Libraries" />
+					<SidebarLink href="/settings/users" icon={Users} label="Users" />
+					<SidebarLink href="/settings/tags" icon={Tag} label="Tags" />
+					<SidebarLink href="/settings/marked" icon={Trash2} label="Marked for deletion" />
+					<SidebarLink href="/settings/jobs" icon={Activity} label="Jobs" />
+					<SidebarLink href="/settings/logs" icon={ScrollText} label="Logs" />
+				</SidebarSection>
+			)}
+		</ScrollView>
+	)
+}
+
 /** A sidebar heading that folds its links away (a chevron on the right). */
 function SidebarSection({ title, children }: { title: string; children: React.ReactNode }) {
 	const [open, setOpen] = useState(true)
@@ -219,10 +295,10 @@ function SidebarSection({ title, children }: { title: string; children: React.Re
 	)
 }
 
-/** One link in a sidebar section; highlighted while on its page or below it. */
-function SidebarLink({ href, icon, label }: { href: string; icon: LucideIcon; label: string }) {
+/** One link in a sidebar section; highlighted while on its page or below it (`exact`: only on its page). */
+function SidebarLink({ href, icon, label, exact }: { href: string; icon: LucideIcon; label: string; exact?: boolean }) {
 	const pathname = usePathname()
-	const active = pathname === href || pathname.startsWith(`${href}/`)
+	const active = pathname === href || (!exact && pathname.startsWith(`${href}/`))
 	return (
 		<Pressable
 			onPress={() => router.navigate(href as Href)}
