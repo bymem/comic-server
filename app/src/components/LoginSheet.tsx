@@ -3,6 +3,7 @@ import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressabl
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Frosted } from '~/components/Frosted'
+import { TextLink } from '~/components/TextLink'
 import { Text } from '~/components/ui'
 import { useWebKeyboard } from '~/hooks/useLoginPage'
 
@@ -93,9 +94,7 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 									<Text className="shrink text-lg font-bold" numberOfLines={1}>
 										{heading}
 									</Text>
-									<Pressable onPress={close} role="button" className="min-h-11 justify-center px-2">
-										<Text className="font-semibold text-foreground-brand">Close</Text>
-									</Pressable>
+									<TextLink label="Close" size="default" onPress={close} className="min-h-11 justify-center px-2" />
 								</View>
 							</View>
 							<View className="px-5 pb-2">{children}</View>

@@ -9,31 +9,15 @@ import { Avatar } from '~/components/Avatar'
 import { CollageBackground, LoginFrame } from '~/components/CollageBackground'
 import { LoginSheet } from '~/components/LoginSheet'
 import { type PinResult, PinPad } from '~/components/PinPad'
+import { TextLink } from '~/components/TextLink'
 import { Button, Icon, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { deviceName, devicePlatform } from '~/lib/deviceName'
 import { useLoginLift, useNoZoom, useSmallViewport } from '~/hooks/useLoginPage'
 import { installId } from '~/lib/installId'
 import { native, useServer } from '~/lib/server'
-import { useTVFocus } from '~/lib/tvFocus'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
-
-/**
- * A small text button (Edit, Change server, Use password), grey (`muted`) or in the accent colour. TV: no ring, the
- * text changes colour while the remote is on it (grey turns accent, accent turns white).
- */
-function TextLink({ label, muted, onPress, className }: { label: string; muted?: boolean; onPress: () => void; className: string }) {
-	const { focused, focusProps } = useTVFocus({})
-	const colour = muted ? (focused ? 'text-foreground-brand' : 'text-foreground-muted') : focused ? 'font-semibold text-foreground' : 'font-semibold text-foreground-brand'
-	return (
-		<Pressable onPress={onPress} role="button" className={className} {...focusProps}>
-			<Text size="sm" className={colour}>
-				{label}
-			</Text>
-		</Pressable>
-	)
-}
 
 /** Which sheet is open: someone's PIN, or the password form (with a name filled in, or empty for someone new). */
 type Open = { pin: DeviceUserDto } | { password: string } | null
