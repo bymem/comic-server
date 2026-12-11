@@ -3,6 +3,7 @@ import * as React from 'react'
 import { ActivityIndicator, Pressable } from 'react-native'
 
 import { TextClassContext } from '~/components/ui/text'
+import { useTVFocus } from '~/lib/tvFocus'
 import { cn } from '~/lib/utils'
 
 // Pill-shaped by default (the app's look), small rounded corners on desktop; `roundness` gives squarer corners where a pill doesn't fit
@@ -69,7 +70,9 @@ type ButtonProps = React.ComponentPropsWithoutRef<typeof Pressable> &
 	VariantProps<typeof buttonVariants>
 
 const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>(
-	({ className, variant, size, roundness, ...props }, ref) => {
+	({ className, variant, size, roundness, style, onFocus, onBlur, ...props }, ref) => {
+		// TV: a ring and a little larger while the remote is on it
+		const { focusProps, focusStyle } = useTVFocus({ onFocus, onBlur })
 		return (
 			<TextClassContext.Provider
 				value={cn(
@@ -87,6 +90,10 @@ const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>
 					)}
 					ref={ref}
 					role="button"
+					style={focusStyle && typeof style !== 'function' ? [style, focusStyle] : style}
+					onFocus={onFocus}
+					onBlur={onBlur}
+					{...focusProps}
 					{...props}
 				/>
 			</TextClassContext.Provider>

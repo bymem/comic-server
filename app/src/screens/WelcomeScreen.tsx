@@ -1,5 +1,5 @@
 import { X } from 'lucide-react-native'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -15,8 +15,19 @@ import { deviceName, devicePlatform } from '~/lib/deviceName'
 import { useLoginLift, useNoZoom, useSmallViewport } from '~/hooks/useLoginPage'
 import { installId } from '~/lib/installId'
 import { native, useServer } from '~/lib/server'
+import { useTVFocus } from '~/lib/tvFocus'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
+
+/** A small text button (Edit, Change server, Use password); TV: the focus ring while the remote is on it. */
+function TextLink({ onPress, className, children }: { onPress: () => void; className: string; children: ReactNode }) {
+	const { focusProps, focusStyle } = useTVFocus({})
+	return (
+		<Pressable onPress={onPress} role="button" className={cn('rounded-full', className)} style={focusStyle} {...focusProps}>
+			{children}
+		</Pressable>
+	)
+}
 
 /** Which sheet is open: someone's PIN, or the password form (with a name filled in, or empty for someone new). */
 type Open = { pin: DeviceUserDto } | { password: string } | null
@@ -120,19 +131,19 @@ export function WelcomeScreen() {
 								)
 							)}
 							{deviceUsers.length > 0 && (
-								<Pressable onPress={() => setEditing(!editing)} role="button" className="px-3 py-1.5">
+								<TextLink onPress={() => setEditing(!editing)} className="px-3 py-1.5">
 									<Text size="sm" className="font-semibold text-foreground-brand">
 										{editing ? 'Done' : 'Edit'}
 									</Text>
-								</Pressable>
+								</TextLink>
 							)}
 							{/* Apps: the server is set on the first page; this goes back to it */}
 							{native && !noServer && !editing && (
-								<Pressable onPress={changeServer} role="button" className="px-3 py-1.5">
+								<TextLink onPress={changeServer} className="px-3 py-1.5">
 									<Text size="sm" className="text-foreground-muted">
 										Change server
 									</Text>
-								</Pressable>
+								</TextLink>
 							)}
 						</View>
 					</View>
@@ -183,11 +194,11 @@ function PinPanel({ user, onUsePassword }: { user: DeviceUserDto; onUsePassword:
 			onComplete={check}
 			header={<Avatar user={user} size={48} />}
 			footer={
-				<Pressable onPress={onUsePassword} role="button" className="min-h-10 justify-center px-2">
+				<TextLink onPress={onUsePassword} className="min-h-10 justify-center px-2">
 					<Text size="sm" className="font-semibold text-foreground-brand">
 						Use password
 					</Text>
-				</Pressable>
+				</TextLink>
 			}
 		/>
 	)
