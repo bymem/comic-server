@@ -13,7 +13,7 @@ EXPOSE 8080
 # The web app (Expo, app/) — the server serves it from wwwroot; the same files for every platform
 FROM --platform=$BUILDPLATFORM node:22-slim AS web
 WORKDIR /app
-COPY app/package.json app/package-lock.json ./
+COPY app/package.json app/package-lock.json app/.npmrc ./
 RUN npm ci --no-audit --no-fund
 COPY app/ ./
 RUN npx expo export --platform web --output-dir dist

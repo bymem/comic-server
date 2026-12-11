@@ -7,6 +7,7 @@ import type { ThumbnailDto } from '~/api/generated'
 import { FrostedPill } from '~/components/FrostedPill'
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
+import { imageSource } from '~/lib/server'
 
 type Props = {
 	thumbnail?: ThumbnailDto | null
@@ -54,7 +55,7 @@ export function Cover({ thumbnail, title, detail, progress, badge, natural, clas
 			>
 				{thumbnail?.url ? (
 					<Image
-						source={{ uri: detail ? `${thumbnail.url}&size=Detail` : thumbnail.url }}
+						source={imageSource(detail ? `${thumbnail.url}&size=Detail` : thumbnail.url!)}
 						placeholder={thumbnail.thumbhash ? { thumbhash: thumbnail.thumbhash } : undefined}
 						contentFit="cover"
 						transition={150}

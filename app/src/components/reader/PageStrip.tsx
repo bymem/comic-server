@@ -5,6 +5,7 @@ import { FlatList, Pressable, useWindowDimensions, View } from 'react-native'
 import type { PageDto } from '~/api/generated'
 import { Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
+import { imageSource } from '~/lib/server'
 
 /** Every thumbnail takes the same room, so the list can jump straight to a page without measuring. */
 const thumbWidth = 56
@@ -72,7 +73,7 @@ export function PageStrip({ pages, page, rtl, scrubbing = false, onPick }: Props
 							className={cn('overflow-hidden rounded-lg bg-background-surface', current && 'border-2 border-foreground')}
 							style={{ width: thumbWidth, height: thumbHeight, transform: [{ scale: current ? 1.25 : 1 }, { translateY: current ? -8 : 0 }] }}
 						>
-							<Image source={{ uri: item.thumbnailUrl! }} contentFit="cover" style={{ flex: 1 }} recyclingKey={String(item.number)} />
+							<Image source={imageSource(item.thumbnailUrl!)} contentFit="cover" style={{ flex: 1 }} recyclingKey={String(item.number)} />
 						</View>
 						<Text size="xs" className={cn('text-foreground-muted', current && 'font-semibold text-foreground')} style={{ fontVariant: ['tabular-nums'] }}>
 							{item.number}

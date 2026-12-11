@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import type { ThumbnailDto } from '~/api/generated'
 import { Cover } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
+import { imageSource } from '~/lib/server'
 
 /** Card height; the covers are a bit taller and run off its bottom edge. */
 const cardHeight = 150
@@ -39,7 +40,7 @@ export function CoverCard({ title, covers, onPress }: { title: string; covers: C
 		>
 			{backdrop && (
 				<>
-					<Image source={{ uri: backdrop }} blurRadius={50} contentFit="cover" style={StyleSheet.absoluteFill} />
+					<Image source={imageSource(backdrop)} blurRadius={50} contentFit="cover" style={StyleSheet.absoluteFill} />
 					<View className="absolute inset-0 bg-black/40" />
 				</>
 			)}

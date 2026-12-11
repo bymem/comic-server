@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 
 import { usePageBackground } from '~/components/PageChrome'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
@@ -12,7 +12,7 @@ const collage = require('../../assets/login-collage.jpg')
 /** The login and first-run pages' background: the comic collage, fading towards the bottom but never to solid. */
 export function CollageBackground() {
 	const background = usePageBackground()
-	const desktop = useDesktopLayout()
+	const desktop = useLoginCard()
 	return (
 		<>
 			{/* Zoomed in so each cover reads larger on a phone; the desktop card is big enough without */}
@@ -24,13 +24,18 @@ export function CollageBackground() {
 	)
 }
 
+/** Desktop and TV: the login pages sit in a card; phones and tablets fill the screen. */
+function useLoginCard() {
+	return useDesktopLayout() || Platform.isTV
+}
+
 /**
- * Desktop: the login and first-run pages in a large card (the phone layout inside it), centred over the collage (blurred and dimmed).
+ * Desktop and TV: the login and first-run pages in a large card (the phone layout inside it), centred over the collage (blurred and dimmed).
  * Elsewhere the page as it is, filling the screen.
  */
 export function LoginFrame({ children }: { children: ReactNode }) {
 	const background = usePageBackground()
-	const desktop = useDesktopLayout()
+	const desktop = useLoginCard()
 	if (!desktop) {
 		return children
 	}

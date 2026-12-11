@@ -3,6 +3,7 @@ import { type ReactElement, type Ref, useImperativeHandle, useMemo, useRef } fro
 import { FlatList, Pressable, useWindowDimensions } from 'react-native'
 
 import type { PageDto } from '~/api/generated'
+import { imageSource } from '~/lib/server'
 
 export type VerticalHandle = {
 	next: () => void
@@ -91,7 +92,7 @@ export function VerticalView({ ref, pages, startPage, onPageChange, onToggleBars
 					{/* pointerEvents none: on the web, dragging an <img> would start a native image drag */}
 					<Image
 						pointerEvents="none"
-						source={{ uri: item.url! }}
+						source={imageSource(item.url!)}
 						contentFit="fill"
 						transition={0}
 						cachePolicy="memory-disk"

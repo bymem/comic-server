@@ -1,11 +1,15 @@
+import { Platform } from 'react-native'
 import { create } from 'zustand'
 
 import { accountGet, authDeviceUsers, authForget, authGetSetupStatus, authLeave, authLogout, type DeviceUserDto, type UserDto } from '~/api/generated'
 import { declinePin, installId, isUnlocked, pinDeclined, setUnlocked } from '~/lib/installId'
+import { native, tokens, useServer } from '~/lib/server'
 
 type Status =
 	/** Checking the session on start. */
 	| 'loading'
+	/** Apps: no server address yet (or "Change server"): the login card asks for it. */
+	| 'needsServer'
 	/** Fresh server without users: show the first-run setup. */
 	| 'needsSetup'
 	/** "Who's reading?": everyone this device remembers picks themselves (spec 5.3). */
@@ -26,6 +30,8 @@ type AuthState = {
 	loginUsername?: string
 	/** True while the first-run setup continues after the admin account was created. */
 	onboarding: boolean
+	/** Who was logged in last on this device: TV's "Picking back up?" has them ready to pick. */
+	lastUserId?: string
 
 	/** Finds out on start whether we're logged in, need "Who's reading?", or the server needs its first-run setup. */
 	bootstrap: () => Promise<void>
@@ -47,6 +53,31 @@ type AuthState = {
 	signedOut: () => void
 	/** Logs out (also "Switch user"): the device still remembers the user, so it's back to "Who's reading?". */
 	logout: () => Promise<void>
+	/** TV: the app lost focus (Home button, another app): log out, and "Who's reading?" when it's back. */
+	lock: () => void
+	/** Apps: the login card asks for a server address (again). */
+	changeServer: () => void
+	/** Apps: the server address is set: on to its login. */
+	serverChosen: (url: string) => void
+}
+
+const lastUserKey = 'comicserver.lastUser'
+
+/**
+ * Gives up this device's session without forgetting the user ("Who's reading?" lists them). Web: drops the
+ * login cookies; apps: ends the session on the server and drops the kept tokens.
+ */
+async function leave() {
+	if (!native) {
+		await authLeave().catch(() => undefined)
+		return
+	}
+	const refreshToken = tokens.refresh()
+	// Gone here first: a slow or unreachable server mustn't keep the session usable on this device
+	tokens.clear()
+	if (refreshToken) {
+		await authLogout({ refreshToken }).catch(() => undefined)
+	}
 }
 
 const fetchDeviceUsers = () => authDeviceUsers({ installId: installId() }).catch(() => [] as DeviceUserDto[])
@@ -55,8 +86,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 	status: 'loading',
 	deviceUsers: [],
 	onboarding: false,
+	lastUserId: localStorage.getItem(lastUserKey) ?? undefined,
 
 	bootstrap: async () => {
+		if (native && !useServer.getState().url) {
+			set({ status: 'needsServer' })
+			return
+		}
 		try {
 			const { needsSetup } = await authGetSetupStatus()
 			if (needsSetup) {
@@ -74,24 +110,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 			accountGet().catch(() => undefined),
 		])
 
-		// Someone with a PIN enters it on every launch; without a PIN they stay logged in
+		// Someone with a PIN enters it on every launch; without a PIN they stay logged in. TV: everyone picks
+		// themselves and logs in again on every launch (it's shared, in the living room)
 		const usesPin = deviceUsers.some((item) => item.id === user?.id && item.hasPin)
-		if (user && (!usesPin || isUnlocked())) {
+		if (user && !Platform.isTV && (!usesPin || isUnlocked())) {
 			setUnlocked(true)
 			set({ status: 'signedIn', user, deviceUsers })
 			return
 		}
 
 		if (user) {
-			await authLeave().catch(() => undefined)
+			await leave()
 		}
 		set({ status: deviceUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, deviceUsers })
 	},
 
 	signedIn: (user, options) => {
 		setUnlocked(true)
+		localStorage.setItem(lastUserKey, user.id!)
 		const offerPin = !!options?.passwordLogin && !user.hasPin && !pinDeclined(user.id!)
-		set({ status: offerPin ? 'offeringPin' : 'signedIn', user, onboarding: options?.onboarding ?? false, loginUsername: undefined })
+		set({ status: offerPin ? 'offeringPin' : 'signedIn', user, onboarding: options?.onboarding ?? false, loginUsername: undefined, lastUserId: user.id })
 	},
 	finishOnboarding: () => set({ onboarding: false }),
 	finishPinOffer: (saved) => {
@@ -117,9 +155,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 	signedOut: () => set({ status: 'signedOut', user: undefined, onboarding: false }),
 
 	logout: async () => {
-		await authLogout({}).catch(() => undefined)
+		if (native) {
+			await leave()
+		} else {
+			await authLogout({}).catch(() => undefined)
+		}
 		setUnlocked(false)
 		const deviceUsers = await fetchDeviceUsers()
 		set({ status: deviceUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, deviceUsers, onboarding: false, loginUsername: undefined })
+	},
+
+	lock: () => {
+		const { status } = get()
+		if (status !== 'signedIn' && status !== 'offeringPin') {
+			return
+		}
+		// At once, before the app is out of sight: the next screen is "Who's reading?", never the last page
+		setUnlocked(false)
+		leave()
+		set({ status: get().deviceUsers.length > 0 ? 'choosing' : 'signedOut', user: undefined, onboarding: false, loginUsername: undefined })
+	},
+
+	changeServer: () => set({ status: 'needsServer' }),
+
+	serverChosen: (url) => {
+		// Another server: its users and login don't belong to this one
+		if (url !== useServer.getState().url) {
+			tokens.clear()
+			localStorage.removeItem(lastUserKey)
+			set({ lastUserId: undefined, deviceUsers: [] })
+		}
+		useServer.getState().setUrl(url)
+		set({ status: 'loading' })
+		get().bootstrap()
 	},
 }))

@@ -2,6 +2,7 @@ import { Image } from 'expo-image'
 import { View } from 'react-native'
 
 import { Text } from '~/components/ui'
+import { imageSource } from '~/lib/server'
 
 type AvatarUser = { id?: string; username?: string | null; avatarUpdatedAt?: string | null }
 
@@ -16,7 +17,7 @@ export function Avatar({ user, size = 40 }: { user: AvatarUser; size?: number })
 	if (user.avatarUpdatedAt && user.id) {
 		return (
 			<Image
-				source={{ uri: `/api/v1/users/${user.id}/avatar?v=${new Date(user.avatarUpdatedAt).getTime()}` }}
+				source={imageSource(`/api/v1/users/${user.id}/avatar?v=${new Date(user.avatarUpdatedAt).getTime()}`)}
 				style={style}
 				accessibilityIgnoresInvertColors
 				alt=""

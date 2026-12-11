@@ -1,6 +1,6 @@
 import { X } from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { errorMessage } from '~/api/fetcher'
@@ -11,9 +11,11 @@ import { LoginSheet } from '~/components/LoginSheet'
 import { type PinResult, PinPad } from '~/components/PinPad'
 import { Button, Icon, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
-import { webDeviceName } from '~/lib/deviceName'
+import { deviceName, devicePlatform } from '~/lib/deviceName'
 import { useLoginLift, useNoZoom, useSmallViewport } from '~/hooks/useLoginPage'
 import { installId } from '~/lib/installId'
+import { native } from '~/lib/server'
+import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
 /** Which sheet is open: someone's PIN, or the password form (with a name filled in, or empty for someone new). */
@@ -29,6 +31,10 @@ export function WelcomeScreen() {
 	const deviceUsers = useAuthStore((state) => state.deviceUsers)
 	const forgetUser = useAuthStore((state) => state.forgetUser)
 	const picked = useAuthStore((state) => state.loginUsername)
+	const changeServer = useAuthStore((state) => state.changeServer)
+	// TV, back after leaving the app (or a new launch): whoever was on last is ready to pick
+	const lastUserId = useAuthStore((state) => state.lastUserId)
+	const pickingBackUp = Platform.isTV && deviceUsers.some((user) => user.id === lastUserId)
 	const [open, setOpen] = useState<Open>(picked ? { password: picked } : null)
 	const [editing, setEditing] = useState(false)
 
@@ -62,8 +68,8 @@ export function WelcomeScreen() {
 					{/* Hidden while a sheet is open: the glass shows only the collage, not a red smear of the pill */}
 					<View className="w-full max-w-md gap-6 self-center px-6" style={{ opacity: open ? 0 : 1 }}>
 						<View className="gap-2">
-							<Text className="text-center text-2xl font-extrabold tablet:text-3xl">Your comics, at your fingertips</Text>
-							<Text className="text-center text-foreground-muted">Your own comic server, wherever you read.</Text>
+							<Text className="text-center text-2xl font-extrabold tablet:text-3xl">{pickingBackUp ? 'Picking back up?' : 'Your comics, at your fingertips'}</Text>
+							<Text className="text-center text-foreground-muted">{pickingBackUp ? 'Pick yourself to carry on.' : 'Your own comic server, wherever you read.'}</Text>
 						</View>
 
 						{deviceUsers.length > 0 && (
@@ -72,21 +78,28 @@ export function WelcomeScreen() {
 									<Pressable
 										key={user.id}
 										onPress={() => pick(user)}
+										// TV: the remote starts on whoever was on last
+										hasTVPreferredFocus={pickingBackUp && user.id === lastUserId}
 										className="w-16 items-center gap-1.5 web:hover:opacity-80"
 										role="button"
 										aria-label={editing ? `Remove ${user.username}` : (user.username ?? '')}
 									>
-										<View>
-											<Avatar user={user} size={52} />
-											{editing && (
-												<View className="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full bg-fill-danger">
-													<Icon as={X} size={14} className="text-white" />
+										{({ focused }) => (
+											<>
+												{/* TV: a ring round the avatar the remote is on */}
+												<View className={cn('rounded-full border-2 p-0.5', focused ? 'border-fill-brand' : 'border-transparent')}>
+													<Avatar user={user} size={52} />
+													{editing && (
+														<View className="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full bg-fill-danger">
+															<Icon as={X} size={14} className="text-white" />
+														</View>
+													)}
 												</View>
-											)}
-										</View>
-										<Text size="sm" className="text-center font-medium" numberOfLines={1}>
-											{user.username}
-										</Text>
+												<Text size="sm" className={cn('text-center font-medium', focused && 'text-foreground-brand')} numberOfLines={1}>
+													{user.username}
+												</Text>
+											</>
+										)}
 									</Pressable>
 								))}
 							</View>
@@ -102,6 +115,14 @@ export function WelcomeScreen() {
 								<Pressable onPress={() => setEditing(!editing)} role="button" className="px-3 py-1.5">
 									<Text size="sm" className="font-semibold text-foreground-brand">
 										{editing ? 'Done' : 'Edit'}
+									</Text>
+								</Pressable>
+							)}
+							{/* Apps: the server is set on the first page; this goes back to it */}
+							{native && !editing && (
+								<Pressable onPress={changeServer} role="button" className="px-3 py-1.5">
+									<Text size="sm" className="text-foreground-muted">
+										Change server
 									</Text>
 								</Pressable>
 							)}
@@ -133,7 +154,7 @@ function PinPanel({ user, onUsePassword }: { user: DeviceUserDto; onUsePassword:
 	const check = async (pin: string): Promise<PinResult> => {
 		setMessage(undefined)
 		try {
-			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin, platform: 'Web' })
+			const response = await authPinLogin({ installId: installId(), userId: user.id!, pin, platform: devicePlatform() })
 			signedIn(response.user!)
 			return 'done'
 		} catch (e) {
@@ -175,7 +196,7 @@ function PasswordPanel({ username: initial }: { username: string }) {
 
 	const submit = () => {
 		if (username && password && !login.isPending) {
-			login.mutate({ data: { username, password, deviceName: webDeviceName(), platform: 'Web', installId: installId() } })
+			login.mutate({ data: { username, password, deviceName: deviceName(), platform: devicePlatform(), installId: installId() } })
 		}
 	}
 

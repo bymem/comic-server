@@ -1,17 +1,20 @@
 import "../../global.css";
+// Apps: localStorage / sessionStorage before any store reads them
+import "~/lib/nativeStorage";
 import "~/lib/fonts";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useColorScheme as useActiveScheme } from "nativewind";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, AppState, Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ApiError } from "~/api/fetcher";
 import { Button, Text } from "~/components/ui";
 import { useAccent } from "~/lib/accent";
+import { native } from "~/lib/server";
 import { useColorScheme } from "~/lib/useColorScheme";
 import { useAuthStore } from "~/stores/auth";
 
@@ -41,6 +44,31 @@ const queryClient = new QueryClient({
   },
 });
 
+/**
+ * TV: as soon as the app loses focus (Home button, another app, the screensaver) it covers itself and logs
+ * out, so coming back opens "Who's reading?" and never shows the last page, not even for a moment. The cover
+ * goes up on the first sign ("inactive"), before the system takes its picture of the app. Returns whether
+ * the cover is up.
+ */
+function useLockOnLeave(): boolean {
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    if (!Platform.isTV) {
+      return;
+    }
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        setCovered(false);
+        return;
+      }
+      setCovered(true);
+      useAuthStore.getState().lock();
+    });
+    return () => subscription.remove();
+  }, []);
+  return covered;
+}
+
 export default function RootLayout() {
   const status = useAuthStore((state) => state.status);
   const onboarding = useAuthStore((state) => state.onboarding);
@@ -55,10 +83,12 @@ export default function RootLayout() {
 
   // Never show the previous user's cached data to the next one
   useEffect(() => {
-    if (status === "signedOut" || status === "choosing") {
+    if (status === "signedOut" || status === "choosing" || status === "needsServer") {
       queryClient.clear();
     }
   }, [status]);
+
+  const covered = useLockOnLeave();
 
   return (
     // Gesture root: the reader's pinch, pan and tap gestures need it
@@ -78,6 +108,11 @@ export default function RootLayout() {
                 <Button variant="brand" onPress={bootstrap}>
                   <Text>Try again</Text>
                 </Button>
+                {native && (
+                  <Button variant="ghost" onPress={useAuthStore.getState().changeServer}>
+                    <Text>Change server</Text>
+                  </Button>
+                )}
               </View>
             ) : (
               // Only the routes the current state allows exist; anything else redirects to the first allowed one
@@ -105,8 +140,13 @@ export default function RootLayout() {
                 <Stack.Protected guard={status === "signedOut"}>
                   <Stack.Screen name="login" />
                 </Stack.Protected>
+                <Stack.Protected guard={status === "needsServer"}>
+                  <Stack.Screen name="server" />
+                </Stack.Protected>
               </Stack>
             )}
+            {/* TV, away from the app: a plain screen over everything, so the last page is never seen again */}
+            {covered && <View className="bg-background" style={StyleSheet.absoluteFill} />}
           </SafeAreaProvider>
         </ThemeProvider>
       </QueryClientProvider>

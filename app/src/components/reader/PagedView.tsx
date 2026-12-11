@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 
 import type { PageDto, PageFit } from '~/api/generated'
 import { spreadSize } from '~/components/reader/layout'
+import { imageSource } from '~/lib/server'
 
 export type PagedHandle = {
 	/** Scrolls on within a page that is larger than the screen, else turns the page. */
@@ -336,7 +337,7 @@ function Spread({ pages, size, rtl }: { pages: PageDto[]; size: ReturnType<typeo
 			{pages.map((page, index) => (
 				<Image
 					key={page.number}
-					source={{ uri: page.url! }}
+					source={imageSource(page.url!)}
 					contentFit="fill"
 					transition={0}
 					cachePolicy="memory-disk"

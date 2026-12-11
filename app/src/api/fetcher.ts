@@ -1,3 +1,4 @@
+import { apiUrl, authHeaders, native, tokens } from '~/lib/server'
 import { useAuthStore } from '~/stores/auth'
 
 /** The body of an API error (ASP.NET ProblemDetails). */
@@ -35,8 +36,7 @@ export function errorMessage(error: unknown): string {
 let refreshing: Promise<boolean> | null = null
 
 function refreshSession(): Promise<boolean> {
-	refreshing ??= fetch('/api/v1/auth/refresh', { method: 'POST' })
-		.then((res) => res.ok)
+	refreshing ??= (native ? refreshTokens() : fetch('/api/v1/auth/refresh', { method: 'POST' }).then((res) => res.ok))
 		.catch(() => false)
 		.finally(() => {
 			refreshing = null
@@ -44,30 +44,61 @@ function refreshSession(): Promise<boolean> {
 	return refreshing
 }
 
+/** Apps: a new token pair for the kept refresh token (the website's refresh token is a cookie). */
+async function refreshTokens(): Promise<boolean> {
+	const refreshToken = tokens.refresh()
+	if (!refreshToken) {
+		return false
+	}
+	const res = await fetch(apiUrl('/api/v1/auth/refresh'), {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ refreshToken }),
+	})
+	if (!res.ok) {
+		return false
+	}
+	tokens.save(await res.json())
+	return true
+}
+
+/** A request as it goes out: apps put the server's address in front and send the login token along. */
+function send(url: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+	// The website, and full addresses (the e-book reader's): as they are
+	if (!native || typeof url !== 'string') {
+		return fetch(url, init)
+	}
+	const headers = new Headers(init?.headers)
+	for (const [name, value] of Object.entries(authHeaders() ?? {})) {
+		headers.set(name, value)
+	}
+	return fetch(apiUrl(url), { ...init, headers })
+}
+
 /**
  * A plain fetch that renews an expired login once (web cookies), for code that needs the raw Response —
  * the e-book reader's manifest, positions and chapters.
  */
 export const authFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-	const res = await fetch(input, init)
+	const res = await send(input, init)
 	if (res.status === 401 && (await refreshSession())) {
-		return fetch(input, init)
+		return send(input, init)
 	}
 	return res
 }
 
 /**
  * The fetch every generated API call goes through (see orval.config.ts).
- * Web: the login lives in httpOnly cookies on the same origin, so requests need no token. When the
- * 15-minute access cookie has expired, the refresh cookie gets a new one and the request is retried once.
- * (The native app's server URL + Bearer tokens are added with the native build.)
+ * Web: the login lives in httpOnly cookies on the same origin, so requests need no token. Apps: the server's
+ * address in front and the access token as a header (see `send`). When the 15-minute access token has
+ * expired, the refresh token gets a new one and the request is retried once.
  */
 export const apiFetch = async <T>(url: string, options: RequestInit): Promise<T> => {
-	let res = await fetch(url, options)
+	let res = await send(url, options)
 
 	if (res.status === 401 && !url.startsWith('/api/v1/auth/')) {
 		if (await refreshSession()) {
-			res = await fetch(url, options)
+			res = await send(url, options)
 		}
 		if (res.status === 401) {
 			useAuthStore.getState().signedOut()
@@ -80,5 +111,10 @@ export const apiFetch = async <T>(url: string, options: RequestInit): Promise<T>
 	}
 
 	const text = await res.text()
-	return (text ? JSON.parse(text) : undefined) as T
+	const body = text ? JSON.parse(text) : undefined
+	// Apps: a login (password, PIN, first-run setup) sends the tokens in its answer; keep them
+	if (native && url.startsWith('/api/v1/auth/') && body?.refreshToken) {
+		tokens.save(body)
+	}
+	return body as T
 }

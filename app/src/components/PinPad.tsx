@@ -47,7 +47,8 @@ export function PinPad({ prompt, message, onComplete, header, footer }: Props) {
 			return
 		}
 		if (result === 'wrong') {
-			if (native) {
+			// TV has no vibration
+			if (native && !Platform.isTV) {
 				Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
 			}
 			Animated.sequence([10, -10, 8, -8, 4, 0].map((toValue) => Animated.timing(shake, { toValue, duration: 50, useNativeDriver: native }))).start()

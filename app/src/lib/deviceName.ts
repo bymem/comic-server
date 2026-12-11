@@ -1,5 +1,23 @@
-/** A readable name for this browser, shown in Settings → Devices, e.g. "Safari on iPhone". */
-export function webDeviceName(): string {
+import { Platform } from 'react-native'
+
+import { DevicePlatform } from '~/api/generated'
+
+/** What this device is, sent with a login: the website, the iPhone / iPad app, the Android app or the TV app. */
+export function devicePlatform(): DevicePlatform {
+	if (Platform.isTV) {
+		return DevicePlatform.Tv
+	}
+	return Platform.OS === 'ios' ? DevicePlatform.Ios : Platform.OS === 'android' ? DevicePlatform.Android : DevicePlatform.Web
+}
+
+/** A readable name for this device, shown in Settings → Devices, e.g. "Safari on iPhone" or "Apple TV". */
+export function deviceName(): string {
+	if (Platform.OS !== 'web') {
+		if (Platform.isTV) {
+			return Platform.OS === 'ios' ? 'Apple TV' : 'Android TV'
+		}
+		return Platform.OS === 'ios' ? (Platform.isPad ? 'iPad app' : 'iPhone app') : 'Android app'
+	}
 	const ua = navigator.userAgent
 
 	const browser = /Edg\//.test(ua)
