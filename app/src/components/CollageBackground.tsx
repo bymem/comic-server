@@ -43,7 +43,8 @@ export function LoginFrame({ children }: { children: ReactNode }) {
 		<View className="flex-1 items-center justify-center bg-background p-8">
 			<Image source={collage} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} />
 			<View style={[StyleSheet.absoluteFill, { backgroundColor: `${background}b3` }]} />
-			<View className="squircle w-full overflow-hidden rounded-[40px] border border-edge" style={{ maxWidth: 880, height: '100%', maxHeight: 560 }}>
+			{/* TV: taller (most of the screen), so the tallest login pages fit, e.g. "Set a PIN?" with its keypad */}
+			<View className="squircle w-full overflow-hidden rounded-[40px] border border-edge" style={{ maxWidth: 880, height: '100%', maxHeight: Platform.isTV ? '90%' : 560 }}>
 				{children}
 			</View>
 		</View>

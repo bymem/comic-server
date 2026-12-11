@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Platform, TextInput, type TextInputProps } from 'react-native'
+import { Platform, PlatformColor, TextInput, type TextInputProps } from 'react-native'
 
 import { cn } from '~/lib/utils'
 
@@ -13,7 +13,17 @@ const RawInput = React.forwardRef<React.ElementRef<typeof TextInput>, RawInputPr
 		// Only a height of our own: without one the field is a single line of text high. No autoFocus: it opens the
 		// full-screen keyboard at once and leaves the field half-selected, so the remote's highlight never lands on it
 		if (Platform.isTV) {
-			return <TextInput ref={ref} className={cn('h-14 w-full', className)} {...props} autoFocus={false} />
+			// The phones' text size (the keyboard screen copies it). The system's text colour, which tvOS adapts to the
+			// field's look; React Native's own is a fixed black
+			return (
+				<TextInput
+					ref={ref}
+					className={cn('h-14 w-full text-lg', className)}
+					{...props}
+					style={[{ color: PlatformColor('label') }, props.style]}
+					autoFocus={false}
+				/>
+			)
 		}
 		return (
 			<TextInput

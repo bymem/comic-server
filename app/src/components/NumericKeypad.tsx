@@ -1,6 +1,8 @@
 import { Pressable, View } from 'react-native'
 
 import { Text } from '~/components/ui'
+import { useTVFocus } from '~/lib/tvFocus'
+import { cn } from '~/lib/utils'
 
 const rows = [
 	['1', '2', '3'],
@@ -28,9 +30,7 @@ export function NumericKeypad({ onPress, onDelete, canDelete, disabled }: { onPr
 				<View style={{ width: size, height: size }} />
 				<Key digit="0" onPress={() => onPress('0')} disabled={disabled} />
 				{canDelete ? (
-					<Pressable onPress={onDelete} disabled={disabled} role="button" className="items-center justify-center active:opacity-50" style={{ width: size, height: size }}>
-						<Text size="sm">Delete</Text>
-					</Pressable>
+					<DeleteKey onPress={onDelete} disabled={disabled} />
 				) : (
 					<View style={{ width: size, height: size }} />
 				)}
@@ -40,6 +40,8 @@ export function NumericKeypad({ onPress, onDelete, canDelete, disabled }: { onPr
 }
 
 function Key({ digit, onPress, disabled }: { digit: string; onPress: () => void; disabled?: boolean }) {
+	// TV: the buttons' ring and grow while the remote is on the key
+	const { focusProps, focusStyle } = useTVFocus({})
 	return (
 		<Pressable
 			onPress={onPress}
@@ -47,9 +49,22 @@ function Key({ digit, onPress, disabled }: { digit: string; onPress: () => void;
 			role="button"
 			aria-label={digit}
 			className="items-center justify-center rounded-full bg-black/10 active:bg-black/30 web:hover:bg-black/15 dark:bg-white/15 dark:active:bg-white/40 dark:web:hover:bg-white/20"
-			style={{ width: size, height: size }}
+			style={[{ width: size, height: size }, focusStyle]}
+			{...focusProps}
 		>
 			<Text style={{ fontSize: 24, lineHeight: 28 }}>{digit}</Text>
+		</Pressable>
+	)
+}
+
+/** "Delete", a text key: TV shows focus by colour like the text links (white turns accent), no ring. */
+function DeleteKey({ onPress, disabled }: { onPress: () => void; disabled?: boolean }) {
+	const { focused, focusProps } = useTVFocus({})
+	return (
+		<Pressable onPress={onPress} disabled={disabled} role="button" className="items-center justify-center active:opacity-50" style={{ width: size, height: size }} {...focusProps}>
+			<Text size="sm" className={cn(focused && 'text-foreground-brand')}>
+				Delete
+			</Text>
 		</Pressable>
 	)
 }
