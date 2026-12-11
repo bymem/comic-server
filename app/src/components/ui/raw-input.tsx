@@ -3,27 +3,22 @@ import { Platform, PlatformColor, TextInput, type TextInputProps } from 'react-n
 
 import { cn } from '~/lib/utils'
 
+// TV fields: the system's text colour, which tvOS adapts to the field (light on dark, dark on the highlighted white
+// field); React Native's own is a fixed black
+const tvFieldStyle = { height: 56, width: '100%', color: PlatformColor('label') } as const
+
 type RawInputProps = {
 	isInvalid?: boolean
 } & TextInputProps
 
 const RawInput = React.forwardRef<React.ElementRef<typeof TextInput>, RawInputProps>(
 	({ className, placeholderClassName, isInvalid, ...props }, ref) => {
-		// TV: tvOS's own text field (its look, focus effect and full-screen keyboard); our phone styling fought it.
-		// Only a height of our own: without one the field is a single line of text high. No autoFocus: it opens the
-		// full-screen keyboard at once and leaves the field half-selected, so the remote's highlight never lands on it
+		// TV: tvOS's own text field (its look, focus effect and full-screen keyboard), with only a plain height, width and colour.
+		// No classes and no text styling: NativeWind's text settings are copied by the keyboard screen, which then sets
+		// the text too high and in the wrong size. tvOS picks the text size itself. No autoFocus: it opens
+		// the keyboard at once and leaves the field half-selected, so the remote's highlight never lands on it
 		if (Platform.isTV) {
-			// The phones' text size (the keyboard screen copies it). The system's text colour, which tvOS adapts to the
-			// field's look; React Native's own is a fixed black
-			return (
-				<TextInput
-					ref={ref}
-					className={cn('h-14 w-full text-lg', className)}
-					{...props}
-					style={[{ color: PlatformColor('label') }, props.style]}
-					autoFocus={false}
-				/>
-			)
+			return <TextInput ref={ref} {...props} style={tvFieldStyle} autoFocus={false} />
 		}
 		return (
 			<TextInput
