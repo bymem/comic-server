@@ -1,5 +1,5 @@
 import { X } from 'lucide-react-native'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -19,12 +19,18 @@ import { useTVFocus } from '~/lib/tvFocus'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
-/** A small text button (Edit, Change server, Use password); TV: the focus ring while the remote is on it. */
-function TextLink({ onPress, className, children }: { onPress: () => void; className: string; children: ReactNode }) {
-	const { focusProps, focusStyle } = useTVFocus({})
+/**
+ * A small text button (Edit, Change server, Use password), grey (`muted`) or in the accent colour. TV: no ring, the
+ * text changes colour while the remote is on it (grey turns accent, accent turns white).
+ */
+function TextLink({ label, muted, onPress, className }: { label: string; muted?: boolean; onPress: () => void; className: string }) {
+	const { focused, focusProps } = useTVFocus({})
+	const colour = muted ? (focused ? 'text-foreground-brand' : 'text-foreground-muted') : focused ? 'font-semibold text-foreground' : 'font-semibold text-foreground-brand'
 	return (
-		<Pressable onPress={onPress} role="button" className={cn('rounded-full', className)} style={focusStyle} {...focusProps}>
-			{children}
+		<Pressable onPress={onPress} role="button" className={className} {...focusProps}>
+			<Text size="sm" className={colour}>
+				{label}
+			</Text>
 		</Pressable>
 	)
 }
@@ -131,19 +137,11 @@ export function WelcomeScreen() {
 								)
 							)}
 							{deviceUsers.length > 0 && (
-								<TextLink onPress={() => setEditing(!editing)} className="px-3 py-1.5">
-									<Text size="sm" className="font-semibold text-foreground-brand">
-										{editing ? 'Done' : 'Edit'}
-									</Text>
-								</TextLink>
+								<TextLink label={editing ? 'Done' : 'Edit'} onPress={() => setEditing(!editing)} className="px-3 py-1.5" />
 							)}
 							{/* Apps: the server is set on the first page; this goes back to it */}
 							{native && !noServer && !editing && (
-								<TextLink onPress={changeServer} className="px-3 py-1.5">
-									<Text size="sm" className="text-foreground-muted">
-										Change server
-									</Text>
-								</TextLink>
+								<TextLink label="Change server" muted onPress={changeServer} className="px-3 py-1.5" />
 							)}
 						</View>
 					</View>
@@ -194,11 +192,7 @@ function PinPanel({ user, onUsePassword }: { user: DeviceUserDto; onUsePassword:
 			onComplete={check}
 			header={<Avatar user={user} size={48} />}
 			footer={
-				<TextLink onPress={onUsePassword} className="min-h-10 justify-center px-2">
-					<Text size="sm" className="font-semibold text-foreground-brand">
-						Use password
-					</Text>
-				</TextLink>
+				<TextLink label="Use password" onPress={onUsePassword} className="min-h-10 justify-center px-2" />
 			}
 		/>
 	)
