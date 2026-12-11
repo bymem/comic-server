@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Platform } from 'react-native'
 
 import { AuthLayout } from '~/components/AuthLayout'
 import { Button, Input, Text } from '~/components/ui'
@@ -44,8 +43,7 @@ export default function ServerScreen() {
 				autoCapitalize="none"
 				autoCorrect={false}
 				keyboardType="url"
-				// TV: the keyboard covers the whole screen, so it opens only when the field is picked
-				autoFocus={!current && !Platform.isTV}
+				autoFocus={!current}
 				onSubmitEditing={submit}
 			/>
 			{problem && <Text className="text-fill-danger">{problem}</Text>}

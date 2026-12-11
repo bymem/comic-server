@@ -71,7 +71,8 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 	return (
 		<Modal transparent visible onRequestClose={close}>
 			<Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-				<Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0, 0, 0, 0.4)' }]} onPress={close} aria-label="Close" />
+				{/* TV: not focusable, the remote moves only between the sheet's own controls (Menu closes it) */}
+				<Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0, 0, 0, 0.4)' }]} onPress={close} aria-label="Close" focusable={!Platform.isTV} />
 			</Animated.View>
 			<KeyboardAvoidingView
 				behavior={Platform.OS === 'ios' ? 'padding' : undefined}
