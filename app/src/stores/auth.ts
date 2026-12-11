@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 import { create } from 'zustand'
 
+import { setSessionLostHandler } from '~/api/fetcher'
 import { accountGet, authDeviceUsers, authForget, authGetSetupStatus, authLeave, authLogout, type DeviceUserDto, type UserDto } from '~/api/generated'
 import { declinePin, installId, isUnlocked, pinDeclined, setUnlocked } from '~/lib/installId'
 import { native, tokens, useServer } from '~/lib/server'
@@ -191,3 +192,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 		get().bootstrap()
 	},
 }))
+
+// The server ended the session: back to the login
+setSessionLostHandler(() => useAuthStore.getState().signedOut())

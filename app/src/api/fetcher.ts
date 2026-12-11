@@ -1,5 +1,13 @@
 import { apiUrl, authHeaders, native, tokens } from '~/lib/server'
-import { useAuthStore } from '~/stores/auth'
+
+/**
+ * What happens when the server ends the session (a 401 a refresh couldn't fix). The login store sets it, so this
+ * file doesn't import the store (the store imports the API, which imports this file).
+ */
+let onSessionLost = () => {}
+export function setSessionLostHandler(handler: () => void) {
+	onSessionLost = handler
+}
 
 /** The body of an API error (ASP.NET ProblemDetails). */
 type Problem = {
@@ -101,7 +109,7 @@ export const apiFetch = async <T>(url: string, options: RequestInit): Promise<T>
 			res = await send(url, options)
 		}
 		if (res.status === 401) {
-			useAuthStore.getState().signedOut()
+			onSessionLost()
 		}
 	}
 
