@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { TextInput, type TextInputProps, View } from 'react-native'
+import { Platform, TextInput, type TextInputProps, View } from 'react-native'
 
 import { Text } from './text'
 import { RawInput } from './raw-input'
@@ -15,7 +15,8 @@ const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(
 			<View className="gap-1.5 w-full desktop:gap-1">
 				{label && <FieldLabel>{label}</FieldLabel>}
 				{/* The visible label names the field for screen readers too */}
-				<RawInput aria-label={label} {...props} isInvalid={!!errorMessage} ref={ref} />
+				{/* TV: the label as the placeholder too; tvOS's full-screen keyboard shows only that, not our label */}
+				<RawInput aria-label={label} {...props} placeholder={Platform.isTV && label ? label : props.placeholder} isInvalid={!!errorMessage} ref={ref} />
 				{errorMessage && <Text className="text-sm text-fill-danger">{errorMessage}</Text>}
 			</View>
 		)
