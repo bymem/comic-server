@@ -8,7 +8,7 @@ import { native, tokens, useServer } from '~/lib/server'
 type Status =
 	/** Checking the session on start. */
 	| 'loading'
-	/** Apps: no server address yet (or "Change server"): the login card asks for it. */
+	/** Apps: "Get started" or "Change server": the card that asks for the server's address. */
 	| 'needsServer'
 	/** Fresh server without users: show the first-run setup. */
 	| 'needsSetup'
@@ -89,8 +89,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 	lastUserId: localStorage.getItem(lastUserKey) ?? undefined,
 
 	bootstrap: async () => {
+		// Apps without a server yet: the login card, whose "Get started" asks for the address
 		if (native && !useServer.getState().url) {
-			set({ status: 'needsServer' })
+			set({ status: 'signedOut', deviceUsers: [] })
 			return
 		}
 		try {

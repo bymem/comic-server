@@ -14,7 +14,7 @@ import { confirm } from '~/lib/confirm'
 import { deviceName, devicePlatform } from '~/lib/deviceName'
 import { useLoginLift, useNoZoom, useSmallViewport } from '~/hooks/useLoginPage'
 import { installId } from '~/lib/installId'
-import { native } from '~/lib/server'
+import { native, useServer } from '~/lib/server'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
@@ -32,6 +32,8 @@ export function WelcomeScreen() {
 	const forgetUser = useAuthStore((state) => state.forgetUser)
 	const picked = useAuthStore((state) => state.loginUsername)
 	const changeServer = useAuthStore((state) => state.changeServer)
+	// Apps on their first launch: no server yet, so "Get started" (asks for its address) instead of "Sign in"
+	const noServer = useServer((state) => native && !state.url)
 	// TV, back after leaving the app (or a new launch): whoever was on last is ready to pick
 	const lastUserId = useAuthStore((state) => state.lastUserId)
 	const pickingBackUp = Platform.isTV && deviceUsers.some((user) => user.id === lastUserId)
@@ -106,10 +108,16 @@ export function WelcomeScreen() {
 						)}
 
 						<View className="items-center gap-1">
-							{!editing && (
-								<Button variant="brand" className="h-12 w-full rounded-full" onPress={() => setOpen({ password: '' })}>
-									<Text>Sign in</Text>
+							{noServer ? (
+								<Button variant="brand" className="h-12 w-full rounded-full" onPress={changeServer} hasTVPreferredFocus>
+									<Text>Get started</Text>
 								</Button>
+							) : (
+								!editing && (
+									<Button variant="brand" className="h-12 w-full rounded-full" onPress={() => setOpen({ password: '' })}>
+										<Text>Sign in</Text>
+									</Button>
+								)
 							)}
 							{deviceUsers.length > 0 && (
 								<Pressable onPress={() => setEditing(!editing)} role="button" className="px-3 py-1.5">
@@ -119,7 +127,7 @@ export function WelcomeScreen() {
 								</Pressable>
 							)}
 							{/* Apps: the server is set on the first page; this goes back to it */}
-							{native && !editing && (
+							{native && !noServer && !editing && (
 								<Pressable onPress={changeServer} role="button" className="px-3 py-1.5">
 									<Text size="sm" className="text-foreground-muted">
 										Change server
