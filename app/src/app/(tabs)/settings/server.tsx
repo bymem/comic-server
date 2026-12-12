@@ -8,6 +8,7 @@ import {
 	PanelCpuUse,
 	PanelDetectionMode,
 	PanelModelState,
+	panelsForgetAll,
 	type ServerInfoDto,
 	serverUpdatePanelDetection,
 	serverUpdateSettings,
@@ -21,6 +22,7 @@ import { Screen } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
 import { StatTile } from '~/components/StatTile'
 import { Button, RawInput, Text } from '~/components/ui'
+import { confirm } from '~/lib/confirm'
 import { bytes, timeAgo } from '~/lib/format'
 
 /**
@@ -183,6 +185,20 @@ function PanelDetection() {
 		}
 	}
 
+	const forgetAll = async () => {
+		if (!(await confirm('Forget all panels?', 'Every book’s panels are found again, the next time it’s read in Panels mode or found ahead.', 'Forget'))) {
+			return
+		}
+
+		setError(undefined)
+		try {
+			await panelsForgetAll()
+			queryClient.invalidateQueries({ queryKey: ['/api/v1/panels/status'] })
+		} catch (e) {
+			setError(errorMessage(e))
+		}
+	}
+
 	return (
 		<ListGroup
 			title="Panel detection"
@@ -217,6 +233,15 @@ function PanelDetection() {
 					)}
 				</>
 			)}
+			<ListRow
+				label="Find all panels again"
+				description="Forgets the panels found so far: each book’s are found again when it’s read in Panels mode, or found ahead in a library’s settings."
+				right={
+					<Button variant="outline" size="sm" onPress={forgetAll}>
+						<Text>Forget</Text>
+					</Button>
+				}
+			/>
 			{error && <Text className="p-4 text-fill-danger">{error}</Text>}
 		</ListGroup>
 	)

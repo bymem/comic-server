@@ -16,6 +16,7 @@ import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/br
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { EditableTags } from '~/components/browse/Tags'
 import { MenuItem } from '~/components/MenuButton'
+import { PanelsMenuItems } from '~/components/PanelsStatus'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { confirm, showError } from '~/lib/confirm'
@@ -23,6 +24,7 @@ import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { FolderView } from '~/screens/LibraryScreen'
+import { useAuthStore } from '~/stores/auth'
 import { useBrowseView } from '~/stores/browseView'
 
 const bookSorts: SortField<BookSort>[] = [
@@ -50,6 +52,7 @@ export default function SeriesScreen() {
 	const selection = useSelection()
 	const next = data?.continue
 	const desktop = useDesktopLayout()
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const table = desktop && layout === 'table'
 
 	// A one-shot's page is its book's (a link to the series of a loose book lands there)
@@ -128,12 +131,14 @@ export default function SeriesScreen() {
 												<OptionsMenu>
 													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
 													<MarkAllReadItem series={data} />
+													{isAdmin && <PanelsMenuItems SeriesId={data.id!} />}
 												</OptionsMenu>
 											) : (
 												// Phones: the filter button, and the sort above the series' actions
 												<PhoneActions fields={bookSorts} sort={sort} onSort={setSort} filter={data.bookCount ? filter : undefined}>
 													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
 													<MarkAllReadItem series={data} />
+													{isAdmin && <PanelsMenuItems SeriesId={data.id!} />}
 												</PhoneActions>
 											))
 										}

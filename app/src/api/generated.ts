@@ -837,6 +837,26 @@ export interface PanelDetectionDto {
   modelCredits?: string | null;
 }
 
+export interface PanelScopeRequest {
+  /** @nullable */
+  bookId?: string | null;
+  /** @nullable */
+  seriesId?: string | null;
+  /** @nullable */
+  libraryId?: string | null;
+  again?: boolean;
+}
+
+export interface PanelStatusDto {
+  books?: number;
+  done?: number;
+  queued?: number;
+  /** @nullable */
+  pages?: number | null;
+  /** @nullable */
+  pagesWithPanels?: number | null;
+}
+
 export interface PinLoginRequest {
   /**
      * @minLength 16
@@ -1486,6 +1506,13 @@ export type LibraryIssuesListParams = {
 export type LogsListParams = {
   level?: LogLevel;
   limit?: number;
+};
+
+export type PanelsStatusParams = {
+  BookId?: string;
+  SeriesId?: string;
+  LibraryId?: string;
+  Again?: boolean;
 };
 
 export type ReaderSettingsGetParams = {
@@ -7454,6 +7481,243 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getMarkedForDeletionDeleteMutationOptions(options), queryClient);
+    }
+
+export const getPanelsStatusUrl = (params?: PanelsStatusParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/panels/status?${stringifiedParams}` : `/api/v1/panels/status`
+}
+
+export const panelsStatus = async (params?: PanelsStatusParams, options?: Parameters<typeof apiFetch>[1]): Promise<PanelStatusDto> => {
+
+  return apiFetch<PanelStatusDto>(getPanelsStatusUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPanelsStatusQueryKey = (params?: PanelsStatusParams,) => {
+    return [
+    `/api/v1/panels/status`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPanelsStatusQueryOptions = <TData = Awaited<ReturnType<typeof panelsStatus>>, TError = unknown>(params?: PanelsStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof panelsStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPanelsStatusQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof panelsStatus>>> = ({ signal }) => panelsStatus(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof panelsStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PanelsStatusQueryResult = NonNullable<Awaited<ReturnType<typeof panelsStatus>>>
+export type PanelsStatusQueryError = unknown
+
+
+export function usePanelsStatus<TData = Awaited<ReturnType<typeof panelsStatus>>, TError = unknown>(
+ params: undefined |  PanelsStatusParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof panelsStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof panelsStatus>>,
+          TError,
+          Awaited<ReturnType<typeof panelsStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePanelsStatus<TData = Awaited<ReturnType<typeof panelsStatus>>, TError = unknown>(
+ params?: PanelsStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof panelsStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof panelsStatus>>,
+          TError,
+          Awaited<ReturnType<typeof panelsStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePanelsStatus<TData = Awaited<ReturnType<typeof panelsStatus>>, TError = unknown>(
+ params?: PanelsStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof panelsStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePanelsStatus<TData = Awaited<ReturnType<typeof panelsStatus>>, TError = unknown>(
+ params?: PanelsStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof panelsStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPanelsStatusQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPanelsFindUrl = () => {
+
+
+
+
+  return `/api/v1/panels/find`
+}
+
+export const panelsFind = async (panelScopeRequest: PanelScopeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PanelStatusDto> => {
+
+  return apiFetch<PanelStatusDto>(getPanelsFindUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(panelScopeRequest)
+  }
+);}
+
+
+
+
+
+export const getPanelsFindMutationKey = () => ['panelsFind'] as const;
+
+export const getPanelsFindMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof panelsFind>>, TError,PanelsFindMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof panelsFind>>, TError,PanelsFindMutationVariables, TContext> => {
+
+const mutationKey = getPanelsFindMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof panelsFind>>, PanelsFindMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  panelsFind(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PanelsFindMutationResult = NonNullable<Awaited<ReturnType<typeof panelsFind>>>
+    export type PanelsFindMutationBody = PanelScopeRequest
+    export type PanelsFindMutationError = unknown
+    export type PanelsFindMutationVariables = {data: PanelScopeRequest}
+
+    export const usePanelsFind = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof panelsFind>>, TError,PanelsFindMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof panelsFind>>,
+        TError,
+        PanelsFindMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPanelsFindMutationOptions(options), queryClient);
+    }
+
+export const getPanelsForgetAllUrl = () => {
+
+
+
+
+  return `/api/v1/panels`
+}
+
+export const panelsForgetAll = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getPanelsForgetAllUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getPanelsForgetAllMutationKey = () => ['panelsForgetAll'] as const;
+
+export const getPanelsForgetAllMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof panelsForgetAll>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof panelsForgetAll>>, TError,void, TContext> => {
+
+const mutationKey = getPanelsForgetAllMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof panelsForgetAll>>, void> = () => {
+
+
+          return  panelsForgetAll(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PanelsForgetAllMutationResult = NonNullable<Awaited<ReturnType<typeof panelsForgetAll>>>
+
+    export type PanelsForgetAllMutationError = unknown
+
+
+    export const usePanelsForgetAll = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof panelsForgetAll>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof panelsForgetAll>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPanelsForgetAllMutationOptions(options), queryClient);
     }
 
 export const getReaderSettingsGetUrl = (libraryId: string,

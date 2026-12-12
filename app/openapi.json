@@ -3157,6 +3157,132 @@
         }
       }
     },
+    "/api/v1/panels/status": {
+      "get": {
+        "tags": [
+          "Panels"
+        ],
+        "operationId": "PanelsStatus",
+        "parameters": [
+          {
+            "name": "BookId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SeriesId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "LibraryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Again",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/panels/find": {
+      "post": {
+        "tags": [
+          "Panels"
+        ],
+        "operationId": "PanelsFind",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelScopeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelScopeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelScopeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/panels": {
+      "delete": {
+        "tags": [
+          "Panels"
+        ],
+        "operationId": "PanelsForgetAll",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/libraries/{libraryId}/reader-settings": {
       "get": {
         "tags": [
@@ -6962,6 +7088,66 @@
           "Failed"
         ]
       },
+      "PanelScopeRequest": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "seriesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "libraryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "again": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PanelStatusDto": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "done": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "queued": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pages": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pagesWithPanels": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PinLoginRequest": {
         "required": [
           "installId",
@@ -8445,6 +8631,9 @@
     },
     {
       "name": "MarkedForDeletion"
+    },
+    {
+      "name": "Panels"
     },
     {
       "name": "ReaderSettings"

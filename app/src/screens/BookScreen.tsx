@@ -14,6 +14,7 @@ import { OptionsMenu } from '~/components/browse/SortMenu'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
 import { EditableTags } from '~/components/browse/Tags'
 import { MenuItem } from '~/components/MenuButton'
+import { PanelsMenuItems } from '~/components/PanelsStatus'
 import { Screen } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { useMarkForDeletion } from '~/hooks/useMarkForDeletion'
@@ -83,6 +84,7 @@ export default function BookScreen() {
 								onPress={() => markForDeletion([data.id!]).then((marked) => marked && router.replace(up(data)))}
 							/>
 						)}
+						{isAdmin && data.kind !== BookKind.Epub && <PanelsMenuItems BookId={data.id!} />}
 					</OptionsMenu>
 				)
 			}

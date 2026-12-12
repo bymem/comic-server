@@ -154,3 +154,31 @@ public class BookNeighborsDto
     public BookDto Previous { get; set; }
     public BookDto Next { get; set; }
 }
+
+/// <summary>Which books to look at for panels: one book, a series (with the folders inside it) or a library.</summary>
+public class PanelScopeRequest
+{
+    public Guid? BookId { get; set; }
+    public Guid? SeriesId { get; set; }
+    public Guid? LibraryId { get; set; }
+
+    /// <summary>Find them again for books already done (when finding).</summary>
+    public bool Again { get; set; }
+}
+
+/// <summary>How far finding panels is, with the current Panel detection setting (admins).</summary>
+public class PanelStatusDto
+{
+    /// <summary>Image books in scope (e-books have no panels).</summary>
+    public int Books { get; set; }
+
+    public int Done { get; set; }
+
+    /// <summary>Waiting or being found now.</summary>
+    public int Queued { get; set; }
+
+    /// <summary>A single done book: its pages, and how many of them have panels (the rest are read whole).</summary>
+    public int? Pages { get; set; }
+
+    public int? PagesWithPanels { get; set; }
+}

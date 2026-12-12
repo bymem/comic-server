@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,6 +12,7 @@ using ComicServer.Models.ModelsDto;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace ComicServer.Services;
@@ -26,10 +28,15 @@ public class ReaderService : ContextService
     private readonly IMemoryCache _cache;
     private readonly IBackgroundJobClient _backgroundJobs;
     private readonly PanelModelService _panelModel;
+    private readonly ILogger<ReaderService> _logger;
     private readonly string _pageCacheRoot;
 
-    public ReaderService(AppDbContext db, IMemoryCache cache, IBackgroundJobClient backgroundJobs, PanelModelService panelModel, IOptions<StorageSettings> storage)
+    /// <summary>Books whose panels are queued or being found, for the admins' status (lost on a restart, which is fine).</summary>
+    private static readonly ConcurrentDictionary<Guid, bool> PanelsQueued = new();
+
+    public ReaderService(AppDbContext db, IMemoryCache cache, IBackgroundJobClient backgroundJobs, PanelModelService panelModel, ILogger<ReaderService> logger, IOptions<StorageSettings> storage)
     {
+        _logger = logger;
         _db = db;
         _cache = cache;
         _backgroundJobs = backgroundJobs;
@@ -181,12 +188,15 @@ public class ReaderService : ContextService
         var book = await FindAsync(bookId);
         var (mode, _) = await PanelModeAsync();
         string file = CacheFile(book, PanelsName(mode));
-        var panels = File.Exists(file)
-            ? JsonSerializer.Deserialize<BookPanelsDto>(await File.ReadAllBytesAsync(file))
+        string partial = CacheFile(book, PartialPanelsName(mode));
+        var panels = File.Exists(file) ? JsonSerializer.Deserialize<BookPanelsDto>(await File.ReadAllBytesAsync(file))
+            : File.Exists(partial) ? JsonSerializer.Deserialize<BookPanelsDto>(await File.ReadAllBytesAsync(partial))
             : new BookPanelsDto();
 
         if (!panels.Complete)
         {
+            // Someone is reading: its own job, ahead of any pre-scan of the admin's
+            PanelsQueued.TryAdd(book.Id, true);
             QueueOnce(("panels", book.Id, book.Version, mode), () => _backgroundJobs.Enqueue<ReaderService>(x => x.DetectPanelsAsync(book.Id)));
         }
 
@@ -200,15 +210,27 @@ public class ReaderService : ContextService
     [AutomaticRetry(Attempts = 0)]
     public async Task DetectPanelsAsync(Guid bookId)
     {
-        var book = await FindAsync(bookId);
+        try
+        {
+            await DetectBookPanelsAsync(await FindAsync(bookId));
+        }
+        finally
+        {
+            PanelsQueued.TryRemove(bookId, out _);
+        }
+    }
+
+    private async Task DetectBookPanelsAsync(BookFile book)
+    {
         var (mode, cpuUse) = await PanelModeAsync();
         var result = new BookPanelsDto();
         var lastStored = DateTime.UtcNow;
 
+        // Stored as partial until all pages are done: only a whole result counts as found
         void StoreResult()
         {
             result.Pages.Sort((a, b) => a.Number.CompareTo(b.Number));
-            Store(book, PanelsName(mode), JsonSerializer.SerializeToUtf8Bytes(result));
+            Store(book, result.Complete ? PanelsName(mode) : PartialPanelsName(mode), JsonSerializer.SerializeToUtf8Bytes(result));
             lastStored = DateTime.UtcNow;
         }
 
@@ -251,6 +273,156 @@ public class ReaderService : ContextService
 
         result.Complete = true;
         StoreResult();
+        File.Delete(CacheFile(book, PartialPanelsName(mode)));
+    }
+
+    /// <summary>
+    /// How far finding panels is for a book, a series (with the folders inside it) or a library, with the current
+    /// setting; for a single book also how many of its pages have panels.
+    /// </summary>
+    public async Task<PanelStatusDto> PanelStatusAsync(PanelScopeRequest scope)
+    {
+        var books = await PanelBooksAsync(scope);
+        var (mode, _) = await PanelModeAsync();
+        var status = new PanelStatusDto { Books = books.Count };
+        foreach (var book in books)
+        {
+            if (PanelsQueued.ContainsKey(book.Id))
+            {
+                status.Queued++;
+            }
+            else if (File.Exists(CacheFile(book, PanelsName(mode))))
+            {
+                status.Done++;
+            }
+        }
+
+        if (scope.BookId != null && books.Count == 1 && status.Done == 1)
+        {
+            var found = JsonSerializer.Deserialize<BookPanelsDto>(await File.ReadAllBytesAsync(CacheFile(books[0], PanelsName(mode))));
+            status.Pages = found.Pages.Count;
+            status.PagesWithPanels = found.Pages.Count(x => x.LeftToRight.Count > 0);
+        }
+
+        return status;
+    }
+
+    /// <summary>
+    /// An admin's pre-scan: finds the panels of the books not done yet (or of all of them again), one book after
+    /// the other in a single low-priority job, so it never takes more than one book's worth of the processor.
+    /// </summary>
+    public async Task<PanelStatusDto> FindPanelsAsync(PanelScopeRequest scope)
+    {
+        var books = await PanelBooksAsync(scope);
+        var (mode, _) = await PanelModeAsync();
+        var queue = new List<Guid>();
+        foreach (var book in books)
+        {
+            if (PanelsQueued.ContainsKey(book.Id))
+            {
+                continue;
+            }
+
+            string file = CacheFile(book, PanelsName(mode));
+            if (scope.Again)
+            {
+                File.Delete(file);
+                File.Delete(CacheFile(book, PartialPanelsName(mode)));
+            }
+            else if (File.Exists(file))
+            {
+                continue;
+            }
+
+            if (PanelsQueued.TryAdd(book.Id, true))
+            {
+                queue.Add(book.Id);
+            }
+        }
+
+        if (queue.Count > 0)
+        {
+            _backgroundJobs.Enqueue<ReaderService>(JobService.LowPriorityQueue, x => x.DetectPanelsForAsync(queue));
+        }
+
+        return await PanelStatusAsync(scope);
+    }
+
+    /// <summary>The pre-scan job: each book in turn (unless read meanwhile); one that fails is logged and skipped.</summary>
+    [AutomaticRetry(Attempts = 0)]
+    public async Task DetectPanelsForAsync(List<Guid> bookIds)
+    {
+        foreach (var bookId in bookIds)
+        {
+            try
+            {
+                var (mode, _) = await PanelModeAsync();
+                var book = await _db.Books.AsNoTracking().Where(x => x.Id == bookId)
+                    .Select(x => new BookFile(x.Id, x.Path, x.Kind, x.PageCount, x.FileModifiedAt, x.PageDimensions))
+                    .FirstOrDefaultAsync();
+                if (book == null || File.Exists(CacheFile(book, PanelsName(mode))))
+                {
+                    PanelsQueued.TryRemove(bookId, out _);
+                    continue;
+                }
+
+                await DetectPanelsAsync(bookId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Finding panels failed for book {BookId}", bookId);
+            }
+        }
+    }
+
+    /// <summary>Forgets every book's panels (Settings → Server): they are found again when read or pre-scanned.</summary>
+    public void ForgetAllPanels()
+    {
+        if (!Directory.Exists(_pageCacheRoot))
+        {
+            return;
+        }
+
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+        foreach (string file in Directory.EnumerateFiles(_pageCacheRoot, "panels-*.json", options))
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>The image books of a book, a series (and the folders inside it) or a library; e-books have no panels.</summary>
+    private async Task<List<BookFile>> PanelBooksAsync(PanelScopeRequest scope)
+    {
+        var query = _db.Books.AsNoTracking().Where(x => x.Kind != BookKind.Epub);
+        if (scope.BookId != null)
+        {
+            query = query.Where(x => x.Id == scope.BookId);
+        }
+        else if (scope.SeriesId != null)
+        {
+            var seriesIds = new List<Guid> { scope.SeriesId.Value };
+            var level = seriesIds;
+            while (level.Count > 0)
+            {
+                var parents = level;
+                level = await _db.Series.Where(x => x.ParentId != null && parents.Contains(x.ParentId.Value)).Select(x => x.Id).ToListAsync();
+                seriesIds.AddRange(level);
+            }
+
+            query = query.Where(x => seriesIds.Contains(x.SeriesId));
+        }
+        else if (scope.LibraryId != null)
+        {
+            query = query.Where(x => x.LibraryId == scope.LibraryId);
+        }
+        else
+        {
+            throw ApiException.BadRequest("Pick a book, a series or a library.");
+        }
+
+        return await query
+            .Select(x => new BookFile(x.Id, x.Path, x.Kind, x.PageCount, x.FileModifiedAt, x.PageDimensions))
+            .ToListAsync();
     }
 
     private static PanelDto ToDto(PanelRect panel)
@@ -298,6 +470,11 @@ public class ReaderService : ContextService
     /// Stored with the book's cached pages. The detector's version (and the way and model they were found with) is in
     /// the name, so a better detector or another setting finds them again.
     /// </summary>
+    private static string PartialPanelsName(PanelDetectionMode mode)
+    {
+        return PanelsName(mode).Replace(".json", ".partial.json");
+    }
+
     private static string PanelsName(PanelDetectionMode mode)
     {
         return mode == PanelDetectionMode.Basic
