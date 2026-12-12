@@ -26,7 +26,7 @@ public record PanelLayout(List<PanelRect> LeftToRight, List<PanelRect> RightToLe
 public static class PanelDetector
 {
     /// <summary>Goes into the stored results' name: a better detector makes the old results be found again.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>Pages are looked at this wide: plenty for gutters, and quick.</summary>
     private const int WorkWidth = 600;
@@ -50,6 +50,15 @@ public static class PanelDetector
     /// <summary>Smaller pieces are captions, page numbers, sound effects or specks, not panels (share of the page, share of its shorter side).</summary>
     private const double MinAreaShare = 0.015;
     private const double MinSideShare = 0.06;
+
+    /// <summary>
+    /// Pieces narrower than this (share of the page's width) are slivers cut off a panel along a line in its art,
+    /// not panels: joined to the piece beside them.
+    /// </summary>
+    private const double SliverShare = 0.15;
+
+    /// <summary>A sliver is beside a piece when they share this much of the sliver's height.</summary>
+    private const double BesideShare = 0.8;
 
     /// <summary>More than this many is a page the detector misreads: shown whole instead.</summary>
     private const int MaxPanels = 24;
@@ -91,6 +100,7 @@ public static class PanelDetector
             .Where(box => box.Width * box.Height >= MinAreaShare * width * height
                           && Math.Min(box.Width, box.Height) >= MinSideShare * Math.Min(width, height))
             .ToList();
+        JoinSlivers(panels, width);
 
         // One piece is the whole page (a splash page); too many, or too little of the page, is a misread
         if (panels.Count < 2 || panels.Count > MaxPanels || panels.Sum(box => (long)box.Width * box.Height) < MinCoverage * width * height)
@@ -105,6 +115,47 @@ public static class PanelDetector
                 Round(box.Width / (float)width),
                 Round(box.Height / (float)height)))
             .ToList();
+    }
+
+    /// <summary>Joins each sliver to the closest piece left or right of it, in that piece's place in the reading order.</summary>
+    private static void JoinSlivers(List<SKRectI> pieces, int width)
+    {
+        for (int i = 0; i < pieces.Count; i++)
+        {
+            var sliver = pieces[i];
+            if (sliver.Width >= SliverShare * width)
+            {
+                continue;
+            }
+
+            int best = -1;
+            int bestDistance = int.MaxValue;
+            for (int j = 0; j < pieces.Count; j++)
+            {
+                var other = pieces[j];
+                int shared = Math.Min(sliver.Bottom, other.Bottom) - Math.Max(sliver.Top, other.Top);
+                int distance = Math.Max(other.Left - sliver.Right, sliver.Left - other.Right);
+                if (j != i && shared >= BesideShare * sliver.Height && distance < bestDistance)
+                {
+                    best = j;
+                    bestDistance = distance;
+                }
+            }
+
+            if (best < 0)
+            {
+                continue;
+            }
+
+            var target = pieces[best];
+            pieces[best] = new SKRectI(
+                Math.Min(target.Left, sliver.Left), Math.Min(target.Top, sliver.Top),
+                Math.Max(target.Right, sliver.Right), Math.Max(target.Bottom, sliver.Bottom));
+            pieces.RemoveAt(i);
+
+            // Start over: the joined piece may now be beside another sliver
+            i = -1;
+        }
     }
 
     /// <summary>Tells whether a line across a piece of the page (a row or a column) is gutter.</summary>
