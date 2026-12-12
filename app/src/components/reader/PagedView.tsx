@@ -65,6 +65,7 @@ function startOffset(size: { width: number; height: number }, screen: { width: n
  * bars, double-tap the middle or pinch to zoom, drag to move around a zoomed or oversized page. Swiping drags
  * the page sideways with the next or previous one sliding in beside it (from the page's edge when it's zoomed).
  * Web: ctrl + wheel (trackpad pinch) zooms, the wheel scrolls an oversized page.
+ * Panel by panel, pinching and dragging move freely around the page; a flick or a tap on a side goes to the next panel.
  * The spreads before and after stay mounted beside the current one, and turning only moves them along, so a
  * page that slid in stays on screen as it is (a fresh image would flash black while it decodes). Zoom and
  * position start fresh on every page.
@@ -166,9 +167,13 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		const next = Math.min(maxZoom, Math.max(1, zoom))
 		const fx = focusX - screen.width / 2
 		const fy = focusY - screen.height / 2
+		// Panel by panel, a pinch zooms from where the panel put the page without snapping it to the page's edges
+		const loose = hasPanels && !animate
 		const limit = bounds(next)
-		const nx = clamp(fx - ((fx - base.x) * next) / base.scale, limit.x)
-		const ny = clamp(fy - ((fy - base.y) * next) / base.scale, limit.y)
+		const wantedX = fx - ((fx - base.x) * next) / base.scale
+		const wantedY = fy - ((fy - base.y) * next) / base.scale
+		const nx = loose ? wantedX : clamp(wantedX, limit.x)
+		const ny = loose ? wantedY : clamp(wantedY, limit.y)
 		scale.value = animate ? withTiming(next, { duration: 200 }) : next
 		x.value = animate ? withTiming(nx, { duration: 200 }) : nx
 		y.value = animate ? withTiming(ny, { duration: 200 }) : ny
@@ -223,9 +228,15 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 			if (direction.value === 0) {
 				return
 			}
-			// Panel by panel: the page stays put (a panel may be centred beyond where dragging can go); a sideways
-			// swipe goes to the next or previous panel when it ends (below)
+			// Panel by panel: dragging moves the page freely, to see past a badly found panel. A panel may be centred
+			// beyond the page's normal edges, so the limit stretches to where the drag started; a quick flick
+			// sideways goes to the next or previous panel when it ends (below)
 			if (hasPanels) {
+				const reach = bounds(scale.value)
+				const limitX = Math.max(reach.x, Math.abs(from.value.x))
+				const limitY = Math.max(reach.y, Math.abs(from.value.y))
+				x.value = clamp(from.value.x + event.translationX, limitX)
+				y.value = clamp(from.value.y + event.translationY, limitY)
 				return
 			}
 			// A page at normal size moves along the swipe's direction only (a sideways swipe never drifts it up or
@@ -246,10 +257,10 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		},
 		onDeactivate: (event) => {
 			'worklet'
-			if (hasPanels && direction.value === 1) {
-				const far = Math.abs(event.translationX) > screen.width * turnShare * 0.5
-				const flicked = Math.abs(event.translationX) > 10 && Math.abs(event.velocityX) > flickVelocity
-				if (far || flicked) {
+			if (hasPanels) {
+				// Only a flick changes panel: a slow drag was moving the page
+				const flicked = direction.value === 1 && Math.abs(event.translationX) > 10 && Math.abs(event.velocityX) > flickVelocity
+				if (flicked) {
 					scheduleOnRN(panelSwipe, event.translationX < 0)
 				}
 				return
@@ -389,8 +400,11 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 			const limit = bounds(scale.value)
 			if (limit.x > 0 || limit.y > 0) {
 				event.preventDefault()
-				x.value = clamp(x.value - event.deltaX, limit.x)
-				y.value = clamp(y.value - event.deltaY, limit.y)
+				// Panel by panel the page may sit beyond its edges (a centred panel): the limit stretches to there
+				const limitX = hasPanels ? Math.max(limit.x, Math.abs(x.value)) : limit.x
+				const limitY = hasPanels ? Math.max(limit.y, Math.abs(y.value)) : limit.y
+				x.value = clamp(x.value - event.deltaX, limitX)
+				y.value = clamp(y.value - event.deltaY, limitY)
 			}
 		}
 		window.addEventListener('wheel', onWheel, { passive: false })
