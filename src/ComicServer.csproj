@@ -6,6 +6,7 @@
         <RootNamespace>ComicServer</RootNamespace>
         <!-- Shown in Settings → Server -->
         <Version>0.1.0</Version>
+        <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     </PropertyGroup>
 
     <ItemGroup>

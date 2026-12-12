@@ -96,6 +96,8 @@ See "Current blocker" above.
 - **Plan first.** For every change, reply with a short plan (what, which files, anything ambiguous) and wait for the user's go.
   Acting on the user's answer to your own question is fine.
 - Short, plain answers. Explain what something does, not how it's built, unless asked.
+- The project is open source under **GPL-3.0** (server and app). Only use libraries and models whose licences fit it
+  (MIT, Apache, BSD, LGPL, GPL, AGPL are fine; non-commercial or proprietary ones are not).
 - English everywhere. No personal names in code, comments or commits.
 - **Commits: never add Co-Authored-By, Claude-Session or any Claude attribution.** Commit after each finished step; push only when the user says so.
 - Never touch server databases directly. Use the API, logs and stats only.

@@ -148,3 +148,8 @@ Log in with it and change it in Settings → Account.
 - `Program.cs` stays thin — configuration belongs in `Startup.cs`.
 - Errors are returned as ProblemDetails; dates are UTC.
 - Background jobs run on Hangfire with Postgres storage (`hangfire` schema).
+
+## License
+
+GPL-3.0 (see `LICENSE`), the server and the app alike: use it, change it and share it; versions you hand on stay open source.
+Only libraries and optional downloads (such as panel detection models) with open-source-compatible licences are used.
