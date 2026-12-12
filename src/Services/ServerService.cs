@@ -8,23 +8,30 @@ using ComicServer.Data;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDal;
 using ComicServer.Models.ModelsDto;
+using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace ComicServer.Services;
 
-/// <summary>Settings → Server: information about the server, and the server-wide settings (public address).</summary>
+/// <summary>Settings → Server: information about the server, and the server-wide settings (public address, panel detection).</summary>
 public class ServerService : ContextService
 {
     private const string PublicUrlKey = "PublicUrl";
+    private const string PanelModeKey = "PanelDetection";
+    private const string PanelCpuKey = "PanelCpuUse";
 
     private readonly AppDbContext _db;
     private readonly string _configPath;
+    private readonly PanelModelService _panelModel;
+    private readonly IBackgroundJobClient _backgroundJobs;
 
-    public ServerService(AppDbContext db, IOptions<StorageSettings> storage)
+    public ServerService(AppDbContext db, IOptions<StorageSettings> storage, PanelModelService panelModel, IBackgroundJobClient backgroundJobs)
     {
         _db = db;
         _configPath = storage.Value.ConfigPath;
+        _panelModel = panelModel;
+        _backgroundJobs = backgroundJobs;
     }
 
     public async Task<ServerInfoDto> InfoAsync()
@@ -108,5 +115,62 @@ public class ServerService : ContextService
 
         await _db.SaveChangesAsync();
         return await SettingsAsync();
+    }
+
+    /// <summary>How panels are found, as saved (Basic and Medium when nothing is).</summary>
+    public static async Task<(PanelDetectionMode Mode, PanelCpuUse CpuUse)> PanelSettingsAsync(AppDbContext db)
+    {
+        var saved = await db.ServerSettings.AsNoTracking()
+            .Where(x => x.Key == PanelModeKey || x.Key == PanelCpuKey)
+            .ToDictionaryAsync(x => x.Key, x => x.Value);
+
+        var mode = saved.TryGetValue(PanelModeKey, out string modeValue) && Enum.TryParse(modeValue, out PanelDetectionMode parsedMode)
+            ? parsedMode
+            : PanelDetectionMode.Basic;
+        var cpuUse = saved.TryGetValue(PanelCpuKey, out string cpuValue) && Enum.TryParse(cpuValue, out PanelCpuUse parsedCpu)
+            ? parsedCpu
+            : PanelCpuUse.Medium;
+        return (mode, cpuUse);
+    }
+
+    public async Task<PanelDetectionDto> PanelDetectionAsync()
+    {
+        var (mode, cpuUse) = await PanelSettingsAsync(_db);
+        return new PanelDetectionDto
+        {
+            Mode = mode,
+            CpuUse = cpuUse,
+            ModelState = _panelModel.State,
+            ModelError = _panelModel.DownloadError,
+            ModelCredits = PanelModelService.Credits
+        };
+    }
+
+    /// <summary>Saves how panels are found; turning the AI model on downloads it (meanwhile the gutters are used).</summary>
+    public async Task<PanelDetectionDto> UpdatePanelDetectionAsync(UpdatePanelDetectionRequest request)
+    {
+        await SaveSettingAsync(PanelModeKey, request.Mode.ToString());
+        await SaveSettingAsync(PanelCpuKey, request.CpuUse.ToString());
+        await _db.SaveChangesAsync();
+
+        if (request.Mode != PanelDetectionMode.Basic && _panelModel.State is PanelModelState.NotDownloaded or PanelModelState.Failed)
+        {
+            _backgroundJobs.Enqueue<PanelModelService>(x => x.DownloadAsync());
+        }
+
+        return await PanelDetectionAsync();
+    }
+
+    private async Task SaveSettingAsync(string key, string value)
+    {
+        var setting = await _db.ServerSettings.FirstOrDefaultAsync(x => x.Key == key);
+        if (setting == null)
+        {
+            _db.ServerSettings.Add(new ServerSetting { Key = key, Value = value });
+        }
+        else
+        {
+            setting.Value = value;
+        }
     }
 }

@@ -25,13 +25,15 @@ public class ReaderService : ContextService
     private readonly AppDbContext _db;
     private readonly IMemoryCache _cache;
     private readonly IBackgroundJobClient _backgroundJobs;
+    private readonly PanelModelService _panelModel;
     private readonly string _pageCacheRoot;
 
-    public ReaderService(AppDbContext db, IMemoryCache cache, IBackgroundJobClient backgroundJobs, IOptions<StorageSettings> storage)
+    public ReaderService(AppDbContext db, IMemoryCache cache, IBackgroundJobClient backgroundJobs, PanelModelService panelModel, IOptions<StorageSettings> storage)
     {
         _db = db;
         _cache = cache;
         _backgroundJobs = backgroundJobs;
+        _panelModel = panelModel;
         _pageCacheRoot = PageCacheRoot(storage.Value);
     }
 
@@ -177,14 +179,15 @@ public class ReaderService : ContextService
     public async Task<BookPanelsDto> GetPanelsAsync(Guid bookId)
     {
         var book = await FindAsync(bookId);
-        string file = CacheFile(book, PanelsName);
+        var (mode, _) = await PanelModeAsync();
+        string file = CacheFile(book, PanelsName(mode));
         var panels = File.Exists(file)
             ? JsonSerializer.Deserialize<BookPanelsDto>(await File.ReadAllBytesAsync(file))
             : new BookPanelsDto();
 
         if (!panels.Complete)
         {
-            QueueOnce(("panels", book.Id, book.Version), () => _backgroundJobs.Enqueue<ReaderService>(x => x.DetectPanelsAsync(book.Id)));
+            QueueOnce(("panels", book.Id, book.Version, mode), () => _backgroundJobs.Enqueue<ReaderService>(x => x.DetectPanelsAsync(book.Id)));
         }
 
         return panels;
@@ -198,13 +201,14 @@ public class ReaderService : ContextService
     public async Task DetectPanelsAsync(Guid bookId)
     {
         var book = await FindAsync(bookId);
+        var (mode, cpuUse) = await PanelModeAsync();
         var result = new BookPanelsDto();
         var lastStored = DateTime.UtcNow;
 
         void StoreResult()
         {
             result.Pages.Sort((a, b) => a.Number.CompareTo(b.Number));
-            Store(book, PanelsName, JsonSerializer.SerializeToUtf8Bytes(result));
+            Store(book, PanelsName(mode), JsonSerializer.SerializeToUtf8Bytes(result));
             lastStored = DateTime.UtcNow;
         }
 
@@ -213,7 +217,7 @@ public class ReaderService : ContextService
             PanelLayout found;
             try
             {
-                found = PanelDetector.Detect(page);
+                found = DetectPage(page, mode, cpuUse);
             }
             catch (InvalidDataException)
             {
@@ -254,8 +258,52 @@ public class ReaderService : ContextService
         return new PanelDto { X = panel.X, Y = panel.Y, Width = panel.Width, Height = panel.Height };
     }
 
-    /// <summary>Stored with the book's cached pages; the detector's version in the name makes a better detector start over.</summary>
-    private static string PanelsName => $"panels-{PanelDetector.Version}.json";
+    /// <summary>
+    /// The way panels are found now. The AI modes count as Basic until the model is downloaded (and its download is
+    /// queued if it isn't on its way), so books read meanwhile are found again once it is there.
+    /// </summary>
+    private async Task<(PanelDetectionMode Mode, PanelCpuUse CpuUse)> PanelModeAsync()
+    {
+        var (mode, cpuUse) = await ServerService.PanelSettingsAsync(_db);
+        if (mode == PanelDetectionMode.Basic || _panelModel.State == PanelModelState.Ready)
+        {
+            return (mode, cpuUse);
+        }
+
+        if (_panelModel.State is PanelModelState.NotDownloaded or PanelModelState.Failed)
+        {
+            QueueOnce("panel-model", () => _backgroundJobs.Enqueue<PanelModelService>(x => x.DownloadAsync()));
+        }
+
+        return (PanelDetectionMode.Basic, cpuUse);
+    }
+
+    /// <summary>One page's panels: along the gutters, by the AI model, or the model where the gutters give none (and the other way round).</summary>
+    private PanelLayout DetectPage(byte[] page, PanelDetectionMode mode, PanelCpuUse cpuUse)
+    {
+        switch (mode)
+        {
+            case PanelDetectionMode.BasicThenModel:
+                var byGutters = PanelDetector.Detect(page);
+                return byGutters.LeftToRight.Count > 0 ? byGutters : _panelModel.Detect(page, cpuUse);
+            case PanelDetectionMode.Model:
+                var byModel = _panelModel.Detect(page, cpuUse);
+                return byModel.LeftToRight.Count > 0 ? byModel : PanelDetector.Detect(page);
+            default:
+                return PanelDetector.Detect(page);
+        }
+    }
+
+    /// <summary>
+    /// Stored with the book's cached pages. The detector's version (and the way and model they were found with) is in
+    /// the name, so a better detector or another setting finds them again.
+    /// </summary>
+    private static string PanelsName(PanelDetectionMode mode)
+    {
+        return mode == PanelDetectionMode.Basic
+            ? $"panels-{PanelDetector.Version}.json"
+            : $"panels-{PanelDetector.Version}-{mode}-{PanelModelService.ModelVersion}.json";
+    }
 
     private static string StripPageName(int number)
     {

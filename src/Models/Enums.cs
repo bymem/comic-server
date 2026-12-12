@@ -132,6 +132,41 @@ public enum EpubTheme
     Black
 }
 
+/// <summary>How the server finds panels for panel by panel reading (Settings → Server).</summary>
+public enum PanelDetectionMode
+{
+    /// <summary>Along the gutters only: instant, nothing to download.</summary>
+    Basic,
+
+    /// <summary>Along the gutters, and the AI model for the pages that can't be read that way.</summary>
+    BasicThenModel,
+
+    /// <summary>The AI model for every page (the gutters where it finds nothing).</summary>
+    Model
+}
+
+/// <summary>How much of the server's processor the panel detection model may use.</summary>
+public enum PanelCpuUse
+{
+    /// <summary>One core.</summary>
+    Low,
+
+    /// <summary>Two cores.</summary>
+    Medium,
+
+    /// <summary>Half of the server's cores.</summary>
+    High
+}
+
+/// <summary>Where the panel detection model is.</summary>
+public enum PanelModelState
+{
+    NotDownloaded,
+    Downloading,
+    Ready,
+    Failed
+}
+
 /// <summary>The kind of device reader settings are kept for: what suits a phone rarely suits a tablet or a TV.</summary>
 public enum ReaderDevice
 {

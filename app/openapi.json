@@ -4130,6 +4130,84 @@
         }
       }
     },
+    "/api/v1/server/panel-detection": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "operationId": "ServerPanelDetection",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Server"
+        ],
+        "operationId": "ServerUpdatePanelDetection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanelDetectionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanelDetectionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanelDetectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/smart-lists": {
       "get": {
         "tags": [
@@ -6815,6 +6893,46 @@
           }
         }
       },
+      "PanelCpuUse": {
+        "enum": [
+          "Low",
+          "Medium",
+          "High"
+        ]
+      },
+      "PanelDetectionDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/PanelDetectionMode"
+          },
+          "cpuUse": {
+            "$ref": "#/components/schemas/PanelCpuUse"
+          },
+          "modelState": {
+            "$ref": "#/components/schemas/PanelModelState"
+          },
+          "modelError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelCredits": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PanelDetectionMode": {
+        "enum": [
+          "Basic",
+          "BasicThenModel",
+          "Model"
+        ]
+      },
       "PanelDto": {
         "type": "object",
         "properties": {
@@ -6835,6 +6953,14 @@
             "format": "float"
           }
         }
+      },
+      "PanelModelState": {
+        "enum": [
+          "NotDownloaded",
+          "Downloading",
+          "Ready",
+          "Failed"
+        ]
       },
       "PinLoginRequest": {
         "required": [
@@ -8145,6 +8271,17 @@
           },
           "scanDayOfWeek": {
             "$ref": "#/components/schemas/DayOfWeek"
+          }
+        }
+      },
+      "UpdatePanelDetectionRequest": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/PanelDetectionMode"
+          },
+          "cpuUse": {
+            "$ref": "#/components/schemas/PanelCpuUse"
           }
         }
       },

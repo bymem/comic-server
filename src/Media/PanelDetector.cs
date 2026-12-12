@@ -281,6 +281,84 @@ public static class PanelDetector
         return parts;
     }
 
+    /// <summary>
+    /// Panels found some other way (the AI model) in reading order, the way the cut orders them: split into rows
+    /// where no panel spans the gap, each row into columns, and so on; what can't be split goes top to bottom.
+    /// </summary>
+    public static PanelLayout InReadingOrder(List<PanelRect> panels)
+    {
+        if (panels.Count == 0)
+        {
+            return PanelLayout.None;
+        }
+
+        return new PanelLayout(Order(panels, rightToLeft: false), Order(panels, rightToLeft: true));
+    }
+
+    /// <summary>Panels may overlap their neighbours by this share of the page and still be cut apart.</summary>
+    private const float OrderOverlap = 0.02f;
+
+    private static List<PanelRect> Order(List<PanelRect> panels, bool rightToLeft)
+    {
+        if (panels.Count < 2)
+        {
+            return panels;
+        }
+
+        var rows = Groups(panels, x => x.Y, x => x.Y + x.Height);
+        if (rows.Count > 1)
+        {
+            return rows.SelectMany(row => Order(row, rightToLeft)).ToList();
+        }
+
+        var columns = Groups(panels, x => x.X, x => x.X + x.Width);
+        if (columns.Count > 1)
+        {
+            if (rightToLeft)
+            {
+                columns.Reverse();
+            }
+
+            return columns.SelectMany(column => Order(column, rightToLeft)).ToList();
+        }
+
+        // Tangled (overlaps, a panel spanning others): rows of panels whose tops are close, each read across
+        var tangled = new List<PanelRect>();
+        var rest = panels.OrderBy(x => x.Y).ToList();
+        while (rest.Count > 0)
+        {
+            float rowTop = rest[0].Y;
+            var row = rest.TakeWhile(x => x.Y <= rowTop + RowTolerance).ToList();
+            rest.RemoveRange(0, row.Count);
+            tangled.AddRange(row.OrderBy(x => rightToLeft ? -x.X : x.X));
+        }
+
+        return tangled;
+    }
+
+    /// <summary>Tangled panels whose tops are this close (share of the page) are one row.</summary>
+    private const float RowTolerance = 0.08f;
+
+    /// <summary>Panels split where nothing spans the gap along one axis, in order along it.</summary>
+    private static List<List<PanelRect>> Groups(List<PanelRect> panels, Func<PanelRect, float> start, Func<PanelRect, float> end)
+    {
+        var groups = new List<List<PanelRect>>();
+        float reach = float.MinValue;
+        foreach (var panel in panels.OrderBy(start))
+        {
+            if (groups.Count == 0 || start(panel) >= reach - OrderOverlap)
+            {
+                groups.Add([]);
+                reach = end(panel);
+            }
+
+            groups[^1].Add(panel);
+            reach = Math.Max(reach, end(panel));
+        }
+
+        return groups;
+    }
+
     private static float Round(float value)
     {
         return MathF.Round(value, 4);

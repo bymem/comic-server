@@ -799,6 +799,44 @@ export const PageFit = {
   Height: 'Height',
 } as const;
 
+export type PanelCpuUse = typeof PanelCpuUse[keyof typeof PanelCpuUse];
+
+
+export const PanelCpuUse = {
+  Low: 'Low',
+  Medium: 'Medium',
+  High: 'High',
+} as const;
+
+export type PanelDetectionMode = typeof PanelDetectionMode[keyof typeof PanelDetectionMode];
+
+
+export const PanelDetectionMode = {
+  Basic: 'Basic',
+  BasicThenModel: 'BasicThenModel',
+  Model: 'Model',
+} as const;
+
+export type PanelModelState = typeof PanelModelState[keyof typeof PanelModelState];
+
+
+export const PanelModelState = {
+  NotDownloaded: 'NotDownloaded',
+  Downloading: 'Downloading',
+  Ready: 'Ready',
+  Failed: 'Failed',
+} as const;
+
+export interface PanelDetectionDto {
+  mode?: PanelDetectionMode;
+  cpuUse?: PanelCpuUse;
+  modelState?: PanelModelState;
+  /** @nullable */
+  modelError?: string | null;
+  /** @nullable */
+  modelCredits?: string | null;
+}
+
 export interface PinLoginRequest {
   /**
      * @minLength 16
@@ -1315,6 +1353,11 @@ export interface UpdateLibraryRequest {
   scanIntervalHours?: number;
   scanTimeOfDay?: string;
   scanDayOfWeek?: DayOfWeek;
+}
+
+export interface UpdatePanelDetectionRequest {
+  mode?: PanelDetectionMode;
+  cpuUse?: PanelCpuUse;
 }
 
 export interface UpdateServerSettingsRequest {
@@ -9157,6 +9200,168 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getServerUpdateSettingsMutationOptions(options), queryClient);
+    }
+
+export const getServerPanelDetectionUrl = () => {
+
+
+
+
+  return `/api/v1/server/panel-detection`
+}
+
+export const serverPanelDetection = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PanelDetectionDto> => {
+
+  return apiFetch<PanelDetectionDto>(getServerPanelDetectionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getServerPanelDetectionQueryKey = () => {
+    return [
+    `/api/v1/server/panel-detection`
+    ] as const;
+    }
+
+
+export const getServerPanelDetectionQueryOptions = <TData = Awaited<ReturnType<typeof serverPanelDetection>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverPanelDetection>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getServerPanelDetectionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof serverPanelDetection>>> = ({ signal }) => serverPanelDetection({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof serverPanelDetection>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ServerPanelDetectionQueryResult = NonNullable<Awaited<ReturnType<typeof serverPanelDetection>>>
+export type ServerPanelDetectionQueryError = unknown
+
+
+export function useServerPanelDetection<TData = Awaited<ReturnType<typeof serverPanelDetection>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverPanelDetection>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof serverPanelDetection>>,
+          TError,
+          Awaited<ReturnType<typeof serverPanelDetection>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerPanelDetection<TData = Awaited<ReturnType<typeof serverPanelDetection>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverPanelDetection>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof serverPanelDetection>>,
+          TError,
+          Awaited<ReturnType<typeof serverPanelDetection>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerPanelDetection<TData = Awaited<ReturnType<typeof serverPanelDetection>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverPanelDetection>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useServerPanelDetection<TData = Awaited<ReturnType<typeof serverPanelDetection>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serverPanelDetection>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getServerPanelDetectionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getServerUpdatePanelDetectionUrl = () => {
+
+
+
+
+  return `/api/v1/server/panel-detection`
+}
+
+export const serverUpdatePanelDetection = async (updatePanelDetectionRequest: UpdatePanelDetectionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PanelDetectionDto> => {
+
+  return apiFetch<PanelDetectionDto>(getServerUpdatePanelDetectionUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updatePanelDetectionRequest)
+  }
+);}
+
+
+
+
+
+export const getServerUpdatePanelDetectionMutationKey = () => ['serverUpdatePanelDetection'] as const;
+
+export const getServerUpdatePanelDetectionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof serverUpdatePanelDetection>>, TError,ServerUpdatePanelDetectionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof serverUpdatePanelDetection>>, TError,ServerUpdatePanelDetectionMutationVariables, TContext> => {
+
+const mutationKey = getServerUpdatePanelDetectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof serverUpdatePanelDetection>>, ServerUpdatePanelDetectionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  serverUpdatePanelDetection(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ServerUpdatePanelDetectionMutationResult = NonNullable<Awaited<ReturnType<typeof serverUpdatePanelDetection>>>
+    export type ServerUpdatePanelDetectionMutationBody = UpdatePanelDetectionRequest
+    export type ServerUpdatePanelDetectionMutationError = unknown
+    export type ServerUpdatePanelDetectionMutationVariables = {data: UpdatePanelDetectionRequest}
+
+    export const useServerUpdatePanelDetection = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof serverUpdatePanelDetection>>, TError,ServerUpdatePanelDetectionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof serverUpdatePanelDetection>>,
+        TError,
+        ServerUpdatePanelDetectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getServerUpdatePanelDetectionMutationOptions(options), queryClient);
     }
 
 export const getSmartListsListUrl = () => {

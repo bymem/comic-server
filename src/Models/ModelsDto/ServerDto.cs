@@ -49,3 +49,25 @@ public class UpdateServerSettingsRequest
     [StringLength(512)]
     public string PublicUrl { get; set; }
 }
+
+/// <summary>Panel detection for panel by panel reading (Settings → Server, admin).</summary>
+public class PanelDetectionDto
+{
+    public PanelDetectionMode Mode { get; set; }
+    public PanelCpuUse CpuUse { get; set; }
+
+    /// <summary>The AI model's state; the AI modes work as Basic until it is ready.</summary>
+    public PanelModelState ModelState { get; set; }
+
+    /// <summary>Why the download failed (ModelState Failed).</summary>
+    public string ModelError { get; set; }
+
+    /// <summary>What the model is, its licence and the credits its licence asks for.</summary>
+    public string ModelCredits { get; set; }
+}
+
+public class UpdatePanelDetectionRequest
+{
+    public PanelDetectionMode Mode { get; set; }
+    public PanelCpuUse CpuUse { get; set; }
+}

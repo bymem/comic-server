@@ -86,6 +86,7 @@ namespace ComicServer
             services.AddScoped<ThumbnailJob>();
             services.AddScoped<ScanJob>();
             services.AddSingleton<TokenService>();
+            services.AddSingleton<PanelModelService>();
 
             // Compress text responses (the web app's code and styles, API JSON): the app's first load drops from
             // ~4.6 MB to ~1 MB. Images are already compressed and aren't in the default list. Fastest levels:
