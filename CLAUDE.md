@@ -14,6 +14,10 @@ between work sessions: where the project stands, how it builds, and the rules to
 ## Where we are (2026-12-11)
 
 - **Server + website MVP: done and released.** Libraries, nested folders and one-shots, reader, e-books, lists, phone/tablet/desktop layouts, PWA.
+- **Reader settings per kind of device** (phone, tablet, desktop, TV), saved on the server (`ReaderDevice`).
+- **Panel by panel reading** (spec 4.9): `src/Media/PanelDetector.cs` cuts pages along straight gutters (XY cut), run in the
+  background on first use and stored with the book's cached pages (`panels-<version>.json`); the reader's Panels layout zooms
+  into each panel in turn (`PagedView.tsx`). Pages without clear gutters are read whole. Fixing panels by hand: not planned yet.
 - **Apple TV, step 1: done and pushed** (commit `6df11da`), not yet built on a Mac:
   - React Native is the TV edition: `"react-native": "npm:react-native-tvos@0.88.1-0"` plus the `@react-native-tvos/config-tv` Expo plugin.
     One project builds either the iPhone/iPad app or the TV app.
