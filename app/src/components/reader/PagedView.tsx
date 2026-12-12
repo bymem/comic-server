@@ -5,12 +5,12 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import type { PageDto, PageFit } from '~/api/generated'
+import type { PageDto, PageFit, PanelDto } from '~/api/generated'
 import { spreadSize } from '~/components/reader/layout'
 import { imageSource } from '~/lib/server'
 
 export type PagedHandle = {
-	/** Scrolls on within a page that is larger than the screen, else turns the page. */
+	/** Goes to the next panel (panel by panel), or scrolls on within a page larger than the screen, else turns the page. */
 	next: () => void
 	previous: () => void
 }
@@ -34,6 +34,8 @@ type Props = {
 	onInteraction: () => void
 	/** A panel is open over the reader: taps, swipes and zoom do nothing. */
 	locked: boolean
+	/** Panel by panel: the shown page's panels in reading order (none: the page is read whole). */
+	panels?: PanelDto[]
 }
 
 const maxZoom = 5
@@ -44,6 +46,12 @@ const slideGap = 24
 /** A swipe turns the page past this share of the screen, or on a quick flick. */
 const turnShare = 0.2
 const flickVelocity = 500
+/** A panel fills this share of the screen, so its edges stay in view. */
+const panelFill = 0.94
+/** Small panels are zoomed no further than this (more only shows the print's dots). */
+const maxPanelZoom = 3
+/** Gliding from one panel to the next. */
+const panelMs = 300
 
 /** Where a spread starts on screen (centre offset): the top or reading side of an oversized page, the end when paged back to. */
 function startOffset(size: { width: number; height: number }, screen: { width: number; height: number }, rtl: boolean, fromEnd: boolean) {
@@ -61,7 +69,7 @@ function startOffset(size: { width: number; height: number }, screen: { width: n
  * page that slid in stays on screen as it is (a fresh image would flash black while it decodes). Zoom and
  * position start fresh on every page.
  */
-export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction, locked }: Props) {
+export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction, locked, panels }: Props) {
 	const screen = useWindowDimensions()
 	const pages = spreads[index]
 	const size = spreadSize(pages, fit, screen)
@@ -101,16 +109,54 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	// A drag's direction, decided on its first move: 0 not yet, 1 sideways (may slide), 2 other
 	const direction = useSharedValue(0)
 
-	// A new page (or back from the end screen): zoom and position start fresh, the row is brought home.
+	// Panel by panel: the panel shown (-1: none yet, the whole page)
+	const hasPanels = !!panels && panels.length > 0
+	const panel = useRef(-1)
+
+	/**
+	 * The zoom and place that fill the screen with a panel of the page, centred: a panel at the page's edge is
+	 * centred too, with the background beyond the page around it.
+	 */
+	const panelView = (rect: PanelDto) => {
+		const fits = Math.min(screen.width / ((rect.width ?? 1) * size.width), screen.height / ((rect.height ?? 1) * size.height))
+		const zoom = Math.min(maxPanelZoom, Math.max(1, fits * panelFill))
+		// The panel's centre, from the page's centre
+		const centreX = ((rect.x ?? 0) + (rect.width ?? 1) / 2 - 0.5) * size.width
+		const centreY = ((rect.y ?? 0) + (rect.height ?? 1) / 2 - 0.5) * size.height
+		return { zoom, x: -centreX * zoom, y: -centreY * zoom }
+	}
+
+	/** Zooms to a panel (-1: the whole page), gliding there or at once. */
+	const showPanel = (number: number, animate: boolean) => {
+		panel.current = number
+		const view = number >= 0 && panels?.[number] ? panelView(panels[number]) : { zoom: 1, x: startX, y: startY }
+		const to = (value: number) => (animate ? withTiming(value, { duration: panelMs }) : value)
+		scale.value = to(view.zoom)
+		x.value = to(view.x)
+		y.value = to(view.y)
+	}
+
+	// A new page (or back from the end screen): zoom and position start fresh, the row is brought home;
+	// panel by panel starts zoomed into the first panel (the last when paged back to).
 	// Before paint, so a turned page never shows a frame at the old place.
+	// Panels that arrive while the page is shown (still being found) are glided into.
 	const shownKey = pages.map((page) => page.number).join('-')
+	const lastShown = useRef('')
+	const panelCount = panels?.length ?? 0
 	useLayoutEffect(() => {
+		const turned = lastShown.current !== `${shownKey}-${atEnd}-${home}`
+		lastShown.current = `${shownKey}-${atEnd}-${home}`
+		slide.value = home
+		if (panelCount > 0) {
+			showPanel(fromEnd && turned ? panelCount - 1 : 0, !turned)
+			return
+		}
+		panel.current = -1
 		scale.value = 1
 		x.value = startX
 		y.value = startY
-		slide.value = home
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [shownKey, atEnd, home])
+	}, [shownKey, atEnd, home, panelCount])
 
 	const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }))
 
@@ -149,6 +195,15 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		}
 	}
 
+	const panelSwipe = (left: boolean) => {
+		onInteraction()
+		if (left !== rtl) {
+			handle.next()
+		} else {
+			handle.previous()
+		}
+	}
+
 	const pan = usePanGesture({
 		// Off while the controls are up: no turning then
 		enabled: !locked && !barsShown,
@@ -166,6 +221,11 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 				direction.value = Math.abs(event.translationX) * 2 > Math.abs(event.translationY) ? 1 : 2
 			}
 			if (direction.value === 0) {
+				return
+			}
+			// Panel by panel: the page stays put (a panel may be centred beyond where dragging can go); a sideways
+			// swipe goes to the next or previous panel when it ends (below)
+			if (hasPanels) {
 				return
 			}
 			// A page at normal size moves along the swipe's direction only (a sideways swipe never drifts it up or
@@ -186,6 +246,14 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		},
 		onDeactivate: (event) => {
 			'worklet'
+			if (hasPanels && direction.value === 1) {
+				const far = Math.abs(event.translationX) > screen.width * turnShare * 0.5
+				const flicked = Math.abs(event.translationX) > 10 && Math.abs(event.velocityX) > flickVelocity
+				if (far || flicked) {
+					scheduleOnRN(panelSwipe, event.translationX < 0)
+				}
+				return
+			}
 			const moved = slide.value - home
 			const swipedLeft = moved < 0
 			const possible = swipedLeft ? canSlideRight : canSlideLeft
@@ -216,7 +284,16 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 				clearTimeout(barsTimer.current)
 				lastMiddleTap.current = 0
 				const zoomed = scale.value > 1.05
-				zoomAt(zoomed ? 1 : doubleTapZoom, tapX, tapY, { scale: scale.value, x: x.value, y: y.value }, true)
+				if (hasPanels) {
+					// Panel by panel: the whole page, and back to the panel
+					if (zoomed) {
+						zoomAt(1, tapX, tapY, { scale: scale.value, x: x.value, y: y.value }, true)
+					} else {
+						showPanel(Math.max(0, panel.current), true)
+					}
+				} else {
+					zoomAt(zoomed ? 1 : doubleTapZoom, tapX, tapY, { scale: scale.value, x: x.value, y: y.value }, true)
+				}
 			} else {
 				lastMiddleTap.current = now
 				barsTimer.current = setTimeout(onToggleBars, doubleTapMs)
@@ -274,12 +351,24 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 
 	const handle: PagedHandle = {
 		next: () => {
-			if (!scrollWithin(true)) {
+			if (hasPanels) {
+				if (panel.current < panelCount - 1) {
+					showPanel(panel.current + 1, true)
+				} else {
+					onNext()
+				}
+			} else if (!scrollWithin(true)) {
 				onNext()
 			}
 		},
 		previous: () => {
-			if (!scrollWithin(false)) {
+			if (hasPanels) {
+				if (panel.current > 0) {
+					showPanel(panel.current - 1, true)
+				} else {
+					onPrevious()
+				}
+			} else if (!scrollWithin(false)) {
 				onPrevious()
 			}
 		},

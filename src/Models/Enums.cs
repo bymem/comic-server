@@ -147,7 +147,10 @@ public enum ReaderMode
     Paged,
 
     /// <summary>All pages below each other, scrolling (webtoons).</summary>
-    Vertical
+    Vertical,
+
+    /// <summary>One page at a time, zoomed into each of its panels in turn (spec 4.9).</summary>
+    Panels
 }
 
 public enum ThumbnailSize

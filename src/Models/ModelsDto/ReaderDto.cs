@@ -61,6 +61,37 @@ public class SaveProgressRequest
 }
 
 /// <summary>A user's image reader settings for one library. Defaults come from the library type (Manga = right to left).</summary>
+/// <summary>
+/// The panels found on a book's pages, for reading panel by panel (spec 4.9). Detection runs in the background
+/// when the book is first asked for: until <see cref="Complete"/>, pages not done yet are missing.
+/// </summary>
+public class BookPanelsDto
+{
+    public bool Complete { get; set; }
+    public List<PagePanelsDto> Pages { get; set; } = [];
+}
+
+public class PagePanelsDto
+{
+    /// <summary>1-based.</summary>
+    public int Number { get; set; }
+
+    /// <summary>In reading order for books read left to right; empty: the page is read whole.</summary>
+    public List<PanelDto> LeftToRight { get; set; } = [];
+
+    /// <summary>The same panels in reading order for books read right to left (manga).</summary>
+    public List<PanelDto> RightToLeft { get; set; } = [];
+}
+
+/// <summary>A panel's place on its page, as fractions (0–1) of the page's width and height.</summary>
+public class PanelDto
+{
+    public float X { get; set; }
+    public float Y { get; set; }
+    public float Width { get; set; }
+    public float Height { get; set; }
+}
+
 public class ReaderSettingsDto
 {
     public ReadingDirection Direction { get; set; }

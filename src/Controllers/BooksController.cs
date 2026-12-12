@@ -73,6 +73,13 @@ public class BooksController : ControllerBase
         return await _reader.ListPagesAsync(id);
     }
 
+    /// <summary>The panels on the book's pages, for reading panel by panel. Found in the background on the first call: ask again until complete.</summary>
+    [HttpGet("{id:guid}/panels")]
+    public async Task<BookPanelsDto> Panels(Guid id)
+    {
+        return await _reader.GetPanelsAsync(id);
+    }
+
     /// <summary>One page image, straight from the file (PDF: rendered WebP). With ?v= it is cached for a year.</summary>
     [HttpGet("{id:guid}/pages/{number:int}")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "image/jpeg", "image/png", "image/webp", "image/gif")]

@@ -244,6 +244,27 @@ export interface BookNeighborsDto {
   next?: BookDto;
 }
 
+export interface PanelDto {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+
+export interface PagePanelsDto {
+  number?: number;
+  /** @nullable */
+  leftToRight?: PanelDto[] | null;
+  /** @nullable */
+  rightToLeft?: PanelDto[] | null;
+}
+
+export interface BookPanelsDto {
+  complete?: boolean;
+  /** @nullable */
+  pages?: PagePanelsDto[] | null;
+}
+
 export type BookSort = typeof BookSort[keyof typeof BookSort];
 
 
@@ -823,6 +844,7 @@ export type ReaderMode = typeof ReaderMode[keyof typeof ReaderMode];
 export const ReaderMode = {
   Paged: 'Paged',
   Vertical: 'Vertical',
+  Panels: 'Panels',
 } as const;
 
 export type ReadingDirection = typeof ReadingDirection[keyof typeof ReadingDirection];
@@ -3992,6 +4014,100 @@ export function useBooksPages<TData = Awaited<ReturnType<typeof booksPages>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBooksPagesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBooksPanelsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/panels`
+}
+
+export const booksPanels = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<BookPanelsDto> => {
+
+  return apiFetch<BookPanelsDto>(getBooksPanelsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBooksPanelsQueryKey = (id: string,) => {
+    return [
+    `/api/v1/books/${id}/panels`
+    ] as const;
+    }
+
+
+export const getBooksPanelsQueryOptions = <TData = Awaited<ReturnType<typeof booksPanels>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPanels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBooksPanelsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof booksPanels>>> = ({ signal }) => booksPanels(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof booksPanels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BooksPanelsQueryResult = NonNullable<Awaited<ReturnType<typeof booksPanels>>>
+export type BooksPanelsQueryError = unknown
+
+
+export function useBooksPanels<TData = Awaited<ReturnType<typeof booksPanels>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPanels>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPanels>>,
+          TError,
+          Awaited<ReturnType<typeof booksPanels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPanels<TData = Awaited<ReturnType<typeof booksPanels>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPanels>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof booksPanels>>,
+          TError,
+          Awaited<ReturnType<typeof booksPanels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPanels<TData = Awaited<ReturnType<typeof booksPanels>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPanels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBooksPanels<TData = Awaited<ReturnType<typeof booksPanels>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof booksPanels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBooksPanelsQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

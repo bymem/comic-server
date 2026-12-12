@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using ComicServer.Data;
 using ComicServer.Media;
@@ -157,15 +158,104 @@ public class ReaderService : ContextService
             return;
         }
 
-        var key = ("strip", book.Id, book.Version);
+        QueueOnce(("strip", book.Id, book.Version), () => _backgroundJobs.Enqueue<ReaderService>(x => x.MakeStripPagesAsync(book.Id)));
+    }
+
+    /// <summary>Queues a book's background job unless it was queued in the last 30 minutes (books are reopened often).</summary>
+    private void QueueOnce(object key, Action queue)
+    {
         if (_cache.TryGetValue(key, out _))
         {
             return;
         }
 
         _cache.Set(key, true, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30) });
-        _backgroundJobs.Enqueue<ReaderService>(x => x.MakeStripPagesAsync(book.Id));
+        queue();
     }
+
+    /// <summary>The panels found in the book so far; queues finding them when they aren't all there yet.</summary>
+    public async Task<BookPanelsDto> GetPanelsAsync(Guid bookId)
+    {
+        var book = await FindAsync(bookId);
+        string file = CacheFile(book, PanelsName);
+        var panels = File.Exists(file)
+            ? JsonSerializer.Deserialize<BookPanelsDto>(await File.ReadAllBytesAsync(file))
+            : new BookPanelsDto();
+
+        if (!panels.Complete)
+        {
+            QueueOnce(("panels", book.Id, book.Version), () => _backgroundJobs.Enqueue<ReaderService>(x => x.DetectPanelsAsync(book.Id)));
+        }
+
+        return panels;
+    }
+
+    /// <summary>
+    /// Finds the panels on every page of the book (one pass through the file) and stores them with its cached pages.
+    /// What is found so far is stored every few seconds, so the reader can start on the first pages meanwhile.
+    /// </summary>
+    [AutomaticRetry(Attempts = 0)]
+    public async Task DetectPanelsAsync(Guid bookId)
+    {
+        var book = await FindAsync(bookId);
+        var result = new BookPanelsDto();
+        var lastStored = DateTime.UtcNow;
+
+        void StoreResult()
+        {
+            result.Pages.Sort((a, b) => a.Number.CompareTo(b.Number));
+            Store(book, PanelsName, JsonSerializer.SerializeToUtf8Bytes(result));
+            lastStored = DateTime.UtcNow;
+        }
+
+        void Detect(int number, byte[] page)
+        {
+            PanelLayout found;
+            try
+            {
+                found = PanelDetector.Detect(page);
+            }
+            catch (InvalidDataException)
+            {
+                // An undecodable page is read whole
+                found = PanelLayout.None;
+            }
+
+            result.Pages.Add(new PagePanelsDto
+            {
+                Number = number,
+                LeftToRight = found.LeftToRight.Select(ToDto).ToList(),
+                RightToLeft = found.RightToLeft.Select(ToDto).ToList()
+            });
+            if ((DateTime.UtcNow - lastStored).TotalSeconds >= 2)
+            {
+                StoreResult();
+            }
+        }
+
+        if (book.Kind == BookKind.Pdf)
+        {
+            for (int number = 1; number <= book.PageCount; number++)
+            {
+                Detect(number, await RenderPdfPageAsync(book, number));
+            }
+        }
+        else
+        {
+            await Task.Run(() => BookPages.ReadPages(book.Path, book.Kind, PageNames(book), _ => true, Detect));
+        }
+
+        result.Complete = true;
+        StoreResult();
+    }
+
+    private static PanelDto ToDto(PanelRect panel)
+    {
+        return new PanelDto { X = panel.X, Y = panel.Y, Width = panel.Width, Height = panel.Height };
+    }
+
+    /// <summary>Stored with the book's cached pages; the detector's version in the name makes a better detector start over.</summary>
+    private static string PanelsName => $"panels-{PanelDetector.Version}.json";
 
     private static string StripPageName(int number)
     {

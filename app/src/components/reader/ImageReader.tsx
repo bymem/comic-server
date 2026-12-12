@@ -9,8 +9,8 @@ import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import type { BookDetailDto, PageDto, ReaderSettingsDto } from '~/api/generated'
-import { bookmarksCreate, bookmarksDelete, getBookmarksListQueryKey, useBookmarksList, useBooksNeighbors } from '~/api/generated'
+import type { BookDetailDto, PageDto, PanelDto, ReaderSettingsDto } from '~/api/generated'
+import { bookmarksCreate, bookmarksDelete, getBookmarksListQueryKey, useBookmarksList, useBooksNeighbors, useBooksPanels } from '~/api/generated'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { MenuItem } from '~/components/MenuButton'
 import { BookmarksPanel } from '~/components/reader/BookmarksPanel'
@@ -43,7 +43,8 @@ type Props = {
 
 /**
  * The image reader for CBZ, CBR, image folders and PDF (spec 4.2–4.3): paged (single pages or spreads,
- * three fit modes, zoom) or vertical scrolling. Keyboard on the web: arrows follow the reading direction,
+ * three fit modes, zoom), vertical scrolling, or panel by panel (spec 4.9: single whole pages, zoomed into
+ * each panel the server found in turn). Keyboard on the web: arrows follow the reading direction,
  * space = next, esc = close.
  */
 export function ImageReader({ book, pages, startPage, settings, onSettingsChange, onClose }: Props) {
@@ -54,11 +55,29 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 	const backdrop = dark ? '11, 9, 10' : '255, 255, 255'
 	const queryClient = useQueryClient()
 	const vertical = settings.mode === 'Vertical'
+	const panelMode = settings.mode === 'Panels'
 	const rtl = !vertical && settings.direction === 'RightToLeft'
 	const wideScreen = screen.width > screen.height && screen.width >= spreadMinWidth
 	const pageCount = pages.length
+	// Panel by panel zooms within whole single pages
+	const fit = panelMode ? 'Screen' : (settings.fit ?? 'Screen')
 
-	const spreads = useMemo(() => buildSpreads(pages, !vertical && !!settings.spreads && wideScreen), [pages, vertical, settings.spreads, wideScreen])
+	const spreads = useMemo(
+		() => buildSpreads(pages, !vertical && !panelMode && !!settings.spreads && wideScreen),
+		[pages, vertical, panelMode, settings.spreads, wideScreen],
+	)
+
+	// The server finds the panels in the background the first time: asked again until it has them all
+	const panelsQuery = useBooksPanels(book.id!, {
+		query: { enabled: panelMode, staleTime: Infinity, refetchInterval: (query) => (query.state.data?.complete ? false : 2000) },
+	})
+	const panelsByPage = useMemo(() => {
+		const byPage = new Map<number, PanelDto[]>()
+		for (const item of panelsQuery.data?.pages ?? []) {
+			byPage.set(item.number!, (rtl ? item.rightToLeft : item.leftToRight) ?? [])
+		}
+		return byPage
+	}, [panelsQuery.data, rtl])
 
 	const spreadPages = useMemo(() => spreads.map((spread) => spread.map((number) => pages[number - 1])), [spreads, pages])
 
@@ -189,12 +208,14 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 			) : (
 				<PagedView
 					// A new view per layout; turning pages keeps it (it moves the pages along)
-					key={`${settings.fit}-${screen.width}x${screen.height}`}
+					key={`${fit}-${screen.width}x${screen.height}`}
 					ref={paged}
 					spreads={spreadPages}
 					index={spreadIndex}
 					atEnd={atEnd}
-					fit={settings.fit ?? 'Screen'}
+					fit={fit}
+					// Not known yet (still being found): the page shows whole until they come
+					panels={panelMode ? panelsByPage.get(spreads[spreadIndex][0]) : undefined}
 					rtl={rtl}
 					fromEnd={fromEnd}
 					onNext={nextSpread}
