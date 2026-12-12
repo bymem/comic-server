@@ -16,16 +16,17 @@ public record PanelLayout(List<PanelRect> LeftToRight, List<PanelRect> RightToLe
 }
 
 /// <summary>
-/// Finds the panels on a comic page by its gutters (spec 4.9). The gutter colour is read from the page's edge
-/// (light or dark); the page is then cut along gutters that run all the way across it, and each piece again,
-/// until no piece can be cut (an XY cut). What's left are the panels. Works on pages with clear straight
-/// gutters; slanted, overlapping or borderless layouts stay uncut, and the reader shows such pages whole.
+/// Finds the panels on a comic page by its gutters (spec 4.9): the page is cut along gutters that run all the way
+/// across it, and each piece again, until no piece can be cut (an XY cut). What's left are the panels. A gutter
+/// line is light or dark (white gutters inside a scan's black frame work too) and may be crossed once by art or a
+/// speech balloon. Works on pages with clear straight gutters; slanted, overlapping or borderless layouts and
+/// night scenes on black gutters stay uncut, and the reader shows such pages whole.
 /// Only positions and sizes are found: the reader zooms into the page itself.
 /// </summary>
 public static class PanelDetector
 {
     /// <summary>Goes into the stored results' name: a better detector makes the old results be found again.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>Pages are looked at this wide: plenty for gutters, and quick.</summary>
     private const int WorkWidth = 600;
@@ -34,11 +35,14 @@ public static class PanelDetector
     private const int LightGutter = 200;
     private const int DarkGutter = 50;
 
-    /// <summary>Share of the page's edge that must be gutter-coloured for the page to have gutters at all.</summary>
-    private const double EdgeShare = 0.6;
-
-    /// <summary>A line across a piece is gutter when this share of it is gutter-coloured (specks and noise allowed).</summary>
+    /// <summary>A line across a piece is gutter when this share of it is one gutter colour (specks and noise allowed)...</summary>
     private const double CleanLine = 0.985;
+
+    /// <summary>...or this share, with the rest in one stretch away from its ends (art or a balloon crossing the gutter).</summary>
+    private const double CrossedLine = 0.75;
+
+    /// <summary>Gaps up to this many pixels within the crossing stretch still count as one stretch.</summary>
+    private const int CrossingGap = 3;
 
     /// <summary>A gutter is at least this many lines thick (at the work size).</summary>
     private const int MinGutter = 2;
@@ -49,6 +53,9 @@ public static class PanelDetector
 
     /// <summary>More than this many is a page the detector misreads: shown whole instead.</summary>
     private const int MaxPanels = 24;
+
+    /// <summary>Panels cover at least this share of a comic page; less is a page of text or an ad cut into pieces.</summary>
+    private const double MinCoverage = 0.45;
 
     /// <summary>The panels of one page in reading order; none when there are none to find.</summary>
     public static PanelLayout Detect(byte[] image)
@@ -63,21 +70,8 @@ public static class PanelDetector
         int height = bitmap.Height;
         byte[] gray = Grayscale(bitmap);
 
-        // The gutter colour: the page's edge is mostly light (white gutters) or mostly dark (black gutters)
-        Func<byte, bool> isGutterColour = GutterColour(gray, width, height);
-        if (isGutterColour == null)
-        {
-            return PanelLayout.None;
-        }
-
-        var gutter = new bool[gray.Length];
-        for (int i = 0; i < gray.Length; i++)
-        {
-            gutter[i] = isGutterColour(gray[i]);
-        }
-
         // The cut's order is the reading order: rows top to bottom, and within a row its columns from the side reading starts
-        var mask = new Mask(gutter, width);
+        var mask = new Mask(gray, width);
         var leftToRight = Panels(mask, width, height, rightToLeft: false);
         if (leftToRight.Count == 0)
         {
@@ -98,8 +92,8 @@ public static class PanelDetector
                           && Math.Min(box.Width, box.Height) >= MinSideShare * Math.Min(width, height))
             .ToList();
 
-        // One piece is the whole page (a splash page); too many is a misread
-        if (panels.Count < 2 || panels.Count > MaxPanels)
+        // One piece is the whole page (a splash page); too many, or too little of the page, is a misread
+        if (panels.Count < 2 || panels.Count > MaxPanels || panels.Sum(box => (long)box.Width * box.Height) < MinCoverage * width * height)
         {
             return [];
         }
@@ -113,29 +107,76 @@ public static class PanelDetector
             .ToList();
     }
 
-    /// <summary>Which pixels are gutter-coloured, with a quick test of whole lines.</summary>
-    private sealed class Mask(bool[] gutter, int width)
+    /// <summary>Tells whether a line across a piece of the page (a row or a column) is gutter.</summary>
+    private sealed class Mask(byte[] gray, int width)
     {
         public bool CleanRow(int y, int left, int right)
         {
-            int clean = 0;
-            for (int x = left; x < right; x++)
-            {
-                clean += gutter[y * width + x] ? 1 : 0;
-            }
-
-            return clean >= CleanLine * (right - left);
+            return Clean(y * width + left, 1, right - left);
         }
 
         public bool CleanColumn(int x, int top, int bottom)
         {
-            int clean = 0;
-            for (int y = top; y < bottom; y++)
+            return Clean(top * width + x, width, bottom - top);
+        }
+
+        private bool Clean(int start, int step, int count)
+        {
+            int light = 0;
+            int dark = 0;
+            for (int i = 0, pixel = start; i < count; i++, pixel += step)
             {
-                clean += gutter[y * width + x] ? 1 : 0;
+                byte value = gray[pixel];
+                if (value >= LightGutter)
+                {
+                    light++;
+                }
+                else if (value <= DarkGutter)
+                {
+                    dark++;
+                }
             }
 
-            return clean >= CleanLine * (bottom - top);
+            return IsGutter(start, step, count, light, lightGutter: true) || IsGutter(start, step, count, dark, lightGutter: false);
+        }
+
+        private bool IsGutter(int start, int step, int count, int matching, bool lightGutter)
+        {
+            if (matching >= CleanLine * count)
+            {
+                return true;
+            }
+
+            return matching >= CrossedLine * count && CrossedOnce(start, step, count, lightGutter);
+        }
+
+        /// <summary>The pixels that aren't the gutter colour are one stretch, away from both ends of the line.</summary>
+        private bool CrossedOnce(int start, int step, int count, bool lightGutter)
+        {
+            int first = -1;
+            int last = -1;
+            for (int i = 0, pixel = start; i < count; i++, pixel += step)
+            {
+                byte value = gray[pixel];
+                bool gutterColour = lightGutter ? value >= LightGutter : value <= DarkGutter;
+                if (gutterColour)
+                {
+                    continue;
+                }
+
+                if (first < 0)
+                {
+                    first = i;
+                }
+                else if (i - last > CrossingGap)
+                {
+                    return false;
+                }
+
+                last = i;
+            }
+
+            return first > count * 0.02 && last < count * 0.98;
         }
     }
 
@@ -289,42 +330,5 @@ public static class PanelDetector
         }
 
         return gray;
-    }
-
-    /// <summary>Which pixels count as gutter: light or dark, by what most of the page's outer edge is. Null when it's neither.</summary>
-    private static Func<byte, bool> GutterColour(byte[] gray, int width, int height)
-    {
-        int light = 0;
-        int dark = 0;
-        int total = 0;
-        // The outer 3 pixels all round
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                if (x >= 3 && x < width - 3 && y >= 3 && y < height - 3)
-                {
-                    x = width - 4;
-                    continue;
-                }
-
-                byte value = gray[y * width + x];
-                light += value >= LightGutter ? 1 : 0;
-                dark += value <= DarkGutter ? 1 : 0;
-                total++;
-            }
-        }
-
-        if (light >= EdgeShare * total)
-        {
-            return value => value >= LightGutter;
-        }
-
-        if (dark >= EdgeShare * total)
-        {
-            return value => value <= DarkGutter;
-        }
-
-        return null;
     }
 }
