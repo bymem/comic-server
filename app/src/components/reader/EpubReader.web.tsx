@@ -55,6 +55,9 @@ function toReadium(epub: EpubSettingsDto, wideScreen: boolean): IEpubPreferences
 		fontFamily: epubFonts[epub.font ?? 'Original'],
 		lineHeight: lineHeights[epub.lineSpacing ?? 'Original'],
 		pageGutter: gutters[epub.margins ?? 'Medium'],
+		// Readium leaves the gutter out while scrolling: the same margins at the sides there
+		scrollPaddingLeft: epub.scroll ? gutters[epub.margins ?? 'Medium'] : null,
+		scrollPaddingRight: epub.scroll ? gutters[epub.margins ?? 'Medium'] : null,
 		scroll: !!epub.scroll,
 	}
 }

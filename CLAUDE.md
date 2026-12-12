@@ -68,6 +68,25 @@ xcodebuild -workspace ComicServer.xcworkspace -scheme ComicServer \
 3. Later: iPhone/iPad app builds, sign-in with a phone/QR on TV, e-books on TV.
 4. Open web items: Home "New series" misses series inside parent folders; OPDS lists parent folders flat.
 
+## Open bugs
+
+### iPad: the e-book reader won't scroll in scroll mode
+
+- Seen on: iPad, home screen app (PWA), portrait, e-book (EPUB) reader with Layout → Scroll, in the middle of a long chapter.
+  Swiping up and down does nothing. Not yet checked: a Safari tab on the iPad, the iPhone.
+- Can't be reproduced in Chromium (Playwright, iPad size with touch): touch scrolling works there, so it looks Safari/WebKit-only.
+- Ruled out: our own reader touch handling (no handlers on the book's frame once the controls are hidden), Readium's navigation
+  lock (we never call it), a short chapter (it happens mid-chapter).
+- Worth checking: the home-screen-only zoom lock in `app/public/index.html` (`touch-action: manipulation` on `html`,
+  `user-scalable=no`, `gesturestart` blocked); iPadOS Safari reporting itself as a Mac (Readium's `iPadOSPatch`);
+  the book's iframe scrolling inside the absolutely placed box in `src/components/reader/EpubReader.web.tsx`.
+- How to reproduce on the Mac: run the web app (or use a running server), open it in the iPad simulator's Safari, Share →
+  Add to Home Screen, open a long e-book, Reader settings → Layout → Scroll. Debug with Safari → Develop → Simulator.
+
+### Mac: Xcode "Could not resolve package dependencies"
+
+See "Current blocker" above.
+
 ## Rules
 
 - **Plan first.** For every change, reply with a short plan (what, which files, anything ambiguous) and wait for the user's go.
