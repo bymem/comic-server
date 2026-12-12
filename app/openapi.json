@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:18082/"
+      "url": "http://127.0.0.1:18081/"
     }
   ],
   "paths": {
@@ -3131,6 +3131,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "schema": {
+              "default": "Phone",
+              "$ref": "#/components/schemas/ReaderDevice"
+            }
           }
         ],
         "responses": {
@@ -3169,6 +3177,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "schema": {
+              "default": "Phone",
+              "$ref": "#/components/schemas/ReaderDevice"
             }
           }
         ],
@@ -6812,6 +6828,14 @@
             ]
           }
         }
+      },
+      "ReaderDevice": {
+        "enum": [
+          "Phone",
+          "Tablet",
+          "Desktop",
+          "Tv"
+        ]
       },
       "ReaderMode": {
         "enum": [

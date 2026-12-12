@@ -132,6 +132,15 @@ public enum EpubTheme
     Black
 }
 
+/// <summary>The kind of device reader settings are kept for: what suits a phone rarely suits a tablet or a TV.</summary>
+public enum ReaderDevice
+{
+    Phone,
+    Tablet,
+    Desktop,
+    Tv
+}
+
 public enum ReaderMode
 {
     /// <summary>One page (or spread) at a time.</summary>

@@ -807,6 +807,16 @@ export interface ProblemDetails {
   instance?: string | null;
 }
 
+export type ReaderDevice = typeof ReaderDevice[keyof typeof ReaderDevice];
+
+
+export const ReaderDevice = {
+  Phone: 'Phone',
+  Tablet: 'Tablet',
+  Desktop: 'Desktop',
+  Tv: 'Tv',
+} as const;
+
 export type ReaderMode = typeof ReaderMode[keyof typeof ReaderMode];
 
 
@@ -1411,6 +1421,14 @@ export type LibraryIssuesListParams = {
 export type LogsListParams = {
   level?: LogLevel;
   limit?: number;
+};
+
+export type ReaderSettingsGetParams = {
+  device?: ReaderDevice;
+};
+
+export type ReaderSettingsSaveParams = {
+  device?: ReaderDevice;
 };
 
 export type ReadingListsListParams = {
@@ -7279,17 +7297,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getMarkedForDeletionDeleteMutationOptions(options), queryClient);
     }
 
-export const getReaderSettingsGetUrl = (libraryId: string,) => {
+export const getReaderSettingsGetUrl = (libraryId: string,
+    params?: ReaderSettingsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/libraries/${libraryId}/reader-settings`
+  return stringifiedParams.length > 0 ? `/api/v1/libraries/${libraryId}/reader-settings?${stringifiedParams}` : `/api/v1/libraries/${libraryId}/reader-settings`
 }
 
-export const readerSettingsGet = async (libraryId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ReaderSettingsDto> => {
+export const readerSettingsGet = async (libraryId: string,
+    params?: ReaderSettingsGetParams, options?: Parameters<typeof apiFetch>[1]): Promise<ReaderSettingsDto> => {
 
-  return apiFetch<ReaderSettingsDto>(getReaderSettingsGetUrl(libraryId),
+  return apiFetch<ReaderSettingsDto>(getReaderSettingsGetUrl(libraryId,params),
   {
     ...options,
     method: 'GET'
@@ -7302,23 +7329,25 @@ export const readerSettingsGet = async (libraryId: string, options?: Parameters<
 
 
 
-export const getReaderSettingsGetQueryKey = (libraryId: string,) => {
+export const getReaderSettingsGetQueryKey = (libraryId: string,
+    params?: ReaderSettingsGetParams,) => {
     return [
-    `/api/v1/libraries/${libraryId}/reader-settings`
+    `/api/v1/libraries/${libraryId}/reader-settings`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getReaderSettingsGetQueryOptions = <TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getReaderSettingsGetQueryOptions = <TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(libraryId: string,
+    params?: ReaderSettingsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReaderSettingsGetQueryKey(libraryId);
+  const queryKey =  queryOptions?.queryKey ?? getReaderSettingsGetQueryKey(libraryId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof readerSettingsGet>>> = ({ signal }) => readerSettingsGet(libraryId, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof readerSettingsGet>>> = ({ signal }) => readerSettingsGet(libraryId,params, { signal, ...requestOptions });
 
 
 
@@ -7332,7 +7361,8 @@ export type ReaderSettingsGetQueryError = unknown
 
 
 export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
- libraryId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>> & Pick<
+ libraryId: string,
+    params: undefined |  ReaderSettingsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof readerSettingsGet>>,
           TError,
@@ -7342,7 +7372,8 @@ export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSet
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
- libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>> & Pick<
+ libraryId: string,
+    params?: ReaderSettingsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof readerSettingsGet>>,
           TError,
@@ -7352,15 +7383,17 @@ export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSet
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
- libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ libraryId: string,
+    params?: ReaderSettingsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSettingsGet>>, TError = unknown>(
- libraryId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ libraryId: string,
+    params?: ReaderSettingsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof readerSettingsGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getReaderSettingsGetQueryOptions(libraryId,options)
+  const queryOptions = getReaderSettingsGetQueryOptions(libraryId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -7373,18 +7406,27 @@ export function useReaderSettingsGet<TData = Awaited<ReturnType<typeof readerSet
 
 
 
-export const getReaderSettingsSaveUrl = (libraryId: string,) => {
+export const getReaderSettingsSaveUrl = (libraryId: string,
+    params?: ReaderSettingsSaveParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/libraries/${libraryId}/reader-settings`
+  return stringifiedParams.length > 0 ? `/api/v1/libraries/${libraryId}/reader-settings?${stringifiedParams}` : `/api/v1/libraries/${libraryId}/reader-settings`
 }
 
 export const readerSettingsSave = async (libraryId: string,
-    readerSettingsDto: ReaderSettingsDto, options?: Parameters<typeof apiFetch>[1]): Promise<ReaderSettingsDto> => {
+    readerSettingsDto: ReaderSettingsDto,
+    params?: ReaderSettingsSaveParams, options?: Parameters<typeof apiFetch>[1]): Promise<ReaderSettingsDto> => {
 
-  return apiFetch<ReaderSettingsDto>(getReaderSettingsSaveUrl(libraryId),
+  return apiFetch<ReaderSettingsDto>(getReaderSettingsSaveUrl(libraryId,params),
   {
     ...options,
     method: 'PUT',
@@ -7414,9 +7456,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof readerSettingsSave>>, ReaderSettingsSaveMutationVariables> = (props) => {
-          const {libraryId,data} = props ?? {};
+          const {libraryId,data,params} = props ?? {};
 
-          return  readerSettingsSave(libraryId,data,requestOptions)
+          return  readerSettingsSave(libraryId,data,params,requestOptions)
         }
 
 
@@ -7429,7 +7471,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReaderSettingsSaveMutationResult = NonNullable<Awaited<ReturnType<typeof readerSettingsSave>>>
     export type ReaderSettingsSaveMutationBody = ReaderSettingsDto
     export type ReaderSettingsSaveMutationError = unknown
-    export type ReaderSettingsSaveMutationVariables = {libraryId: string;data: ReaderSettingsDto}
+    export type ReaderSettingsSaveMutationVariables = {libraryId: string;data: ReaderSettingsDto;params?: ReaderSettingsSaveParams}
 
     export const useReaderSettingsSave = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readerSettingsSave>>, TError,ReaderSettingsSaveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}

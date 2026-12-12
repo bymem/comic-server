@@ -160,14 +160,21 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		},
 		onUpdate: (event) => {
 			'worklet'
-			const limit = bounds(scale.value)
-			const wantedX = from.value.x + event.translationX
-			x.value = clamp(wantedX, limit.x)
-			y.value = clamp(from.value.y + event.translationY, limit.y)
-			// (decided once it has moved a little: the first update can come before any movement)
+			// (decided once it has moved a little: the first update can come before any movement). A swipe counts as
+			// sideways unless it is clearly up or down: on a big screen a thumb's swipe is rarely level
 			if (direction.value === 0 && Math.abs(event.translationX) + Math.abs(event.translationY) > 4) {
-				direction.value = Math.abs(event.translationX) > Math.abs(event.translationY) ? 1 : 2
+				direction.value = Math.abs(event.translationX) * 2 > Math.abs(event.translationY) ? 1 : 2
 			}
+			if (direction.value === 0) {
+				return
+			}
+			// A page at normal size moves along the swipe's direction only (a sideways swipe never drifts it up or
+			// down); a zoomed page moves freely
+			const free = scale.value > 1.05
+			const limit = bounds(scale.value)
+			const wantedX = direction.value === 1 || free ? from.value.x + event.translationX : from.value.x
+			x.value = clamp(wantedX, limit.x)
+			y.value = clamp(direction.value === 2 || free ? from.value.y + event.translationY : from.value.y, limit.y)
 			if (direction.value !== 1) {
 				return
 			}

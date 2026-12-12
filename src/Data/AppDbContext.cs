@@ -71,6 +71,7 @@ public class AppDbContext : DbContext
         configurationBuilder.Properties<LibraryType>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<ScanSchedule>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<DevicePlatform>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<ReaderDevice>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<JobType>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<JobStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<DayOfWeek>().HaveConversion<string>().HaveMaxLength(16);
@@ -216,7 +217,7 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<ReaderPreference>(entity =>
         {
-            entity.HasKey(x => new { x.UserId, x.LibraryId });
+            entity.HasKey(x => new { x.UserId, x.LibraryId, x.Device });
             entity.Property(x => x.Settings).IsRequired().HasColumnType("jsonb");
             entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne<Library>().WithMany().HasForeignKey(x => x.LibraryId).OnDelete(DeleteBehavior.Cascade);

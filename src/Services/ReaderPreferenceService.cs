@@ -11,7 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ComicServer.Services;
 
-/// <summary>Reader settings per user and library (spec 4.7). A library without saved settings gets defaults from its type.</summary>
+/// <summary>
+/// Reader settings per user, library and kind of device (spec 4.7). A device kind without its own settings starts from
+/// the ones last saved on another kind; with none saved at all, the library's type gives the defaults.
+/// </summary>
 public class ReaderPreferenceService : ContextService
 {
     /// <summary>Stored JSON: enums as names, so the column stays readable and safe if enums are reordered.</summary>
@@ -24,7 +27,7 @@ public class ReaderPreferenceService : ContextService
         _db = db;
     }
 
-    public async Task<ReaderSettingsDto> GetAsync(Guid userId, Guid libraryId)
+    public async Task<ReaderSettingsDto> GetAsync(Guid userId, Guid libraryId, ReaderDevice device)
     {
         var library = await _db.Libraries.AsNoTracking()
                           .Where(x => x.Id == libraryId)
@@ -32,8 +35,11 @@ public class ReaderPreferenceService : ContextService
                           .FirstOrDefaultAsync()
                       ?? throw ApiException.NotFound("Library not found.");
 
+        // This device kind's own row first, then the most recently saved one
         string json = await _db.ReaderPreferences.AsNoTracking()
             .Where(x => x.UserId == userId && x.LibraryId == libraryId)
+            .OrderByDescending(x => x.Device == device)
+            .ThenByDescending(x => x.UpdatedAt)
             .Select(x => x.Settings)
             .FirstOrDefaultAsync();
 
@@ -60,17 +66,17 @@ public class ReaderPreferenceService : ContextService
         return Defaults(library.Type);
     }
 
-    public async Task<ReaderSettingsDto> SaveAsync(Guid userId, Guid libraryId, ReaderSettingsDto settings)
+    public async Task<ReaderSettingsDto> SaveAsync(Guid userId, Guid libraryId, ReaderDevice device, ReaderSettingsDto settings)
     {
         if (!await _db.Libraries.AnyAsync(x => x.Id == libraryId))
         {
             throw ApiException.NotFound("Library not found.");
         }
 
-        var row = await _db.ReaderPreferences.FirstOrDefaultAsync(x => x.UserId == userId && x.LibraryId == libraryId);
+        var row = await _db.ReaderPreferences.FirstOrDefaultAsync(x => x.UserId == userId && x.LibraryId == libraryId && x.Device == device);
         if (row == null)
         {
-            row = new ReaderPreference { UserId = userId, LibraryId = libraryId };
+            row = new ReaderPreference { UserId = userId, LibraryId = libraryId, Device = device };
             _db.ReaderPreferences.Add(row);
         }
 

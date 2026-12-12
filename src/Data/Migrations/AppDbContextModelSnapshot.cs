@@ -490,6 +490,10 @@ namespace ComicServer.Data.Migrations
                     b.Property<Guid>("LibraryId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Device")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<string>("Settings")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -497,7 +501,7 @@ namespace ComicServer.Data.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("UserId", "LibraryId");
+                    b.HasKey("UserId", "LibraryId", "Device");
 
                     b.HasIndex("LibraryId");
 
