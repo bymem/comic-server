@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 
 import { Text } from '~/components/ui'
 import { useTVFocus } from '~/lib/tvFocus'
@@ -22,7 +22,8 @@ export function NumericKeypad({ onPress, onDelete, canDelete, disabled }: { onPr
 			{rows.map((row) => (
 				<View key={row[0]} className="flex-row gap-7">
 					{row.map((digit) => (
-						<Key key={digit} digit={digit} onPress={() => onPress(digit)} disabled={disabled} />
+						// TV: the keypad opens over the page, where nothing has the remote's focus: 1 takes it
+						<Key key={digit} digit={digit} onPress={() => onPress(digit)} disabled={disabled} preferredFocus={Platform.isTV && digit === '1'} />
 					))}
 				</View>
 			))}
@@ -39,7 +40,7 @@ export function NumericKeypad({ onPress, onDelete, canDelete, disabled }: { onPr
 	)
 }
 
-function Key({ digit, onPress, disabled }: { digit: string; onPress: () => void; disabled?: boolean }) {
+function Key({ digit, onPress, disabled, preferredFocus }: { digit: string; onPress: () => void; disabled?: boolean; preferredFocus?: boolean }) {
 	// TV: the buttons' ring and grow while the remote is on the key
 	const { focusProps, focusStyle } = useTVFocus({})
 	return (
@@ -48,6 +49,7 @@ function Key({ digit, onPress, disabled }: { digit: string; onPress: () => void;
 			disabled={disabled}
 			role="button"
 			aria-label={digit}
+			hasTVPreferredFocus={preferredFocus}
 			className="items-center justify-center rounded-full bg-black/10 active:bg-black/30 web:hover:bg-black/15 dark:bg-white/15 dark:active:bg-white/40 dark:web:hover:bg-white/20"
 			style={[{ width: size, height: size }, focusStyle]}
 			{...focusProps}
