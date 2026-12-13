@@ -195,9 +195,13 @@ public class ReaderService : ContextService
 
         if (!panels.Complete)
         {
-            // Someone is reading: its own job, ahead of any pre-scan of the admin's
-            PanelsQueued.TryAdd(book.Id, true);
-            QueueOnce(("panels", book.Id, book.Version, mode), () => _backgroundJobs.Enqueue<ReaderService>(x => x.DetectPanelsAsync(book.Id)));
+            // Someone is reading: its own job, ahead of any pre-scan of the admin's. Counted as finding only when
+            // a job is really queued (not when it was queued a moment ago and has finished or failed since)
+            QueueOnce(("panels", book.Id, book.Version, mode), () =>
+            {
+                PanelsQueued.TryAdd(book.Id, true);
+                _backgroundJobs.Enqueue<ReaderService>(x => x.DetectPanelsAsync(book.Id));
+            });
         }
 
         return panels;
