@@ -528,8 +528,12 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	)
 }
 
-/** One or two pages side by side, at the spread's on-screen size. */
-function Spread({ pages, size, rtl }: { pages: PageDto[]; size: ReturnType<typeof spreadSize>; rtl: boolean }) {
+/**
+ * One or two pages side by side, at the spread's on-screen size. `full`: kept at the file's full resolution, not
+ * shrunk to the box, so zooming in (a transform that enlarges it) stays sharp; only the spread on screen, as a
+ * full-size page takes a lot of memory.
+ */
+function Spread({ pages, size, rtl, full }: { pages: PageDto[]; size: ReturnType<typeof spreadSize>; rtl: boolean; full: boolean }) {
 	return (
 		<View style={{ width: size.width, height: size.height, flexDirection: rtl ? 'row-reverse' : 'row' }}>
 			{pages.map((page, index) => (
@@ -539,6 +543,7 @@ function Spread({ pages, size, rtl }: { pages: PageDto[]; size: ReturnType<typeo
 					contentFit="fill"
 					transition={0}
 					cachePolicy="memory-disk"
+					allowDownscaling={!full}
 					style={{ width: size.pageWidths[index], height: size.height }}
 					accessibilityLabel={`Page ${page.number}`}
 					accessibilityIgnoresInvertColors
@@ -579,7 +584,7 @@ function Slot({ pages, fit, rtl, fromEnd, left, current, scale, x, y }: SlotProp
 	return (
 		<View className="absolute items-center justify-center overflow-hidden" style={{ left, top: 0, width: screen.width, height: screen.height }}>
 			<Animated.View style={style}>
-				<Spread pages={pages} size={size} rtl={rtl} />
+				<Spread pages={pages} size={size} rtl={rtl} full={current} />
 			</Animated.View>
 		</View>
 	)
