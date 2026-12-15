@@ -13,6 +13,7 @@ import { Text } from '~/components/ui'
 import { timeAgo } from '~/lib/format'
 import { TVFirstFocus } from '~/lib/tvFirstFocus'
 import { remSize, tv } from '~/lib/tvScale'
+import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { Pressable } from '~/components/ui/pressable'
@@ -28,11 +29,13 @@ const edgeResistance = 0.3
 
 /**
  * Home's top: the books being read as big covers, one centred with its neighbours peeking in from the
- * sides. A pager: each swipe moves exactly one cover, however hard. Tapping a cover continues reading.
+ * sides. A pager: each swipe moves exactly one cover, however hard. Tapping a cover continues reading; tapping
+ * its title opens the book's page.
  * `onActive` tells Home which book is in the middle (its cover is the page's backdrop).
  */
 export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: (book: BookDto) => void }) {
 	const desktop = useDesktopLayout()
+	const href = useBrowseHref()
 	const [width, setWidth] = useState(0)
 	const [index, setIndex] = useState(0)
 	// The row's position: shared values, so it follows the finger without re-rendering
@@ -166,6 +169,11 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 											router.push(`/read/${book.id}`)
 										}
 									}}
+									onTitlePress={() => {
+										if (Date.now() - swipedAt.current > 300) {
+											router.push(href.book(book.id!))
+										}
+									}}
 								/>
 							))}
 						</Animated.View>
@@ -184,7 +192,24 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 }
 
 /** A big cover with the title, where you are and a progress bar over a dark fade at its bottom. */
-function HeroCard({ book, width, active, compact, onPress, onFocus }: { book: BookDto; width: number; active: boolean; compact?: boolean; onPress: () => void; onFocus?: () => void }) {
+function HeroCard({
+	book,
+	width,
+	active,
+	compact,
+	onPress,
+	onTitlePress,
+	onFocus,
+}: {
+	book: BookDto
+	width: number
+	active: boolean
+	compact?: boolean
+	onPress: () => void
+	/** The title as a link of its own (to the book's page); without it the title is plain text. */
+	onTitlePress?: () => void
+	onFocus?: () => void
+}) {
 	const progress = readingPercentage(book.progress) ?? 0
 	const where = book.kind === 'Epub' ? `${Math.round(progress)}% read` : `Page ${book.progress?.page ?? 1} of ${book.pageCount}`
 
@@ -202,14 +227,20 @@ function HeroCard({ book, width, active, compact, onPress, onFocus }: { book: Bo
 		>
 			<Cover thumbnail={book.thumbnail} title={book.title ?? ''} detail />
 			{/* Same corners as the cover under it (they scale with its width) */}
-			<View className="squircle absolute inset-0 justify-end overflow-hidden" style={{ borderRadius: Math.round(width * 0.12) }} pointerEvents="none">
-				<LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} style={[StyleSheet.absoluteFill, { top: '45%' }]} />
+			{/* Only the title takes taps (box-none): the rest of the cover stays the cover's */}
+			<View className="squircle absolute inset-0 justify-end overflow-hidden" style={{ borderRadius: Math.round(width * 0.12) }} pointerEvents="box-none">
+				<LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} style={[StyleSheet.absoluteFill, { top: '45%' }]} pointerEvents="none" />
 				{/* Compact (desktop): smaller text and padding for the smaller cover */}
-				<View className={cn('gap-1.5', compact ? 'p-3' : 'p-4')}>
-					<Text className={cn('font-bold text-white', compact ? 'text-base' : 'text-xl')} numberOfLines={2}>
+				<View className={cn('gap-1.5', compact ? 'p-3' : 'p-4')} pointerEvents="box-none">
+					<Text
+						role={onTitlePress ? 'link' : undefined}
+						onPress={onTitlePress}
+						className={cn('self-start font-bold text-white', compact ? 'text-base' : 'text-xl', onTitlePress && 'web:hover:underline')}
+						numberOfLines={2}
+					>
 						{book.title}
 					</Text>
-					<View className="flex-row justify-between gap-2">
+					<View className="flex-row justify-between gap-2" pointerEvents="none">
 						<Text size="sm" className="text-white/80">
 							{where}
 						</Text>
@@ -217,7 +248,7 @@ function HeroCard({ book, width, active, compact, onPress, onFocus }: { book: Bo
 							{timeAgo(book.progress?.lastReadAt)}
 						</Text>
 					</View>
-					<View className="h-1 overflow-hidden rounded-full bg-white/25">
+					<View className="h-1 overflow-hidden rounded-full bg-white/25" pointerEvents="none">
 						<View className="h-full rounded-full bg-fill-brand" style={{ width: `${Math.max(3, progress)}%` }} />
 					</View>
 				</View>
