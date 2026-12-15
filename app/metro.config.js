@@ -1,6 +1,8 @@
 const { getDefaultConfig } = require('expo/metro-config')
 const { withNativeWind } = require('nativewind/metro')
+const fs = require('fs')
 const http = require('http')
+const path = require('path')
 
 const config = getDefaultConfig(__dirname)
 
@@ -34,10 +36,23 @@ if (apiTarget) {
 	}
 }
 
-// TV builds (EXPO_TV=1) take Name.tv.tsx over Name.tsx: TV-only code lives there and never reaches the website or
-// the phone app (see TV.md)
-if (process.env.EXPO_TV === '1') {
-	config.resolver.sourceExts = [...config.resolver.sourceExts.map((ext) => `tv.${ext}`), ...config.resolver.sourceExts]
+// TV builds take Name.tv.tsx over Name.tsx: TV-only code lives there and never reaches the website or the phone app
+// (see TV.md). A TV build is EXPO_TV=1, or an ios/ project made for tvOS: Xcode packs the app's code itself for a real
+// Apple TV or a Release build, without EXPO_TV. Only native bundles, never the website's (same bundler, same Mac)
+const tvProject = (() => {
+	try {
+		return /^\s*platform :tvos/m.test(fs.readFileSync(path.join(__dirname, 'ios', 'Podfile'), 'utf8'))
+	} catch {
+		return false
+	}
+})()
+if (process.env.EXPO_TV === '1' || tvProject) {
+	const tvExts = [...config.resolver.sourceExts.map((ext) => `tv.${ext}`), ...config.resolver.sourceExts]
+	const resolve = config.resolver.resolveRequest
+	config.resolver.resolveRequest = (context, moduleName, platform) => {
+		const next = platform === 'web' ? context : { ...context, sourceExts: tvExts }
+		return resolve ? resolve(next, moduleName, platform) : next.resolveRequest(next, moduleName, platform)
+	}
 }
 
 // rem stays a live value (not baked in as 14 px), so the TV can make every Tailwind size larger at runtime (src/lib/tvScale.ts)
