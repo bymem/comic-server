@@ -34,5 +34,11 @@ if (apiTarget) {
 	}
 }
 
+// TV builds (EXPO_TV=1) take Name.tv.tsx over Name.tsx: TV-only code lives there and never reaches the website or
+// the phone app (see TV.md)
+if (process.env.EXPO_TV === '1') {
+	config.resolver.sourceExts = [...config.resolver.sourceExts.map((ext) => `tv.${ext}`), ...config.resolver.sourceExts]
+}
+
 // rem stays a live value (not baked in as 14 px), so the TV can make every Tailwind size larger at runtime (src/lib/tvScale.ts)
 module.exports = withNativeWind(config, { input: './global.css', inlineRem: false })
