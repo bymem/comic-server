@@ -1,5 +1,5 @@
-import { useNavigation } from 'expo-router'
-import { type ReactElement, type ReactNode, useCallback, useEffect, useRef } from 'react'
+import { usePreventRemove } from 'expo-router'
+import { type ReactElement, type ReactNode, useCallback, useRef } from 'react'
 import { TVEventControl, type TVRemoteEvent, useTVEventHandler, View } from 'react-native'
 
 import type { ReaderGesture, ReaderRemote } from '~/components/reader/ReaderTv'
@@ -59,12 +59,15 @@ export function useReaderRemote({ showBars, setShowBars, toggleBars, vertical, r
 	)
 	useTVEventHandler(onRemote)
 	useTVBack(showBars, () => setShowBars(false))
-	// While the controls are up the page stack's own back (Menu) is off, so Menu reaches the line above
-	// instead of tvOS closing the reader
-	const navigation = useNavigation()
-	useEffect(() => {
-		navigation.setOptions({ gestureEnabled: !showBars })
-	}, [navigation, showBars])
+	// The page stack takes Menu itself too and would leave the reader (on tvOS it ignores gestureEnabled): while the
+	// controls are up, leaving is blocked. Menu's pop (the stack cancels it) puts the controls away instead; the
+	// reader's own ways out (Close, the next book) go ahead
+	usePreventRemove(showBars, ({ data, repeat }) => {
+		setShowBars(false)
+		if (data.action.type !== 'POP') {
+			repeat()
+		}
+	})
 }
 
 /**
