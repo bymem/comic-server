@@ -1,11 +1,7 @@
-import { type ComponentRef, createContext, forwardRef, useContext } from 'react'
-import { Platform, Pressable as RNPressable, type PressableProps, View } from 'react-native'
+import { type ComponentRef, forwardRef } from 'react'
+import { Pressable as RNPressable, type PressableProps } from 'react-native'
 
-import { useAccentColor } from '~/lib/accent'
-
-import { tvPreferredFocus } from '~/lib/tvFirstFocus'
-import { useTVFocus } from '~/lib/tvFocus'
-import { cn } from '~/lib/utils'
+export { FocusOverlay, TVFocusedContext, useFocusTint } from '~/components/ui/focusLook'
 
 type Props = PressableProps & {
 	/**
@@ -17,51 +13,9 @@ type Props = PressableProps & {
 	tvFocus?: 'lift' | 'row' | 'self'
 }
 
-/** TV: true inside a control while the remote is on it, so its face can show it (Cover, FrostedCircle). */
-export const TVFocusedContext = createContext(false)
-
-/** TV: the theme colour, see-through, that whatever the remote is on is tinted with (`alpha` as two hex digits). */
-export function useFocusTint(alpha = '66'): string {
-	return `${useAccentColor()}${alpha}`
-}
-
-/** TV: the theme-coloured layer over a focused face (a cover, a round button, an avatar); `className` shapes it. */
-export function FocusOverlay({ className }: { className?: string }) {
-	const tint = useFocusTint()
-	return <View className={cn('absolute inset-0', className)} style={{ backgroundColor: tint }} pointerEvents="none" />
-}
-
-const liftStyle = { transform: [{ scale: 1.08 }] }
-
 /**
- * React Native's Pressable with the TV focus look built in, so every control shows where the remote is.
- * It also takes the remote's first focus when it's the first item of a list (TVFirstFocus).
+ * React Native's Pressable, taking the same props as the TV's (pressable.tv.tsx), where it shows where the remote is.
  * Phones, tablets and the web: the plain Pressable.
  */
-export const Pressable = forwardRef<ComponentRef<typeof RNPressable>, Props>(({ tvFocus = 'lift', style, onFocus, onBlur, children, ...props }, ref) => {
-	const { focused, focusProps } = useTVFocus({ onFocus, onBlur })
-	const first = useContext(tvPreferredFocus)
-	// A row lights up in the theme colour, fainter than a face's overlay
-	const rowTint = useFocusTint('40')
-	if (!Platform.isTV) {
-		return <RNPressable ref={ref} style={style} onFocus={onFocus} onBlur={onBlur} children={children} {...props} />
-	}
-	const look = !focused ? undefined : tvFocus === 'row' ? { backgroundColor: rowTint } : tvFocus === 'lift' ? liftStyle : undefined
-	return (
-		<RNPressable
-			ref={ref}
-			style={typeof style === 'function' ? (state) => [style(state), look] : [style, look]}
-			hasTVPreferredFocus={first || undefined}
-			{...focusProps}
-			{...props}
-		>
-			{(state) => (
-				// The first-focus mark is for this control only, not for controls inside it
-				<tvPreferredFocus.Provider value={false}>
-					<TVFocusedContext.Provider value={focused}>{typeof children === 'function' ? children(state) : children}</TVFocusedContext.Provider>
-				</tvPreferredFocus.Provider>
-			)}
-		</RNPressable>
-	)
-})
+export const Pressable = forwardRef<ComponentRef<typeof RNPressable>, Props>(({ tvFocus: _tvFocus, ...props }, ref) => <RNPressable ref={ref} {...props} />)
 Pressable.displayName = 'Pressable'

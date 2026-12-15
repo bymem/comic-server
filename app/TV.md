@@ -11,6 +11,9 @@ The TV app is the same Expo app as the website and the phone app, built with `EX
 - Both files export the same names with the same props; the type check only sees them through the shared name.
 - Only in `components/`, `screens/`, `lib/` and `hooks/`, never in `src/app/`: Expo Router would take a `.tv.tsx` route file
   for a page of its own.
+- Small TV differences may stay in shared files as a plain `Platform.isTV` check: one value (a size, a link, a
+  `focusable`), the TV size scale (`lib/tvScale`), and route files in `src/app/`, which can't have a `.tv.tsx`.
+  Whole TV layouts and TV-only APIs go in a `.tv.tsx`.
 - A TV-only API still used in a shared file must be reached only behind `Platform.isTV`, inside a function, never at
   module level. `npx expo export --platform web` doesn't catch these (the website only fails when it runs).
 - Switching between a TV and a web/phone bundler, or adding a new `.tv.tsx` next to an existing file, needs a bundler

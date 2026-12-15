@@ -1,13 +1,9 @@
 import { createContext, type ReactNode } from 'react'
-import { Platform } from 'react-native'
 
-/** TV: true around the first item of a list; its control takes the remote's focus when the page opens. */
+/** TV: true around the first item of a list (tvFirstFocus.tv.tsx); never set here. */
 export const tvPreferredFocus = createContext(false)
 
-/** TV: wraps a list's first item, so the page opens with the remote on it (not on a menu or button). */
-export function TVFirstFocus({ when = true, children }: { when?: boolean; children: ReactNode }) {
-	if (!Platform.isTV) {
-		return children
-	}
-	return <tvPreferredFocus.Provider value={when}>{children}</tvPreferredFocus.Provider>
+/** TV: the page opens with the remote on this item (tvFirstFocus.tv.tsx). Phones, tablets and the web: just the item. */
+export function TVFirstFocus({ children }: { when?: boolean; children: ReactNode }) {
+	return children
 }

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import type { ReactNode } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { usePageBackground } from '~/components/PageChrome'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
@@ -9,19 +9,10 @@ import { useDesktopLayout } from '~/lib/useDesktopLayout'
 // Invented covers: never real covers from the server, they'd show what's on it to anyone who opens the page
 const collage = require('../../assets/login-collage.jpg')
 
-/** The login and first-run pages' background: the comic collage, fading towards the bottom but never to solid. */
+/** The login and first-run pages' background: the comic collage, fading towards the bottom but never to solid. (TV: CollageBackground.tv.tsx.) */
 export function CollageBackground() {
 	const background = usePageBackground()
 	const desktop = useLoginCard()
-	// TV: no card; the whole screen is the collage, blurred and dimmed, with the page floating on it
-	if (Platform.isTV) {
-		return (
-			<>
-				<Image source={collage} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} />
-				<View style={[StyleSheet.absoluteFill, { backgroundColor: `${background}b3` }]} />
-			</>
-		)
-	}
 	return (
 		<>
 			{/* Zoomed in so each cover reads larger on a phone; the desktop card is big enough without */}
@@ -33,13 +24,13 @@ export function CollageBackground() {
 	)
 }
 
-/** Desktop: the login pages sit in a card; phones, tablets and TV fill the screen. */
+/** Desktop: the login pages sit in a card; phones and tablets fill the screen. */
 function useLoginCard() {
 	return useDesktopLayout()
 }
 
 /**
- * Desktop and TV: the login and first-run pages in a large card (the phone layout inside it), centred over the collage (blurred and dimmed).
+ * Desktop: the login and first-run pages in a large card (the phone layout inside it), centred over the collage (blurred and dimmed).
  * Elsewhere the page as it is, filling the screen.
  */
 export function LoginFrame({ children }: { children: ReactNode }) {
