@@ -5655,6 +5655,30 @@
           }
         }
       }
+    },
+    "/api/v1/users/{id}/pin": {
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "UsersRemovePin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {

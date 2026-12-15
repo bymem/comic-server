@@ -11738,3 +11738,71 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUsersResetPasswordMutationOptions(options), queryClient);
     }
+
+export const getUsersRemovePinUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/users/${id}/pin`
+}
+
+export const usersRemovePin = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getUsersRemovePinUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUsersRemovePinMutationKey = () => ['usersRemovePin'] as const;
+
+export const getUsersRemovePinMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersRemovePin>>, TError,UsersRemovePinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof usersRemovePin>>, TError,UsersRemovePinMutationVariables, TContext> => {
+
+const mutationKey = getUsersRemovePinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof usersRemovePin>>, UsersRemovePinMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  usersRemovePin(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UsersRemovePinMutationResult = NonNullable<Awaited<ReturnType<typeof usersRemovePin>>>
+
+    export type UsersRemovePinMutationError = unknown
+    export type UsersRemovePinMutationVariables = {id: string}
+
+    export const useUsersRemovePin = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersRemovePin>>, TError,UsersRemovePinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof usersRemovePin>>,
+        TError,
+        UsersRemovePinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUsersRemovePinMutationOptions(options), queryClient);
+    }

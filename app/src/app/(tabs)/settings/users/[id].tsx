@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { type UserDto, usersDelete, usersResetPassword, usersUpdate, useUsersGet } from '~/api/generated'
+import { type UserDto, usersDelete, usersRemovePin, usersResetPassword, usersUpdate, useUsersGet } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
 import { Screen } from '~/components/Screen'
 import { UserForm, type UserFormValues, userFormValues } from '~/components/UserForm'
@@ -12,7 +12,7 @@ import { Button, Input, Text } from '~/components/ui'
 import { confirm } from '~/lib/confirm'
 import { useAuthStore } from '~/stores/auth'
 
-/** Settings → Users → one user: role, permissions, restrictions, new password, delete. */
+/** Settings → Users → one user: role, permissions, restrictions, new password, remove PIN, delete. */
 export default function UserScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const user = useUsersGet(id)
@@ -79,6 +79,7 @@ function UserDetails({ user }: { user: UserDto }) {
 			</Button>
 
 			<NewPassword userId={id} isMe={isMe} />
+			{!isMe && user.hasPin && <RemovePin user={user} onRemoved={refresh} />}
 
 			{!isMe && (
 				<Button variant="destructive" onPress={remove} className="self-start">
@@ -114,6 +115,33 @@ function NewPassword({ userId, isMe }: { userId: string; isMe: boolean }) {
 			{message && <Text className={message.ok ? 'text-foreground-muted' : 'text-fill-danger'}>{message.text}</Text>}
 			<Button variant="outline" onPress={reset} disabled={password.length < 6} className="self-start">
 				<Text>Set new password</Text>
+			</Button>
+		</View>
+	)
+}
+
+/** A forgotten PIN: the admin removes it; the user signs in with the password and can set a new one under Account. */
+function RemovePin({ user, onRemoved }: { user: UserDto; onRemoved: () => Promise<unknown> }) {
+	const [error, setError] = useState<string>()
+
+	const remove = async () => {
+		if (!(await confirm(`Remove ${user.username}’s PIN?`, 'They sign in with their password and can set a new PIN under Account.', 'Remove PIN'))) {
+			return
+		}
+		try {
+			await usersRemovePin(user.id!)
+			await onRemoved()
+		} catch (e) {
+			setError(errorMessage(e))
+		}
+	}
+
+	return (
+		<View className="gap-2">
+			<Text className="text-foreground-muted">Has a PIN for quick sign-in.</Text>
+			{error && <Text className="text-fill-danger">{error}</Text>}
+			<Button variant="outline" onPress={remove} className="self-start">
+				<Text>Remove PIN</Text>
 			</Button>
 		</View>
 	)
