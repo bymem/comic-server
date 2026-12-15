@@ -1,13 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import { Pencil, Tag as TagIcon, X } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { getBooksGetQueryKey, getSeriesGetQueryKey, getTagsListQueryKey, tagsApply, tagsSetBookTags, tagsSetSeriesTags, useTagsList } from '~/api/generated'
+import { getBooksGetQueryKey, getSeriesGetQueryKey, getTagsListQueryKey, SmartListField, tagsApply, tagsSetBookTags, tagsSetSeriesTags, useTagsList } from '~/api/generated'
 import { Sheet } from '~/components/Sheet'
 import { SectionTitle } from '~/components/List'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { queryPath } from '~/lib/queryPath'
+import { useBrowseHref } from '~/lib/useBrowseHref'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
 
@@ -18,8 +20,9 @@ export function useCanEditTags() {
 	return useAuthStore((state) => !!state.user && (!!state.user.isAdmin || !!state.user.canEditMetadata))
 }
 
-/** A book's or series' tags as chips, with an edit button for users who may change them. */
-export function TagList({ tags, onEdit }: { tags: string[]; onEdit?: () => void }) {
+/** A book's or series' tags as chips (each opens the books or series' books with it), with an edit button for users who may change them. */
+export function TagList({ tags, onEdit, target }: { tags: string[]; onEdit?: () => void; target: 'book' | 'series' }) {
+	const href = useBrowseHref()
 	if (tags.length === 0 && !onEdit) {
 		return null
 	}
@@ -40,7 +43,14 @@ export function TagList({ tags, onEdit }: { tags: string[]; onEdit?: () => void 
 		<View className="flex-row flex-wrap items-center gap-2">
 			<Icon as={TagIcon} size={16} className="text-foreground-muted" />
 			{tags.map((tag) => (
-				<Chip key={tag} label={tag} />
+				<Pressable
+					key={tag}
+					onPress={() => router.push(href.name(target === 'book' ? SmartListField.Tags : SmartListField.SeriesTags, tag))}
+					role="link"
+					className="web:hover:opacity-80"
+				>
+					<Chip label={tag} />
+				</Pressable>
 			))}
 			{onEdit && (
 				<Pressable onPress={onEdit} className="h-8 w-8 items-center justify-center rounded-full web:hover:bg-background-surface" role="button" aria-label="Edit tags">
@@ -64,7 +74,7 @@ export function EditableTags({ target, id, tags }: { target: 'book' | 'series'; 
 
 	return (
 		<>
-			<TagList tags={tags} onEdit={canEdit ? () => setEditing(true) : undefined} />
+			<TagList tags={tags} target={target} onEdit={canEdit ? () => setEditing(true) : undefined} />
 			{editing && <TagEditorSheet title="Tags" initial={tags} onSave={save} onClose={() => setEditing(false)} />}
 		</>
 	)

@@ -1571,7 +1571,15 @@ export type SmartListsBooksParams = {
 };
 
 export type SmartListsPreviewParams = {
+  after?: string;
   limit?: number;
+  search?: string;
+  readingStatus?: ReadingState[];
+  genres?: string[];
+  publishers?: string[];
+  ageRatings?: string[];
+  yearFrom?: number;
+  yearTo?: number;
 };
 
 export type SmartListsValuesParams = {
@@ -10217,6 +10225,14 @@ export const getSmartListsPreviewUrl = (params?: SmartListsPreviewParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["readingStatus","genres","publishers","ageRatings"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))

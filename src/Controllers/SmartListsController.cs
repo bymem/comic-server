@@ -61,11 +61,14 @@ public class SmartListsController : ControllerBase
         return await _lists.BooksAsync(User.GetUserId(), id, after, limit, filter);
     }
 
-    /// <summary>The editor's live preview: results of a filter that isn't saved.</summary>
+    /// <summary>
+    /// Results of a filter that isn't saved: the editor's live preview, and the books with a name tapped on a book
+    /// page (a writer, a character, a tag …), page by page and narrowed by the browse filters.
+    /// </summary>
     [HttpPost("preview")]
-    public async Task<SmartListPageDto> Preview(SmartListQueryRequest request, [FromQuery] int limit = 20)
+    public async Task<SmartListPageDto> Preview(SmartListQueryRequest request, [FromQuery] string after = null, [FromQuery] int limit = 20, [FromQuery] BrowseFilter filter = null)
     {
-        return await _lists.QueryAsync(User.GetUserId(), request, null, limit);
+        return await _lists.QueryAsync(User.GetUserId(), request, after, limit, filter);
     }
 
     /// <summary>The lists on Home, in order; others are unpinned.</summary>

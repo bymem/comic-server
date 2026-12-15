@@ -1,14 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type Href, router, useLocalSearchParams } from 'expo-router'
 import { BookCheck, BookX, ListPlus, Trash2 } from 'lucide-react-native'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { type BookDetailDto, BookKind, BookSort, collectionsBatch, useBooksGet, useBooksList } from '~/api/generated'
+import { type BookDetailDto, BookKind, BookSort, collectionsBatch, SmartListField, useBooksGet, useBooksList } from '~/api/generated'
 import { BookCard } from '~/components/browse/Cards'
 import { readingPercentage } from '~/components/browse/Cover'
 import { CoverRow } from '~/components/browse/CoverRow'
+import { NameLinks } from '~/components/browse/NameLinks'
 import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
@@ -18,6 +19,7 @@ import { PanelsMenuItems } from '~/components/PanelsStatus'
 import { Screen } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { useMarkForDeletion } from '~/hooks/useMarkForDeletion'
+import type { NameField } from '~/lib/nameFields'
 import { showError } from '~/lib/confirm'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
@@ -180,20 +182,33 @@ function creators(book: BookDetailDto): string {
 
 /** People and publishing details; rows only for what the file actually had. */
 function Credits({ book }: { book: BookDetailDto }) {
-	const people: [string, string[] | null | undefined][] = [
-		['Writer', book.writers],
-		['Pencils', book.pencillers],
-		['Inks', book.inkers],
-		['Colors', book.colorists],
-		['Letters', book.letterers],
-		['Cover', book.coverArtists],
-		['Editor', book.editors],
-		['Characters', book.characters],
-		['Teams', book.teams],
+	// Each name opens the books with it
+	const people: [string, NameField, string[] | null | undefined][] = [
+		['Writer', SmartListField.Writers, book.writers],
+		['Pencils', SmartListField.Pencillers, book.pencillers],
+		['Inks', SmartListField.Inkers, book.inkers],
+		['Colors', SmartListField.Colorists, book.colorists],
+		['Letters', SmartListField.Letterers, book.letterers],
+		['Cover', SmartListField.CoverArtists, book.coverArtists],
+		['Editor', SmartListField.Editors, book.editors],
+		['Characters', SmartListField.Characters, book.characters],
+		['Teams', SmartListField.Teams, book.teams],
 	]
-	const rows = [
-		...people.filter(([, names]) => names?.length).map(([label, names]) => ({ label, value: names!.join(', ') })),
-		...(book.publisher ? [{ label: 'Publisher', value: [book.publisher, book.imprint].filter(Boolean).join(' / ') }] : []),
+	const rows: DetailRow[] = [
+		...people.filter(([, , names]) => names?.length).map(([label, field, names]) => ({ label, value: <NameLinks field={field} names={names!} /> })),
+		...(book.publisher
+			? [
+					{
+						label: 'Publisher',
+						value: (
+							<Text>
+								<NameLinks field={SmartListField.Publisher} names={[book.publisher]} />
+								{book.imprint ? ` / ${book.imprint}` : ''}
+							</Text>
+						),
+					},
+				]
+			: []),
 		...(book.language ? [{ label: 'Language', value: book.language }] : []),
 		...(book.ageRating ? [{ label: 'Age rating', value: book.ageRating }] : []),
 		...(book.isbn ? [{ label: 'ISBN', value: book.isbn }] : []),
@@ -205,7 +220,7 @@ function Credits({ book }: { book: BookDetailDto }) {
 	return <DetailGrid title="Details" rows={rows} />
 }
 
-type DetailRow = { label: string; value: string; /** Takes the full width (long values like the file name). */ wide?: boolean }
+type DetailRow = { label: string; value: ReactNode; /** Takes the full width (long values like the file name). */ wide?: boolean }
 
 /** Label/value lines under a big heading, with thin dividers (the plain list style): two columns on wider screens. */
 function DetailGrid({ title, rows }: { title: string; rows: DetailRow[] }) {
@@ -218,7 +233,7 @@ function DetailGrid({ title, rows }: { title: string; rows: DetailRow[] }) {
 						<Text size="sm" className="text-foreground-muted">
 							{row.label}
 						</Text>
-						<Text selectable>{row.value}</Text>
+						{typeof row.value === 'string' ? <Text selectable>{row.value}</Text> : row.value}
 					</View>
 				))}
 			</View>
