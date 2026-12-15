@@ -60,6 +60,9 @@ public class SeriesDetailDto : SeriesDto
     public string ParentName { get; set; }
     public string Summary { get; set; }
 
+    /// <summary>The book an admin chose for the cover; null = automatic.</summary>
+    public Guid? CoverBookId { get; set; }
+
     /// <summary>The admin's age rating for the series (minimum age); null = the files' own ratings.</summary>
     public int? AgeRatingOverride { get; set; }
 
@@ -124,6 +127,9 @@ public class BookDetailDto : BookDto
 {
     public string LibraryName { get; set; }
 
+    /// <summary>The page an admin chose as the cover; null = automatic (the first page).</summary>
+    public int? CoverPage { get; set; }
+
     /// <summary>A one-shot inside a Parent folder: that Parent (breadcrumbs); null otherwise.</summary>
     public Guid? ParentSeriesId { get; set; }
     public string ParentSeriesName { get; set; }
@@ -170,6 +176,19 @@ public class SearchResultDto
 {
     public List<SeriesDto> Series { get; set; }
     public List<BookDto> Books { get; set; }
+}
+
+/// <summary>Admin picks a book's cover page; null = automatic (the first page).</summary>
+public class SetCoverPageRequest
+{
+    [System.ComponentModel.DataAnnotations.Range(1, int.MaxValue)]
+    public int? Page { get; set; }
+}
+
+/// <summary>Admin picks the book whose cover a series shows; null = automatic (the first book).</summary>
+public class SetSeriesCoverRequest
+{
+    public Guid? BookId { get; set; }
 }
 
 /// <summary>Admin sets (or clears with null) a series' age rating, as a minimum age.</summary>

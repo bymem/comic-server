@@ -66,6 +66,9 @@ namespace ComicServer.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CoverPage")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -687,6 +690,9 @@ namespace ComicServer.Data.Migrations
 
                     b.Property<int?>("AgeRatingOverride")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("CoverBookId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");

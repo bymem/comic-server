@@ -60,6 +60,9 @@ public class Book
     /// </summary>
     public DateTime? ThumbnailGeneratedAt { get; set; }
 
+    /// <summary>The page an admin chose as the cover (1 = first). Null = automatic. Not used for EPUB.</summary>
+    public int? CoverPage { get; set; }
+
     /// <summary>False when no cover could be made (the app shows a placeholder).</summary>
     public bool HasThumbnail { get; set; }
 

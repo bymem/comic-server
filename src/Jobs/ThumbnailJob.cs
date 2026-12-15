@@ -71,7 +71,7 @@ public class ThumbnailJob
                 var batch = await Pending(libraryId)
                     .OrderBy(x => x.Id)
                     .Take(BatchSize)
-                    .Select(x => new { x.Id, x.Path, x.Kind, x.FileModifiedAt })
+                    .Select(x => new { x.Id, x.Path, x.Kind, x.CoverPage, x.FileModifiedAt })
                     .ToListAsync(cancellationToken);
                 if (batch.Count == 0)
                 {
@@ -84,7 +84,7 @@ public class ThumbnailJob
                     ThumbnailResult result = null;
                     try
                     {
-                        result = CoverImage.CreateThumbnails(book.Path, book.Kind,
+                        result = CoverImage.CreateThumbnails(book.Path, book.Kind, book.CoverPage,
                             _thumbnails.GetPath(book.Id, ThumbnailSize.Grid), _thumbnails.GetPath(book.Id, ThumbnailSize.Detail));
                     }
                     catch (Exception e)

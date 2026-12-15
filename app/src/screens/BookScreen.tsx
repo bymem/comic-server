@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type Href, router, useLocalSearchParams } from 'expo-router'
-import { BookCheck, BookX, ListPlus, Trash2 } from 'lucide-react-native'
+import { BookCheck, BookX, ImageIcon, ListPlus, Trash2 } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
@@ -12,6 +12,7 @@ import { CoverRow } from '~/components/browse/CoverRow'
 import { NameLinks } from '~/components/browse/NameLinks'
 import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { OptionsMenu } from '~/components/browse/SortMenu'
+import { BookCoverSheet } from '~/components/browse/CoverPicker'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
 import { EditableTags } from '~/components/browse/Tags'
 import { MenuItem } from '~/components/MenuButton'
@@ -43,6 +44,7 @@ export default function BookScreen() {
 	const markForDeletion = useMarkForDeletion()
 	const queryClient = useQueryClient()
 	const [picking, setPicking] = useState(false)
+	const [choosingCover, setChoosingCover] = useState(false)
 	const desktop = useDesktopLayout()
 	// Up from a book: its series; a one-shot's (a loose book): the folder it's in, or its library
 	const up = (book: BookDetailDto): Href =>
@@ -86,6 +88,7 @@ export default function BookScreen() {
 								onPress={() => markForDeletion([data.id!]).then((marked) => marked && router.replace(up(data)))}
 							/>
 						)}
+						{isAdmin && data.kind !== BookKind.Epub && <MenuItem icon={ImageIcon} label="Choose cover" onPress={() => setChoosingCover(true)} />}
 						{isAdmin && data.kind !== BookKind.Epub && <PanelsMenuItems BookId={data.id!} />}
 					</OptionsMenu>
 				)
@@ -134,6 +137,7 @@ export default function BookScreen() {
 					</DetailTop>
 					{desktop && !data.oneShot && <SeriesBooksRow book={data} />}
 					{picking && <ReadingListPicker bookIds={[data.id!]} onClose={() => setPicking(false)} />}
+					{choosingCover && <BookCoverSheet bookId={data.id!} coverPage={data.coverPage} onClose={() => setChoosingCover(false)} />}
 				</>
 			)}
 		</Screen>

@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:18081/"
+      "url": "http://localhost:18081/"
     }
   ],
   "paths": {
@@ -1693,6 +1693,50 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{id}/cover": {
+      "put": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "BooksSetCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverPageRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverPageRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverPageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -4104,6 +4148,50 @@
         }
       }
     },
+    "/api/v1/series/{id}/cover": {
+      "put": {
+        "tags": [
+          "Series"
+        ],
+        "operationId": "SeriesSetCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSeriesCoverRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSeriesCoverRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSeriesCoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/series/{id}/age-rating": {
       "put": {
         "tags": [
@@ -5716,6 +5804,13 @@
               "null",
               "string"
             ]
+          },
+          "coverPage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "parentSeriesId": {
             "type": [
@@ -7750,6 +7845,13 @@
               "string"
             ]
           },
+          "coverBookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "ageRatingOverride": {
             "type": [
               "null",
@@ -7984,6 +8086,20 @@
           }
         }
       },
+      "SetCoverPageRequest": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SetPinRequest": {
         "required": [
           "pin"
@@ -7996,6 +8112,18 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SetSeriesCoverRequest": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

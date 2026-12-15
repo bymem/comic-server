@@ -142,6 +142,8 @@ export interface BookDetailDto {
   /** @nullable */
   libraryName?: string | null;
   /** @nullable */
+  coverPage?: number | null;
+  /** @nullable */
   parentSeriesId?: string | null;
   /** @nullable */
   parentSeriesName?: string | null;
@@ -1214,6 +1216,8 @@ export interface SeriesDetailDto {
   /** @nullable */
   summary?: string | null;
   /** @nullable */
+  coverBookId?: string | null;
+  /** @nullable */
   ageRatingOverride?: number | null;
   /** @nullable */
   tags?: string[] | null;
@@ -1280,12 +1284,26 @@ export interface SetAgeRatingRequest {
   minimumAge?: number | null;
 }
 
+export interface SetCoverPageRequest {
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     * @nullable
+     */
+  page?: number | null;
+}
+
 export interface SetPinRequest {
   /**
      * @nullable
      * @pattern ^\d{4}$
      */
   pin: string | null;
+}
+
+export interface SetSeriesCoverRequest {
+  /** @nullable */
+  bookId?: string | null;
 }
 
 export interface SetTagsRequest {
@@ -4499,6 +4517,75 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getBooksSaveProgressMutationOptions(options), queryClient);
+    }
+
+export const getBooksSetCoverUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/books/${id}/cover`
+}
+
+export const booksSetCover = async (id: string,
+    setCoverPageRequest: SetCoverPageRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getBooksSetCoverUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setCoverPageRequest)
+  }
+);}
+
+
+
+
+
+export const getBooksSetCoverMutationKey = () => ['booksSetCover'] as const;
+
+export const getBooksSetCoverMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof booksSetCover>>, TError,BooksSetCoverMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof booksSetCover>>, TError,BooksSetCoverMutationVariables, TContext> => {
+
+const mutationKey = getBooksSetCoverMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof booksSetCover>>, BooksSetCoverMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  booksSetCover(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BooksSetCoverMutationResult = NonNullable<Awaited<ReturnType<typeof booksSetCover>>>
+    export type BooksSetCoverMutationBody = SetCoverPageRequest
+    export type BooksSetCoverMutationError = unknown
+    export type BooksSetCoverMutationVariables = {id: string;data: SetCoverPageRequest}
+
+    export const useBooksSetCover = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof booksSetCover>>, TError,BooksSetCoverMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof booksSetCover>>,
+        TError,
+        BooksSetCoverMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBooksSetCoverMutationOptions(options), queryClient);
     }
 
 export const getBooksThumbnailUrl = (id: string,
@@ -9147,6 +9234,75 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSeriesMarkUnreadMutationOptions(options), queryClient);
+    }
+
+export const getSeriesSetCoverUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/cover`
+}
+
+export const seriesSetCover = async (id: string,
+    setSeriesCoverRequest: SetSeriesCoverRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSeriesSetCoverUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setSeriesCoverRequest)
+  }
+);}
+
+
+
+
+
+export const getSeriesSetCoverMutationKey = () => ['seriesSetCover'] as const;
+
+export const getSeriesSetCoverMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesSetCover>>, TError,SeriesSetCoverMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof seriesSetCover>>, TError,SeriesSetCoverMutationVariables, TContext> => {
+
+const mutationKey = getSeriesSetCoverMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof seriesSetCover>>, SeriesSetCoverMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  seriesSetCover(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SeriesSetCoverMutationResult = NonNullable<Awaited<ReturnType<typeof seriesSetCover>>>
+    export type SeriesSetCoverMutationBody = SetSeriesCoverRequest
+    export type SeriesSetCoverMutationError = unknown
+    export type SeriesSetCoverMutationVariables = {id: string;data: SetSeriesCoverRequest}
+
+    export const useSeriesSetCover = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesSetCover>>, TError,SeriesSetCoverMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof seriesSetCover>>,
+        TError,
+        SeriesSetCoverMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSeriesSetCoverMutationOptions(options), queryClient);
     }
 
 export const getSeriesSetAgeRatingUrl = (id: string,) => {

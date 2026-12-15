@@ -56,6 +56,16 @@ public class SeriesController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Picks the book whose cover the series shows; null = automatic (the first book).</summary>
+    [HttpPut("{id:guid}/cover")]
+    [Authorize(Roles = Extensions.RoleAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetCover(Guid id, SetSeriesCoverRequest request)
+    {
+        await _seriesService.SetCoverAsync(id, request.BookId);
+        return NoContent();
+    }
+
     /// <summary>Sets the series' age rating (wins over the files'); null clears it.</summary>
     [HttpPut("{id:guid}/age-rating")]
     [Authorize(Roles = Extensions.RoleAdmin)]
