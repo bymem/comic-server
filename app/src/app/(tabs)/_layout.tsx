@@ -2,7 +2,6 @@ import { type Href, router, usePathname } from 'expo-router'
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
 import {
 	Activity,
-	BookCopy,
 	BookmarkPlus,
 	ChartColumn,
 	ChevronDown,
@@ -11,7 +10,6 @@ import {
 	Heart,
 	House,
 	KeyRound,
-	Layers,
 	Library,
 	LibraryBig,
 	ListOrdered,
@@ -32,17 +30,13 @@ import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'reac
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { TVFocusArea } from '~/components/TVFocusArea'
 import { useLibrariesList, useReadingListsList, useSmartListsList } from '~/api/generated'
 import { Frosted } from '~/components/Frosted'
 import { AccountMenu } from '~/components/home/AccountMenu'
 import { FrostedCircle } from '~/components/FrostedCircle'
-import { MenuButton, MenuDivider, MenuItem } from '~/components/MenuButton'
-import { tvBarHeight } from '~/components/PageChrome'
 import { SearchOverlay } from '~/components/search/SearchOverlay'
+import { TvTabs } from '~/components/TvTabs'
 import { Icon, Text } from '~/components/ui'
-import { Pressable as SharedPressable, TVFocusedContext, useFocusTint } from '~/components/ui/pressable'
-import { remSize, tv } from '~/lib/tvScale'
 import { useDesktopLayout, useSideRail } from '~/lib/useDesktopLayout'
 import { useKeyboardShortcuts } from '~/lib/useKeyboardShortcuts'
 import { cn } from '~/lib/utils'
@@ -50,7 +44,6 @@ import { useAuthStore } from '~/stores/auth'
 import { useSearchOverlay } from '~/stores/searchOverlay'
 import { useSidebar } from '~/stores/sidebar'
 import { useTabBar } from '~/stores/tabBar'
-import { useTvBar } from '~/stores/tvBar'
 
 const tabs = [
 	{ name: '(home)', href: '/', label: 'Home', icon: House },
@@ -82,6 +75,7 @@ export default function TabsLayout() {
 	const pathname = usePathname()
 	const inSettings = pathname === '/settings' || pathname.startsWith('/settings/')
 
+	// TV: its own bar along the top (TvTabs.tv.tsx)
 	if (Platform.isTV) {
 		return <TvTabs onSearch={showSearch} />
 	}
@@ -196,136 +190,6 @@ export default function TabsLayout() {
 				<SearchOverlay />
 			</Tabs>
 		</FoldContext.Provider>
-	)
-}
-
-/**
- * TV: the navigation fixed along the top. The account avatar on the left; the phone's frosted pill (Home,
- * Library as a dropdown, Lists, Settings) and the round Search button centred together; the page's own
- * buttons (filter, options) on the right. Pages scroll under it and start below it (tvBarHeight).
- */
-function TvTabs({ onSearch }: { onSearch: () => void }) {
-	const actions = useTvBar((state) => state.actions)
-	// The glass runs from the first tab's left edge to the last one's right edge (the tabs can't sit in a wrapper of their own)
-	const [pillLeft, setPillLeft] = useState(0)
-	const [pillRight, setPillRight] = useState(0)
-	// The tabs' margin (m-1.5) and the pill's height
-	const tabMargin = 0.375 * remSize
-	const pillHeight = tv(barHeight)
-	return (
-		<Tabs style={{ flex: 1 }}>
-			<TabSlot style={{ flex: 1 }} />
-			<TabList asChild>
-				{/* Triggers must be direct children of this view, or expo-router doesn't find the routes. In line with the pages' content.
-				    One focus area across the screen: Up from any cover reaches the bar (on the item last used) */}
-				<TVFocusArea
-					pointerEvents="box-none"
-					style={{ position: 'absolute', left: 1.5 * remSize, right: 1.5 * remSize, top: (tvBarHeight - pillHeight) / 2, height: pillHeight, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}
-				>
-					<View style={{ position: 'absolute', left: 0 }}>
-						<AccountMenu />
-					</View>
-					{/* The pill's glass, behind its tabs (the next children up to Settings) */}
-					<View style={{ position: 'absolute', left: pillLeft, top: 0, width: pillRight - pillLeft, height: pillHeight }}>
-						<Frosted raised className="absolute inset-0 rounded-full border border-edge" />
-					</View>
-					<TabTrigger name="(home)" href="/" asChild>
-						<TvTabButton label="Home" icon={House} rootHref="/" onLayout={(event) => setPillLeft(event.nativeEvent.layout.x - tabMargin)} />
-					</TabTrigger>
-					{/* Library is a dropdown instead; its trigger stays mounted (expo-router needs it) but isn't shown */}
-					<TabTrigger name="library" href="/library" asChild>
-						<Pressable style={{ display: 'none' }} focusable={false} />
-					</TabTrigger>
-					<TvLibraryMenu />
-					<TabTrigger name="lists" href="/lists" asChild>
-						<TvTabButton label="Lists" icon={ListOrdered} rootHref="/lists" />
-					</TabTrigger>
-					<TabTrigger name="settings" href="/settings" asChild>
-						<TvTabButton
-							label="Settings"
-							icon={Settings}
-							rootHref="/settings"
-							onLayout={(event) => setPillRight(event.nativeEvent.layout.x + event.nativeEvent.layout.width + tabMargin)}
-						/>
-					</TabTrigger>
-					<SharedPressable onPress={onSearch} aria-label="Search" role="button" className="ml-3 rounded-full">
-						<FrostedCircle size={56}>
-							<Icon as={Search} size={22} className="text-foreground" />
-						</FrostedCircle>
-					</SharedPressable>
-					{/* The page's buttons, on the right */}
-					<View style={{ position: 'absolute', right: 0, flexDirection: 'row', alignItems: 'center' }}>{actions}</View>
-				</TVFocusArea>
-			</TabList>
-			<SearchOverlay />
-		</Tabs>
-	)
-}
-
-/**
- * TV: a tab in the pill, as on the phone: a grey icon, or a darker pill with its label for the current section
- * and for the tab the remote is on (it expands to show where you are).
- */
-function TvPillContent({ label, icon, active, chevron }: { label: string; icon: LucideIcon; active?: boolean; chevron?: boolean }) {
-	const focused = useContext(TVFocusedContext)
-	const open = active || focused
-	// The item the remote is on fills with the theme colour; the current page stays dark
-	const tint = useFocusTint()
-	return (
-		<View style={[{ flexDirection: 'row', justifyContent: 'center' }, focused && { backgroundColor: tint }]} className={cn('h-12 items-center gap-2 rounded-full', open ? 'px-4' : 'w-16', !focused && active && 'bg-black/50')}>
-			<Icon as={icon} size={22} className={open ? 'text-foreground' : 'text-foreground-muted'} />
-			{open && <Text className="text-sm font-semibold text-foreground">{label}</Text>}
-			{open && chevron && <Icon as={ChevronDown} size={16} className="text-foreground" />}
-		</View>
-	)
-}
-
-/** TV: a section's tab in the pill. Pressing the section you're in goes back to its first page. */
-const TvTabButton = forwardRef<ComponentRef<typeof Pressable>, TabTriggerSlotProps & { rootHref: Href; label: string; icon: LucideIcon }>(
-	({ rootHref, label, icon, isFocused, onPress, ...props }, ref) => (
-		<SharedPressable
-			ref={ref}
-			{...props}
-			onPress={(event) => (isFocused ? router.dismissTo(rootHref) : onPress?.(event))}
-			aria-label={label}
-			tvFocus="self"
-			// TabTrigger passes an inline row style of its own
-			style={{ flexDirection: 'row' }}
-			className="m-1.5 rounded-full"
-		>
-			<TvPillContent label={label} icon={icon} active={isFocused} />
-		</SharedPressable>
-	),
-)
-TvTabButton.displayName = 'TvTabButton'
-
-/** TV: Library in the pill, a dropdown: each library first, then all libraries and the library pages. */
-function TvLibraryMenu() {
-	const libraries = useLibrariesList()
-	const pathname = usePathname()
-	const active = pathname === '/library' || pathname.startsWith('/library/')
-	return (
-		<MenuButton
-			label="Library"
-			bare
-			tvFocus="self"
-			className="m-1.5 h-12 rounded-full"
-			menu={
-				<>
-					{libraries.data?.map((library) => (
-						<MenuItem key={library.id} icon={Library} label={library.name ?? ''} onPress={() => router.navigate(`/library/${library.id}`)} />
-					))}
-					<MenuDivider />
-					<MenuItem icon={LibraryBig} label="All libraries" onPress={() => router.navigate('/library')} />
-					<MenuItem icon={BookCopy} label="Books" onPress={() => router.navigate('/library/books')} />
-					<MenuItem icon={Layers} label="Series" onPress={() => router.navigate('/library/series')} />
-					<MenuItem icon={Heart} label="Favorites" onPress={() => router.navigate('/library/favorites')} />
-					<MenuItem icon={ListOrdered} label="Lists" onPress={() => router.navigate('/library/lists')} />
-				</>
-			}
-		>
-			<TvPillContent label="Library" icon={LibraryBig} active={active} chevron />
-		</MenuButton>
 	)
 }
 
