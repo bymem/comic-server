@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
-import { router, useNavigation } from 'expo-router'
+import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Bookmark, BookmarkCheck, ChevronRight, List, Settings2, X } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, StyleSheet, type TVRemoteEvent, useTVEventHandler, useWindowDimensions, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -20,13 +20,13 @@ import { type PagedHandle, PagedView } from '~/components/reader/PagedView'
 import { PageSlider } from '~/components/reader/PageSlider'
 import { PageStrip } from '~/components/reader/PageStrip'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
+import { useReaderRemote } from '~/components/reader/ReaderTv'
 import { SettingsPanel } from '~/components/reader/SettingsPanel'
 import { usePanelLock } from '~/components/reader/usePanelLock'
 import { type VerticalHandle, VerticalView } from '~/components/reader/VerticalView'
 import { RoundButton } from '~/components/RoundButton'
 import { Button, Icon, Text } from '~/components/ui'
 import { useReadingProgress } from '~/hooks/useReadingProgress'
-import { useTVBack } from '~/lib/useTVMenuKey'
 
 /** Pages fetched ahead of the current one (spec 4.3). */
 const preload = 3
@@ -49,9 +49,6 @@ type Props = {
  * each panel the server found in turn). Keyboard on the web: arrows follow the reading direction,
  * space = next, esc = close.
  */
-/** The TV remote's events; nothing on phones, tablets and the web (the hook only exists in React Native's TV edition). */
-const useTVRemote: (handler: (event: TVRemoteEvent) => void) => void = Platform.isTV ? useTVEventHandler : () => {}
-
 export function ImageReader({ book, pages, startPage, settings, onSettingsChange, onClose }: Props) {
 	const screen = useWindowDimensions()
 	const insets = useSafeAreaInsets()
@@ -197,63 +194,8 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 
 	const toggleBars = () => setShowBars((visible) => !visible)
 
-	// TV remote: left and right turn pages; up and down move down and up a tall page (zoomed in, fit width) or,
-	// in vertical mode, scroll (a short step when tapped, slowly while held). The centre button shows or hides the
-	// controls, Play/Pause zooms in and out (a swipe on the touch surface then moves the page). While the controls
-	// are up the remote moves between them instead. Menu goes back (the navigator does that)
-	const remote = useRef({ barsShown: false, toggleBars })
-	remote.current = { barsShown: showBars, toggleBars }
-	const onRemote = useCallback(
-		(event: TVRemoteEvent) => {
-			if (remote.current.barsShown) {
-				return
-			}
-			// A held Up/Down: scrolling starts on the key down (0) and stops on its release (1)
-			if (vertical && (event.eventType === 'longDown' || event.eventType === 'longUp')) {
-				const held = Number(event.eventKeyAction) === 0
-				scroller.current?.glide(!held ? 0 : event.eventType === 'longDown' ? 1 : -1)
-				return
-			}
-			// A press sends a key down (0) and a key up (1): act once, on the release
-			if (Number(event.eventKeyAction) === 0) {
-				return
-			}
-			if (event.eventType === 'down' || event.eventType === 'up') {
-				if (vertical) {
-					scroller.current?.step(event.eventType === 'down')
-				} else {
-					paged.current?.scroll(event.eventType === 'down')
-				}
-				return
-			}
-			const forward = rtl ? 'left' : 'right'
-			const back = rtl ? 'right' : 'left'
-			// Left and right turn pages; vertical mode has none to turn
-			if (event.eventType === forward && !vertical) {
-				actions.current.next()
-			} else if (event.eventType === back && !vertical) {
-				actions.current.previous()
-			} else if (event.eventType === 'select') {
-				remote.current.toggleBars()
-			} else if (event.eventType === 'playPause' && !vertical) {
-				paged.current?.toggleZoom()
-			} else if (event.eventType === 'pan' && event.body) {
-				paged.current?.pan(event.body.state, Number(event.body.x), Number(event.body.y))
-			}
-		},
-		[vertical, rtl],
-	)
-	useTVRemote(onRemote)
-	// TV: Menu first puts the controls away; with them away it goes back
-	useTVBack(showBars, () => setShowBars(false))
-	// TV: while the controls are up the page stack's own back (Menu) is off, so Menu reaches the line above
-	// instead of tvOS closing the reader
-	const navigation = useNavigation()
-	useEffect(() => {
-		if (Platform.isTV) {
-			navigation.setOptions({ gestureEnabled: !showBars })
-		}
-	}, [navigation, showBars])
+	// TV: the remote turns pages and shows the controls (ReaderTv.tv.tsx); nothing elsewhere
+	useReaderRemote({ showBars, setShowBars, toggleBars, vertical, rtl, paged, scroller, actions })
 
 	return (
 		<View className="flex-1 bg-background">
@@ -335,8 +277,8 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 						<LinearGradient colors={[`rgba(${backdrop}, 0)`, `rgba(${backdrop}, 0.85)`]} pointerEvents="box-none" style={{ paddingTop: 32, paddingBottom: insets.bottom + 12 }}>
 							<PageStrip pages={pages} page={scrubPage ?? page} rtl={rtl} onPick={goTo} scrubbing={scrubPage != null} />
 							<View className="px-4">
-								{/* Not on TV: it's dragged; the strip above does its job there */}
-								{!Platform.isTV && <PageSlider page={page} pageCount={pageCount} rtl={rtl} onChange={goTo} onScrub={setScrubPage} counter={false} />}
+								{/* Not on TV (PageSlider.tv.tsx): it's dragged; the strip above does its job there */}
+								<PageSlider page={page} pageCount={pageCount} rtl={rtl} onChange={goTo} onScrub={setScrubPage} counter={false} />
 								<View className="flex-row justify-between" style={{ marginTop: -6 }}>
 									<Text size="sm" className="text-foreground-muted">
 										{Math.round(((scrubPage ?? progressPage) / pageCount) * 100)}%

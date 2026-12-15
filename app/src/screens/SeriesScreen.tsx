@@ -1,19 +1,18 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { CircleCheck, ImageIcon, RotateCcw, Trash2 } from 'lucide-react-native'
+import { ImageIcon, Trash2 } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 
-import { errorMessage } from '~/api/fetcher'
-import { BookSort, type SeriesDetailDto, SeriesKind, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
+import { BookSort, SeriesKind, useBooksListInfinite, useSeriesGet } from '~/api/generated'
 import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
-import { BrowseToolbar, PhoneActions, type SortField, useSort } from '~/components/browse/BrowseToolbar'
+import { BrowseToolbar, PhoneActions, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
 import { SeriesCoverSheet } from '~/components/browse/CoverPicker'
 import { BookRow } from '~/components/browse/Rows'
 import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
+import { bookSorts, MarkAllReadItem } from '~/components/browse/SeriesMenu'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { EditableTags } from '~/components/browse/Tags'
 import { MenuItem } from '~/components/MenuButton'
@@ -21,7 +20,6 @@ import { PanelsMenuItems } from '~/components/PanelsStatus'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { useMarkSeriesForDeletion } from '~/hooks/useMarkForDeletion'
-import { confirm, showError } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
@@ -29,13 +27,7 @@ import { FolderView } from '~/screens/LibraryScreen'
 import { useAuthStore } from '~/stores/auth'
 import { useBrowseView } from '~/stores/browseView'
 
-const bookSorts: SortField<BookSort>[] = [
-	{ value: BookSort.Number, label: 'Number' },
-	{ value: BookSort.Title, label: 'Title' },
-	{ value: BookSort.Added, label: 'Date added', descending: true },
-]
-
-/** A series: its cover behind the page (clear at the top), title, "Continue", details, then its books in reading order. */
+/** A series: its cover behind the page (clear at the top), title, "Continue", details, then its books in reading order. (TV: SeriesScreen.tv.tsx.) */
 export default function SeriesScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>()
 	const series = useSeriesGet(id)
@@ -84,20 +76,7 @@ export default function SeriesScreen() {
 						<View className="gap-5 pb-2">
 							{/* Desktop: the toolbar (search, cover size, filters, sort, grid/table) at the top, like the library pages; kept while nothing matches */}
 							{desktop && !!data?.bookCount && <BrowseToolbar fields={bookSorts} sort={sort} onSort={setSort} filter={filter} />}
-							{/* TV: straight to the books, quick to get through with the remote: just the series' name; filter and options sit in the top bar */}
-							{Platform.isTV && (
-								<ScreenHeader
-									title={data?.name ?? ''}
-									actions={
-										data && (
-											<PhoneActions fields={bookSorts} sort={sort} onSort={setSort} filter={data.bookCount ? filter : undefined}>
-												<MarkAllReadItem series={data} />
-											</PhoneActions>
-										)
-									}
-								/>
-							)}
-							{!Platform.isTV && <DetailTop
+							<DetailTop
 								title={data?.name ?? ''}
 								// Desktop: the cover as a card beside the title (phones only show it blurred behind the page)
 								card={desktop && data ? { thumbnail: data.cover } : undefined}
@@ -190,9 +169,9 @@ export default function SeriesScreen() {
 										<GenrePills genres={data.genres} />
 									</>
 								)}
-							</DetailTop>}
+							</DetailTop>
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{!desktop && !Platform.isTV && (items.length > 0 || filter.count > 0) && <Text className="text-2xl font-extrabold">Books</Text>}
+							{!desktop && (items.length > 0 || filter.count > 0) && <Text className="text-2xl font-extrabold">Books</Text>}
 							{!desktop && <ActiveFilters filter={filter} />}
 						</View>
 					}
@@ -211,25 +190,4 @@ export default function SeriesScreen() {
 			{choosingCover && data && <SeriesCoverSheet seriesId={data.id!} coverBookId={data.coverBookId} onClose={() => setChoosingCover(false)} />}
 		</View>
 	)
-}
-
-/** For the Options menu: Mark all read, or Mark all unread once everything is read. */
-function MarkAllReadItem({ series }: { series: SeriesDetailDto }) {
-	const queryClient = useQueryClient()
-	const allRead = !!series.bookCount && series.finishedCount === series.bookCount
-
-	const mark = async (read: boolean) => {
-		if (!read && !(await confirm('Mark all unread?', `Your progress in all ${series.bookCount} books of ${series.name} is removed. Reading stats stay.`, 'Mark unread'))) {
-			return
-		}
-		try {
-			await (read ? seriesMarkRead(series.id!) : seriesMarkUnread(series.id!))
-			// Progress shows on Home, lists and this page
-			queryClient.invalidateQueries()
-		} catch (e) {
-			showError("Couldn't change it", errorMessage(e))
-		}
-	}
-
-	return <MenuItem icon={allRead ? RotateCcw : CircleCheck} label={allRead ? 'Mark all unread' : 'Mark all read'} onPress={() => mark(!allRead)} />
 }

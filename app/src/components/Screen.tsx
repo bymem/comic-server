@@ -1,14 +1,13 @@
-import { type Href, useIsFocused } from 'expo-router'
-import { type ReactNode, useContext, useEffect, useState } from 'react'
-import { Platform, RefreshControl, ScrollView, View } from 'react-native'
+import { type Href } from 'expo-router'
+import { type ReactNode, useContext, useEffect } from 'react'
+import { RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Backdrop, BackButton, CompactBar, desktopBarHeight, Glow, tvBarHeight, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
+import { Backdrop, BackButton, CompactBar, desktopBarHeight, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
 import { Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { useSidebarInset } from '~/stores/sidebar'
-import { useTvBar } from '~/stores/tvBar'
 
 type Props = {
 	title: string
@@ -24,7 +23,7 @@ type Props = {
 	children?: ReactNode
 }
 
-/** Round back button + large title + actions; the top of every page (also used as a list header). */
+/** Round back button + large title + actions; the top of every page (also used as a list header). (TV: Screen.tv.tsx.) */
 export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compactTitle, subtitle }: Omit<Props, 'children'>) {
 	// Tell the page frame what its compact bar should show once scrolled
 	const setHeader = useContext(PageHeaderContext)
@@ -35,21 +34,9 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 		setHeader?.({ title: barTitle, subtitle, backTo, backLabel, actions })
 	})
 
-	useTvActions(actions)
-
 	// Desktop (Stump-like): the title, back link and buttons are in the page's top bar (PageChrome)
 	if (desktop) {
 		return null
-	}
-
-	// TV: no back button (the remote's Menu goes back) and the buttons are in the top bar: just the title, small
-	if (Platform.isTV) {
-		return title ? (
-			<View className="gap-1">
-				<Text className="text-2xl font-extrabold">{title}</Text>
-				{!!subtitle && <Text className="text-foreground-muted">{subtitle}</Text>}
-			</View>
-		) : null
 	}
 
 	return (
@@ -74,26 +61,6 @@ export function ScreenHeader({ title, backTo, backLabel = 'Back', actions, compa
 			)}
 		</View>
 	)
-}
-
-/** TV: while its page is on screen, its buttons (filter, options) show on the right of the top bar. */
-function useTvActions(actions: ReactNode) {
-	const [owner] = useState(() => ({}))
-	const focused = useIsFocused()
-	const setActions = useTvBar((state) => state.setActions)
-	const clear = useTvBar((state) => state.clear)
-	// Every render while on screen, so the bar's copy of the buttons stays current (only the bar re-renders)
-	useEffect(() => {
-		if (Platform.isTV && focused) {
-			setActions(owner, actions)
-		}
-	})
-	useEffect(() => {
-		if (Platform.isTV && !focused) {
-			clear(owner)
-		}
-	}, [focused, owner, clear])
-	useEffect(() => () => clear(owner), [owner, clear])
 }
 
 /** A page: header and scrolling content, clear of the notch/status bar. */
@@ -125,7 +92,7 @@ export function Screen({ children, onRefresh, refreshing = false, wide, backdrop
 					className="flex-1"
 					// Phones: room below the content for the floating tab bar
 					// Desktop: below the top bar and clear of the floating sidebar (the background runs under both)
-					contentContainerStyle={desktop ? { paddingTop: desktopBarHeight, paddingLeft: inset } : { paddingTop: Platform.isTV ? tvBarHeight : insets.top, paddingBottom: insets.bottom + 88, paddingLeft: inset }}
+					contentContainerStyle={desktop ? { paddingTop: desktopBarHeight, paddingLeft: inset } : { paddingTop: insets.top, paddingBottom: insets.bottom + 88, paddingLeft: inset }}
 					keyboardShouldPersistTaps="handled"
 					onScroll={chrome.onScroll}
 					scrollEventThrottle={32}

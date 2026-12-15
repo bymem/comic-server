@@ -1,8 +1,9 @@
 import { Image } from 'expo-image'
 import { type ReactElement, type Ref, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
-import { FlatList, Platform, Pressable, useWindowDimensions, View } from 'react-native'
+import { FlatList, useWindowDimensions } from 'react-native'
 
 import type { PageDto } from '~/api/generated'
+import { ReaderFrame, TapPage } from '~/components/reader/ReaderTv'
 import { imageSource } from '~/lib/server'
 
 export type VerticalHandle = {
@@ -136,28 +137,16 @@ export function VerticalView({ ref, pages, startPage, onPageChange, onToggleBars
 						accessibilityIgnoresInvertColors
 					/>
 				)
-				// TV: the remote's centre button shows the controls (ImageReader); a page that also took the
-				// press would toggle them a second time, straight back off
-				if (Platform.isTV) {
-					return image
-				}
+				// TV (ReaderTv.tv.tsx): the page takes no press, the remote's centre button shows the controls
 				return (
-					<Pressable onPress={onToggleBars} disabled={locked} aria-label={`Page ${item.number}`}>
+					<TapPage onPress={onToggleBars} disabled={locked} label={`Page ${item.number}`}>
 						{image}
-					</Pressable>
+					</TapPage>
 				)
 			}}
 			ListFooterComponent={footer}
 		/>
 	)
-	// TV: the reader holds the remote's focus (invisibly) while the controls are away, so presses reach it
-	// and Menu isn't taken by tvOS (the same as the paged view)
-	if (Platform.isTV) {
-		return (
-			<View focusable hasTVPreferredFocus={!barsShown} style={{ flex: 1 }}>
-				{content}
-			</View>
-		)
-	}
-	return content
+	// TV (ReaderTv.tv.tsx): the reader holds the remote's focus (invisibly) while the controls are away
+	return <ReaderFrame barsShown={barsShown}>{content}</ReaderFrame>
 }

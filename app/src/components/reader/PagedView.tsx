@@ -1,13 +1,14 @@
 import { Image } from 'expo-image'
 import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
-import { Platform, TVEventControl, useWindowDimensions, View } from 'react-native'
-import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler'
+import { Platform, useWindowDimensions, View } from 'react-native'
+import { usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler'
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import type { PageDto, PageFit, PanelDto } from '~/api/generated'
 import { spreadSize } from '~/components/reader/layout'
+import { ReaderFrame, setRemotePan } from '~/components/reader/ReaderTv'
 import { imageSource } from '~/lib/server'
 
 export type PagedHandle = {
@@ -517,17 +518,12 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 			</Animated.View>
 		</View>
 	)
-	// TV: no touch, and tvOS has no pinch (attaching one crashes the app); the remote turns the pages (ImageReader).
-	// The page holds the remote's focus (invisibly) while the controls are away: presses go to what's focused,
-	// and with nothing focused tvOS takes Menu itself and closes the reader instead of asking it
-	if (Platform.isTV) {
-		return (
-			<View focusable hasTVPreferredFocus={!barsShown} style={{ flex: 1 }}>
-				{view}
-			</View>
-		)
-	}
-	return <GestureDetector gesture={gesture}>{view}</GestureDetector>
+	// TV (ReaderTv.tv.tsx): no gestures, the remote turns the pages and the page holds its focus
+	return (
+		<ReaderFrame barsShown={barsShown} gesture={gesture}>
+			{view}
+		</ReaderFrame>
+	)
 }
 
 /** One or two pages side by side, at the spread's on-screen size. */
@@ -587,17 +583,3 @@ function Slot({ pages, fit, rtl, fromEnd, left, current, scale, x, y }: SlotProp
 	)
 }
 
-/**
- * TV: the remote's touch surface reports swipes as moves only while the page is zoomed in; otherwise
- * swipes stay with tvOS (moving the focus between the controls).
- */
-function setRemotePan(on: boolean) {
-	if (!Platform.isTV) {
-		return
-	}
-	if (on) {
-		TVEventControl.enableTVPanGesture()
-	} else {
-		TVEventControl.disableTVPanGesture()
-	}
-}
