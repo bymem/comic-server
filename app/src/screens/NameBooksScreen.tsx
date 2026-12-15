@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ListPlus } from 'lucide-react-native'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { type SmartListItemDto, type SmartListQueryRequest, smartListsCreate, smartListsPreview } from '~/api/generated'
@@ -21,12 +21,9 @@ import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useBrowseView } from '~/stores/browseView'
 
-/** A heading before each series, or a book. */
-type Item = { heading: string; seriesId?: string | null; key: string } | { book: SmartListItemDto; key: string }
-
 /**
  * The books with a name tapped on a book or series page (a writer, a character, a genre, a tag …) in every
- * library the user can see, by series. The same search a smart list does, so it can be saved as one.
+ * library the user can see, in one flat list (series by series). The same search a smart list does, so it can be saved as one.
  */
 export default function NameBooksScreen() {
 	const { field, name = '' } = useLocalSearchParams<{ field: string; name: string }>()
@@ -39,7 +36,7 @@ export default function NameBooksScreen() {
 	const href = useBrowseHref()
 
 	const query: SmartListQueryRequest | undefined = known
-		? { filter: { joiner: 'And', groups: [{ joiner: 'And', rules: [nameRule(field, name)] }] }, grouping: 'Series', sortBy: 'SeriesNumber', sortDescending: false }
+		? { filter: { joiner: 'And', groups: [{ joiner: 'And', rules: [nameRule(field, name)] }] }, grouping: 'None', sortBy: 'SeriesNumber', sortDescending: false }
 		: undefined
 	const books = useInfiniteQuery({
 		queryKey: ['/api/v1/smart-lists/preview', field, name, filter.params],
@@ -53,14 +50,6 @@ export default function NameBooksScreen() {
 	const total = books.data?.pages[0]?.total
 	const title = known ? nameFields[field].title(name) : name
 
-	// A heading where the series changes (the server sends books series by series)
-	const items: Item[] = []
-	results.forEach((item, index) => {
-		if (index === 0 || results[index - 1].groupId !== item.groupId) {
-			items.push({ heading: item.group ?? '', seriesId: item.groupId, key: `h${item.groupId}-${index}` })
-		}
-		items.push({ book: item, key: `b${item.book!.id}` })
-	})
 
 	const save = async () => {
 		try {
@@ -75,23 +64,10 @@ export default function NameBooksScreen() {
 		<View className="flex-1">
 			<SelectionProvider value={selection.value}>
 				<CoverGrid
-					items={items}
-					keyOf={(item) => item.key}
-					fullWidth={(item) => 'heading' in item}
+					items={results}
+					keyOf={(item: SmartListItemDto) => item.book!.id!}
 					table={table}
-					renderItem={(item) =>
-						'heading' in item ? (
-							<Pressable onPress={item.seriesId ? () => router.push(href.series(item.seriesId!)) : undefined} className="pt-3" role="link">
-								<Text size="lg" className="font-semibold">
-									{item.heading}
-								</Text>
-							</Pressable>
-						) : table ? (
-							<BookRow book={item.book.book!} showSeries={false} />
-						) : (
-							<BookCard book={item.book.book!} />
-						)
-					}
+					renderItem={(item: SmartListItemDto) => (table ? <BookRow book={item.book!} showSeries /> : <BookCard book={item.book!} subtitle={item.book!.seriesName} />)}
 					header={
 						<View className="gap-3">
 							<ScreenHeader
