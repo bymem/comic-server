@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Bookmark, BookmarkCheck, ChevronRight, List, Settings2, X } from 'lucide-react-native'
+import { Bookmark, BookmarkCheck, ChevronRight, List, Settings2 } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
@@ -20,7 +20,7 @@ import { type PagedHandle, PagedView } from '~/components/reader/PagedView'
 import { PageSlider } from '~/components/reader/PageSlider'
 import { PageStrip } from '~/components/reader/PageStrip'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
-import { ControlsEdge, HideControlsButton, useReaderRemote } from '~/components/reader/ReaderTv'
+import { ControlsEdge, controlsTop, ReaderCloseButton, useReaderRemote } from '~/components/reader/ReaderTv'
 import { SettingsPanel } from '~/components/reader/SettingsPanel'
 import { usePanelLock } from '~/components/reader/usePanelLock'
 import { type VerticalHandle, VerticalView } from '~/components/reader/VerticalView'
@@ -242,14 +242,11 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 
 					{/* Top: close, bookmark and options over a fade, then the title */}
 					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-						<LinearGradient colors={[`rgba(${backdrop}, 0.85)`, `rgba(${backdrop}, 0)`]} pointerEvents="box-none" style={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
+						<LinearGradient colors={[`rgba(${backdrop}, 0.85)`, `rgba(${backdrop}, 0)`]} pointerEvents="box-none" style={{ paddingTop: controlsTop(insets.top) + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
 							{/* TV: one focus area across the screen, so Up from the strip reaches the buttons at either edge */}
 							<TVFocusArea style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} pointerEvents="box-none">
-								<View className="flex-row gap-2">
-									<RoundButton icon={X} label="Close reader" onPress={onClose} />
-									{/* TV only (ReaderTv.tv.tsx): back to the page; touch and the mouse tap the page instead */}
-									<HideControlsButton onPress={() => setShowBars(false)} />
-								</View>
+								{/* TV (ReaderTv.tv.tsx): closes the controls instead; Menu leaves the book */}
+								<ReaderCloseButton onClose={onClose} onHide={() => setShowBars(false)} />
 								<View className="flex-row gap-2">
 									<RoundButton
 										icon={shownBookmark ? BookmarkCheck : Bookmark}

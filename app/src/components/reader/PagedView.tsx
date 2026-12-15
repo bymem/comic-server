@@ -70,11 +70,13 @@ const panelMs = 300
 /**
  * The room the pages get: the window below the status bar. Where the app draws under it (the iPhone's home
  * screen app, the native app) the clock and battery would otherwise cover the top of the page; elsewhere `top` is 0.
+ * TV: no status bar, so the whole screen (tvOS reports a safe area there, which the pages don't need).
  * Everything in the view (sizes, zoom, panels, gestures) works in this area.
  */
 function useReaderArea() {
 	const window = useWindowDimensions()
-	const top = useSafeAreaInsets().top
+	const inset = useSafeAreaInsets().top
+	const top = Platform.isTV ? 0 : inset
 	return { width: window.width, height: window.height - top, top }
 }
 

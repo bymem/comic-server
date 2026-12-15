@@ -1,11 +1,9 @@
-import { useNavigation } from 'expo-router'
-import { BookOpen } from 'lucide-react-native'
+import { X } from 'lucide-react-native'
 import { type ReactElement, type ReactNode, useCallback, useEffect, useRef } from 'react'
 import { TVEventControl, type TVRemoteEvent, useTVEventHandler, View } from 'react-native'
 
 import type { ReaderGesture, ReaderRemote } from '~/components/reader/ReaderTv'
 import { RoundButton } from '~/components/RoundButton'
-import { useTVBack } from '~/lib/useTVMenuKey'
 
 export type { ReaderGesture, ReaderRemote }
 
@@ -17,8 +15,8 @@ const autoHideAfter = 5000
  * and up a tall page (zoomed in, fit width) or, in vertical mode, scroll (a short step when tapped, slowly while
  * held). The centre button shows or hides the controls, Play/Pause zooms in and out (a swipe on the touch surface
  * then moves the page). While the controls are up the remote moves between them instead; they go away by
- * themselves after a few seconds without a press (not while a sheet is open), with "Back to page", by moving down
- * past the page strip, or with Menu. With them away Menu goes back.
+ * themselves after a few seconds without a press (not while a sheet is open), with their X, by moving down
+ * past the page strip. Menu always leaves the book, as in a video.
  */
 export function useReaderRemote({ showBars, setShowBars, toggleBars, vertical, rtl, paged, scroller, actions, paused }: ReaderRemote) {
 	const remote = useRef({ barsShown: false, toggleBars, paused })
@@ -84,18 +82,16 @@ export function useReaderRemote({ showBars, setShowBars, toggleBars, vertical, r
 		[vertical, rtl, paged, scroller, actions, hideLater],
 	)
 	useTVEventHandler(onRemote)
-	useTVBack(showBars, () => setShowBars(false))
-	// While the controls are up the page stack keeps Menu to itself off (gestureEnabled; on tvOS through
-	// patches/react-native-screens), so Menu reaches the line above instead of leaving the reader
-	const navigation = useNavigation()
-	useEffect(() => {
-		navigation.setOptions({ gestureEnabled: !showBars })
-	}, [navigation, showBars])
 }
 
-/** A button beside Close that puts the controls away, back to the page. */
-export function HideControlsButton({ onPress }: { onPress: () => void }) {
-	return <RoundButton icon={BookOpen} label="Back to page" onPress={onPress} />
+/** The controls' X puts them away, back to the page; Menu leaves the book, as in a video. */
+export function ReaderCloseButton({ onHide }: { onClose: () => void; onHide: () => void }) {
+	return <RoundButton icon={X} label="Close controls" onPress={onHide} />
+}
+
+/** No status bar on TV: the controls' top bar keeps no room for one (tvOS reports a safe area there anyway). */
+export function controlsTop(_insetTop: number) {
+	return 0
 }
 
 /**

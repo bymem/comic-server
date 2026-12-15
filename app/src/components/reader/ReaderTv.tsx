@@ -1,8 +1,10 @@
+import { X } from 'lucide-react-native'
 import type { ReactElement, ReactNode, RefObject } from 'react'
 import { Pressable } from 'react-native'
 import { GestureDetector, type useSimultaneousGestures } from 'react-native-gesture-handler'
 
 import type { PagedHandle } from '~/components/reader/PagedView'
+import { RoundButton } from '~/components/RoundButton'
 import type { VerticalHandle } from '~/components/reader/VerticalView'
 
 /**
@@ -43,9 +45,14 @@ export function TapPage({ onPress, disabled, label, children }: { onPress: () =>
 	)
 }
 
-/** TV: a button beside Close that puts the controls away; touch and the mouse tap the page instead. */
-export function HideControlsButton(_: { onPress: () => void }) {
-	return null
+/** The controls' X: closes the reader (TV: puts the controls away; Menu leaves the book there). */
+export function ReaderCloseButton({ onClose }: { onClose: () => void; onHide: () => void }) {
+	return <RoundButton icon={X} label="Close reader" onPress={onClose} />
+}
+
+/** How far the controls' top bar keeps from the top: below the status bar (TV: none, ReaderTv.tv.tsx). */
+export function controlsTop(insetTop: number) {
+	return insetTop
 }
 
 /** TV: an invisible stop below the controls; moving down onto it puts them away. Nothing here. */

@@ -52,7 +52,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "~19.3.0",
     "orval": "^8.51.0",
-    "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -60,7 +59,6 @@
     "build:web": "expo export --platform web",
     "api": "orval",
     "typecheck": "tsc --noEmit",
-    "postinstall": "patch-package",
     "ios": "expo run:ios",
     "android": "expo run:android"
   },
