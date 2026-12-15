@@ -22,6 +22,8 @@ export type ReaderRemote = {
 	paged: RefObject<PagedHandle | null>
 	scroller: RefObject<VerticalHandle | null>
 	actions: RefObject<{ next: () => void; previous: () => void; close: () => void }>
+	/** A sheet (settings, bookmarks) is open over the controls: they stay up meanwhile. */
+	paused: boolean
 }
 
 /** The TV remote turning pages; nothing here. */
@@ -39,6 +41,16 @@ export function TapPage({ onPress, disabled, label, children }: { onPress: () =>
 			{children}
 		</Pressable>
 	)
+}
+
+/** TV: a button beside Close that puts the controls away; touch and the mouse tap the page instead. */
+export function HideControlsButton(_: { onPress: () => void }) {
+	return null
+}
+
+/** TV: an invisible stop below the controls; moving down onto it puts them away. Nothing here. */
+export function ControlsEdge(_: { onReach: () => void }) {
+	return null
 }
 
 /** The remote's touch surface moving a zoomed page; nothing here. */

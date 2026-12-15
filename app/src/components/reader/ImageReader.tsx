@@ -20,7 +20,7 @@ import { type PagedHandle, PagedView } from '~/components/reader/PagedView'
 import { PageSlider } from '~/components/reader/PageSlider'
 import { PageStrip } from '~/components/reader/PageStrip'
 import { ReaderSheet } from '~/components/reader/ReaderSheet'
-import { useReaderRemote } from '~/components/reader/ReaderTv'
+import { ControlsEdge, HideControlsButton, useReaderRemote } from '~/components/reader/ReaderTv'
 import { SettingsPanel } from '~/components/reader/SettingsPanel'
 import { usePanelLock } from '~/components/reader/usePanelLock'
 import { type VerticalHandle, VerticalView } from '~/components/reader/VerticalView'
@@ -195,7 +195,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 	const toggleBars = () => setShowBars((visible) => !visible)
 
 	// TV: the remote turns pages and shows the controls (ReaderTv.tv.tsx); nothing elsewhere
-	useReaderRemote({ showBars, setShowBars, toggleBars, vertical, rtl, paged, scroller, actions })
+	useReaderRemote({ showBars, setShowBars, toggleBars, vertical, rtl, paged, scroller, actions, paused: sheet != null })
 
 	return (
 		<View className="flex-1 bg-background">
@@ -245,7 +245,11 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 						<LinearGradient colors={[`rgba(${backdrop}, 0.85)`, `rgba(${backdrop}, 0)`]} pointerEvents="box-none" style={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
 							{/* TV: one focus area across the screen, so Up from the strip reaches the buttons at either edge */}
 							<TVFocusArea style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} pointerEvents="box-none">
-								<RoundButton icon={X} label="Close reader" onPress={onClose} />
+								<View className="flex-row gap-2">
+									<RoundButton icon={X} label="Close reader" onPress={onClose} />
+									{/* TV only (ReaderTv.tv.tsx): back to the page; touch and the mouse tap the page instead */}
+									<HideControlsButton onPress={() => setShowBars(false)} />
+								</View>
 								<View className="flex-row gap-2">
 									<RoundButton
 										icon={shownBookmark ? BookmarkCheck : Bookmark}
@@ -288,6 +292,8 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 									</Text>
 								</View>
 							</View>
+							{/* TV only (ReaderTv.tv.tsx): moving down past the strip puts the controls away */}
+							<ControlsEdge onReach={() => setShowBars(false)} />
 						</LinearGradient>
 					</Animated.View>
 				</>
