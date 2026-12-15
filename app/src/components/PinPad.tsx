@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { Animated, Platform, View } from 'react-native'
 
+import { SheetBackContext } from '~/components/LoginSheet'
 import { NumericKeypad } from '~/components/NumericKeypad'
 import { Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
@@ -59,8 +60,26 @@ export function PinPad({ prompt, message, onComplete, header, footer }: Props) {
 	const erase = () => setPin((current) => current.slice(0, -1))
 
 	// The latest handlers through a ref, so the keyboard listener is added once
-	const handlers = useRef({ press, erase })
-	handlers.current = { press, erase }
+	const handlers = useRef({ press, erase, typed: pin.length > 0 })
+	handlers.current = { press, erase, typed: pin.length > 0 }
+
+	// In the login sheet, back (the TV remote's Menu) first removes the last digit; with none typed it closes the sheet
+	const back = useContext(SheetBackContext)
+	useEffect(() => {
+		if (!back) {
+			return
+		}
+		back.current = () => {
+			if (!handlers.current.typed) {
+				return false
+			}
+			handlers.current.erase()
+			return true
+		}
+		return () => {
+			back.current = null
+		}
+	}, [back])
 	useEffect(() => {
 		if (native) {
 			return

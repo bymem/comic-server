@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react-native'
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native'
+import { ActivityIndicator, ScrollView, View } from 'react-native'
 
 import { readingListsAddBooks, readingListsCreate, readingListsRemoveBook, useReadingListsList } from '~/api/generated'
 import { Sheet } from '~/components/Sheet'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { queryPath } from '~/lib/queryPath'
+import { Pressable } from '~/components/ui/pressable'
 
 /** Refreshes every reading-list query (overview, pickers, list pages). */
 export function useRefreshReadingLists() {

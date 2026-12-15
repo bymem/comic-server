@@ -5,9 +5,11 @@ import { View } from 'react-native'
 
 import type { ThumbnailDto } from '~/api/generated'
 import { FrostedPill } from '~/components/FrostedPill'
+import { FocusOverlay, TVFocusedContext } from '~/components/ui/pressable'
 import { Icon, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 import { imageSource } from '~/lib/server'
+import { tv } from '~/lib/tvScale'
 
 type Props = {
 	thumbnail?: ThumbnailDto | null
@@ -36,6 +38,8 @@ const shadow = { boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0
  */
 export function Cover({ thumbnail, title, detail, progress, badge, natural, className }: Props) {
 	const hovered = useContext(CoverHoverContext)
+	// TV: a light layer over the cover while the remote is on its card
+	const focused = useContext(TVFocusedContext)
 	const [width, setWidth] = useState(0)
 	// Corners scale with the cover: ~20 px on a grid cover, ~5 px on a list-row thumbnail
 	const radius = width ? Math.round(width * 0.12) : 12
@@ -72,7 +76,7 @@ export function Cover({ thumbnail, title, detail, progress, badge, natural, clas
 				)}
 				{!!badge && (
 					<FrostedPill className="absolute left-2 top-2">
-						<Text className="font-semibold text-foreground" style={{ fontSize: 11, lineHeight: 16 }}>
+						<Text className="font-semibold text-foreground" style={{ fontSize: tv(11), lineHeight: tv(16) }}>
 							{badge}
 						</Text>
 					</FrostedPill>
@@ -82,6 +86,7 @@ export function Cover({ thumbnail, title, detail, progress, badge, natural, clas
 						<View className="h-full bg-fill-brand" style={{ width: `${Math.max(3, progress)}%` }} />
 					</View>
 				)}
+				{focused && <FocusOverlay />}
 				{hovered && <View className="squircle absolute inset-0 border border-edge-brand" style={{ borderRadius: radius }} pointerEvents="none" />}
 			</View>
 		</View>

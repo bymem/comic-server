@@ -1,11 +1,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { type ReactElement, useRef, useState } from 'react'
-import { FlatList, Pressable, View, useWindowDimensions } from 'react-native'
+import { FlatList, TVFocusGuideView, View, useWindowDimensions } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 type Props<T> = {
 	title: string
@@ -63,27 +64,31 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 					</View>
 				)}
 			</View>
-			<FlatList
-				ref={list}
-				horizontal
-				style={bleed}
-				contentContainerStyle={bleed && { paddingHorizontal: padding }}
-				data={items}
-				keyExtractor={keyOf}
-				renderItem={({ item }) => renderItem(item, coverWidth)}
-				ItemSeparatorComponent={() => <View style={{ width: gap }} />}
-				showsHorizontalScrollIndicator={false}
-				onScroll={(event) => {
-					const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent
-					setScroll({ offset: contentOffset.x, visible: layoutMeasurement.width, content: contentSize.width })
-				}}
-				onLayout={(event) => {
-					const visible = event.nativeEvent.layout.width
-					setScroll((current) => ({ ...current, visible }))
-				}}
-				onContentSizeChange={(content) => setScroll((current) => ({ ...current, content }))}
-				scrollEventThrottle={100}
-			/>
+			{/* TV: one focus area the width of the screen, so Up/Down reach this row from any cover above or below it
+			    (landing on the cover last focused here, else the first) */}
+			<TVFocusGuideView autoFocus>
+				<FlatList
+					ref={list}
+					horizontal
+					style={bleed}
+					contentContainerStyle={bleed && { paddingHorizontal: padding }}
+					data={items}
+					keyExtractor={keyOf}
+					renderItem={({ item }) => renderItem(item, coverWidth)}
+					ItemSeparatorComponent={() => <View style={{ width: gap }} />}
+					showsHorizontalScrollIndicator={false}
+					onScroll={(event) => {
+						const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent
+						setScroll({ offset: contentOffset.x, visible: layoutMeasurement.width, content: contentSize.width })
+					}}
+					onLayout={(event) => {
+						const visible = event.nativeEvent.layout.width
+						setScroll((current) => ({ ...current, visible }))
+					}}
+					onContentSizeChange={(content) => setScroll((current) => ({ ...current, content }))}
+					scrollEventThrottle={100}
+				/>
+			</TVFocusGuideView>
 		</View>
 	)
 }

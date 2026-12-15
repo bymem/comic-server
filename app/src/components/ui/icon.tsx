@@ -1,6 +1,7 @@
 import type { LucideIcon, LucideProps } from 'lucide-react-native'
 import { cssInterop } from 'nativewind'
 
+import { tvScale } from '~/lib/tvScale'
 import { cn } from '~/lib/utils'
 
 type IconProps = LucideProps & {
@@ -46,7 +47,8 @@ function Icon({ as: IconComponent, className, size = 14, ...props }: IconProps) 
 		<IconImpl
 			as={IconComponent}
 			className={cn('text-foreground', className)}
-			size={size}
+			// TV: larger, like the text
+			size={typeof size === 'number' ? size * tvScale : size}
 			{...props}
 		/>
 	)

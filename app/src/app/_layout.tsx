@@ -2,9 +2,12 @@ import "../../global.css";
 // Apps: localStorage / sessionStorage before any store reads them
 import "~/lib/nativeStorage";
 import "~/lib/fonts";
+// TV: everything larger (sets NativeWind's rem; after global.css)
+import "~/lib/tvScale";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { useColorScheme as useActiveScheme } from "nativewind";
 import { ActivityIndicator, AppState, Platform, StyleSheet, View } from "react-native";
@@ -12,11 +15,16 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ApiError } from "~/api/fetcher";
+import { CollageBackground } from "~/components/CollageBackground";
 import { Button, Text } from "~/components/ui";
 import { useAccent } from "~/lib/accent";
 import { native } from "~/lib/server";
 import { useColorScheme } from "~/lib/useColorScheme";
+import { useTVMenuKey } from "~/lib/useTVMenuKey";
 import { useAuthStore } from "~/stores/auth";
+
+// The startup screen (the blurred collage, app.json) stays up until the app knows who's signed in
+SplashScreen.preventAutoHideAsync();
 
 /**
  * The navigator's own page containers show while a page is first drawn; without our colours they're light grey
@@ -81,6 +89,12 @@ export default function RootLayout() {
     bootstrap();
   }, [bootstrap]);
 
+  useEffect(() => {
+    if (status !== "loading") {
+      SplashScreen.hideAsync();
+    }
+  }, [status]);
+
   // Never show the previous user's cached data to the next one
   useEffect(() => {
     if (status === "signedOut" || status === "choosing" || status === "needsServer") {
@@ -89,6 +103,8 @@ export default function RootLayout() {
   }, [status]);
 
   const covered = useLockOnLeave();
+  // TV: Menu goes back a page
+  useTVMenuKey();
 
   return (
     // Gesture root: the reader's pinch, pan and tap gestures need it
@@ -119,11 +135,11 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Protected guard={status === "signedIn" && !onboarding}>
                   <Stack.Screen name="(tabs)" />
-                  {/* Full screen over everything, no tabs (spec 1.4) */}
+                  {/* Full screen over everything, no tabs (spec 1.4). TV: a plain page, as the remote's presses never reach a pop-up */}
                   <Stack.Screen
                     name="read/[id]"
                     options={{
-                      presentation: "fullScreenModal",
+                      presentation: Platform.isTV ? "card" : "fullScreenModal",
                       animation: "fade",
                     }}
                   />
@@ -145,8 +161,12 @@ export default function RootLayout() {
                 </Stack.Protected>
               </Stack>
             )}
-            {/* TV, away from the app: a plain screen over everything, so the last page is never seen again */}
-            {covered && <View className="bg-background" style={StyleSheet.absoluteFill} />}
+            {/* TV, away from the app: the login page's blurred collage over everything, so the last page is never seen again */}
+            {covered && (
+              <View className="bg-background" style={StyleSheet.absoluteFill}>
+                <CollageBackground />
+              </View>
+            )}
           </SafeAreaProvider>
         </ThemeProvider>
       </QueryClientProvider>

@@ -3,6 +3,7 @@ import * as React from 'react'
 import { ActivityIndicator, Pressable } from 'react-native'
 
 import { TextClassContext } from '~/components/ui/text'
+import { useFocusTint } from '~/components/ui/pressable'
 import { useTVFocus } from '~/lib/tvFocus'
 import { cn } from '~/lib/utils'
 
@@ -71,8 +72,11 @@ type ButtonProps = React.ComponentPropsWithoutRef<typeof Pressable> &
 
 const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>(
 	({ className, variant, size, roundness, style, onFocus, onBlur, ...props }, ref) => {
-		// TV: a ring and a little larger while the remote is on it
-		const { focusProps, focusStyle } = useTVFocus({ onFocus, onBlur })
+		// TV: brighter and a little larger while the remote is on it
+		const { focused, focusProps, focusStyle } = useTVFocus({ onFocus, onBlur })
+		// TV: a focused button fills with the theme colour (the brand button with its own darker shade)
+		const tint = useFocusTint()
+		const focusLook = focused ? [focusStyle, variant === 'brand' ? undefined : { backgroundColor: tint }] : focusStyle
 		return (
 			<TextClassContext.Provider
 				value={cn(
@@ -87,10 +91,11 @@ const Button = React.forwardRef<React.ElementRef<typeof Pressable>, ButtonProps>
 					className={cn(
 						props.disabled && 'web:pointer-events-none opacity-50',
 						buttonVariants({ variant, size, roundness, className }),
+						focused && variant === 'brand' && 'bg-fill-brand-hover',
 					)}
 					ref={ref}
 					role="button"
-					style={focusStyle && typeof style !== 'function' ? [style, focusStyle] : style}
+					style={focusLook && typeof style !== 'function' ? [style, focusLook] : style}
 					onFocus={onFocus}
 					onBlur={onBlur}
 					{...focusProps}

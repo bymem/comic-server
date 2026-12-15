@@ -1,9 +1,10 @@
 import { ChevronRight, CornerLeftUp, Folder } from 'lucide-react-native'
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native'
+import { ActivityIndicator, ScrollView, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { useLibrariesListFolders } from '~/api/generated'
 import { Icon, Text } from '~/components/ui'
+import { Pressable } from '~/components/ui/pressable'
 
 type Props = {
 	/** The folder being looked at; undefined = the media root. */

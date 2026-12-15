@@ -4,4 +4,5 @@ import { LogBox } from 'react-native'
 // never use it. On TV the warning's pop-up also takes the remote's focus. Set here, before the app renders
 LogBox.ignoreLogs(['ImageBackground is deprecated'])
 
-import 'expo-router/entry'
+// require, not import: imports all run before the code above, so the app would start before the line above
+require('expo-router/entry')

@@ -1,6 +1,6 @@
 import { BookOpen } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
-import { Pressable, View, useWindowDimensions } from 'react-native'
+import { View, useWindowDimensions } from 'react-native'
 
 import type { ThumbnailDto } from '~/api/generated'
 import { Cover } from '~/components/browse/Cover'
@@ -10,6 +10,7 @@ import { Button, Icon, Text } from '~/components/ui'
 import type { MarkTarget } from '~/hooks/useMarks'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 /**
  * The top of a book or series page, over the page's blurred cover (PageCover): the header, then the title

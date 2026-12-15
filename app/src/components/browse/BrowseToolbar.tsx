@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Filter, LayoutGrid, type LucideIcon, Rows3, Search } from 'lucide-react-native'
 import { type ReactNode, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { ActiveFilters, type BrowseFilterState, FilterSheet } from '~/components/browse/BrowseFilter'
 import { OptionsMenu } from '~/components/browse/SortMenu'
@@ -9,6 +9,7 @@ import { MenuButton, MenuDivider, MenuHeading, MenuItem } from '~/components/Men
 import { Icon, RawInput, Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
 import { coverSizes, useBrowseView } from '~/stores/browseView'
+import { Pressable } from '~/components/ui/pressable'
 
 /** One way to sort a page; `descending` is the direction it starts in (newest first, A–Z). */
 export type SortField<T extends string> = { value: T; label: string; descending?: boolean }

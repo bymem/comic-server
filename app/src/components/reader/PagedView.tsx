@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
-import { Platform, useWindowDimensions, View } from 'react-native'
+import { Platform, TVEventControl, useWindowDimensions, View } from 'react-native'
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler'
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -13,6 +13,12 @@ export type PagedHandle = {
 	/** Scrolls on within a page that is larger than the screen, else turns the page. */
 	next: () => void
 	previous: () => void
+	/** TV (Play/Pause): zooms the page in to twice its size at the middle, or back to fit. */
+	toggleZoom: () => void
+	/** TV: a swipe on the remote's touch surface while zoomed in moves the page (translation since the touch began). */
+	pan: (state: string, translationX: number, translationY: number) => void
+	/** TV (Up/Down): moves down (true) or up a page that is taller than the screen (zoomed in, or fit width). */
+	scroll: (down: boolean) => void
 }
 
 type Props = {
@@ -38,6 +44,12 @@ type Props = {
 
 const maxZoom = 5
 const doubleTapZoom = 2.5
+/** TV: Play/Pause zooms to this. */
+const remoteZoom = 2
+/** TV: how far the page moves per point swiped on the remote's touch surface. */
+const remotePanSpeed = 2
+/** TV: Up/Down moves a tall page by this share of the screen. */
+const remoteScrollShare = 0.4
 const doubleTapMs = 300
 /** Space between spreads while they slide. */
 const slideGap = 24
@@ -101,14 +113,26 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	// A drag's direction, decided on its first move: 0 not yet, 1 sideways (may slide), 2 other
 	const direction = useSharedValue(0)
 
+	// TV: zoomed in with Play/Pause; the zoom stays on from page to page until Play/Pause zooms back out
+	const remoteZoomed = useRef(false)
+
 	// A new page (or back from the end screen): zoom and position start fresh, the row is brought home.
 	// Before paint, so a turned page never shows a frame at the old place.
 	const shownKey = pages.map((page) => page.number).join('-')
 	useLayoutEffect(() => {
-		scale.value = 1
-		x.value = startX
-		y.value = startY
+		if (remoteZoomed.current) {
+			// Still zoomed in: the page starts at the corner reading starts from (its end when paged back to)
+			const limit = bounds(remoteZoom)
+			scale.value = remoteZoom
+			x.value = (rtl !== fromEnd ? -1 : 1) * limit.x
+			y.value = (fromEnd ? -1 : 1) * limit.y
+		} else {
+			scale.value = 1
+			x.value = startX
+			y.value = startY
+		}
 		slide.value = home
+		setRemotePan(remoteZoomed.current)
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [shownKey, atEnd, home])
 
@@ -265,7 +289,36 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		return false
 	}
 
+	// TV: where the page was when a swipe on the remote began
+	const panStart = useRef({ x: 0, y: 0 })
+	// Leaving the reader zoomed in gives the touch surface's swipes back to tvOS
+	useEffect(() => () => setRemotePan(false), [])
+
 	const handle: PagedHandle = {
+		toggleZoom: () => {
+			const zoomIn = scale.value < 1.05
+			zoomAt(zoomIn ? remoteZoom : 1, screen.width / 2, screen.height / 2, { scale: scale.value, x: x.value, y: y.value }, true)
+			remoteZoomed.current = zoomIn
+			setRemotePan(zoomIn)
+		},
+		scroll: (down) => {
+			const limit = bounds(scale.value)
+			if (limit.y > 0) {
+				y.value = withTiming(clamp(y.value + (down ? -1 : 1) * screen.height * remoteScrollShare, limit.y), { duration: 200 })
+			}
+		},
+		pan: (state, translationX, translationY) => {
+			if (scale.value < 1.05) {
+				return
+			}
+			if (state === 'Began') {
+				panStart.current = { x: x.value, y: y.value }
+				return
+			}
+			const limit = bounds(scale.value)
+			x.value = clamp(panStart.current.x + translationX * remotePanSpeed, limit.x)
+			y.value = clamp(panStart.current.y + translationY * remotePanSpeed, limit.y)
+		},
 		next: () => {
 			if (!scrollWithin(true)) {
 				onNext()
@@ -301,33 +354,42 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		return () => window.removeEventListener('wheel', onWheel)
 	})
 
-	return (
-		<GestureDetector gesture={gesture}>
-			<View className="flex-1 overflow-hidden">
-				{/* No pointer events on the images: on the web, dragging an <img> would start a native image drag */}
-				<Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: screen.width, height: screen.height }, slideStyle]}>
-					{/* Keyed by their pages: the same element moves from neighbour to current on a turn */}
-					{[index - 1, index, index + 1]
-						.filter((spread) => spread >= 0 && spread < spreads.length)
-						.map((spread) => (
-							<Slot
-								key={spreads[spread].map((page) => page.number).join('-')}
-								pages={spreads[spread]}
-								fit={fit}
-								rtl={rtl}
-								// The previous spread is entered at its end, the next at its start
-								fromEnd={spread === index ? fromEnd : spread < index}
-								left={position(spread)}
-								current={spread === index}
-								scale={scale}
-								x={x}
-								y={y}
-							/>
-						))}
-				</Animated.View>
-			</View>
-		</GestureDetector>
+	const view = (
+		<View className="flex-1 overflow-hidden">
+			{/* No pointer events on the images: on the web, dragging an <img> would start a native image drag */}
+			<Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: screen.width, height: screen.height }, slideStyle]}>
+				{/* Keyed by their pages: the same element moves from neighbour to current on a turn */}
+				{[index - 1, index, index + 1]
+					.filter((spread) => spread >= 0 && spread < spreads.length)
+					.map((spread) => (
+						<Slot
+							key={spreads[spread].map((page) => page.number).join('-')}
+							pages={spreads[spread]}
+							fit={fit}
+							rtl={rtl}
+							// The previous spread is entered at its end, the next at its start
+							fromEnd={spread === index ? fromEnd : spread < index}
+							left={position(spread)}
+							current={spread === index}
+							scale={scale}
+							x={x}
+							y={y}
+						/>
+					))}
+			</Animated.View>
+		</View>
 	)
+	// TV: no touch, and tvOS has no pinch (attaching one crashes the app); the remote turns the pages (ImageReader).
+	// The page holds the remote's focus (invisibly) while the controls are away: presses go to what's focused,
+	// and with nothing focused tvOS takes Menu itself and closes the reader instead of asking it
+	if (Platform.isTV) {
+		return (
+			<View focusable hasTVPreferredFocus={!barsShown} style={{ flex: 1 }}>
+				{view}
+			</View>
+		)
+	}
+	return <GestureDetector gesture={gesture}>{view}</GestureDetector>
 }
 
 /** One or two pages side by side, at the spread's on-screen size. */
@@ -375,7 +437,8 @@ function Slot({ pages, fit, rtl, fromEnd, left, current, scale, x, y }: SlotProp
 				? [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }]
 				: [{ translateX: start.x }, { translateY: start.y }, { scale: 1 }],
 		}),
-		[current, start.x, start.y],
+		// Only the web needs the dependencies; native tracks the values itself (and warns when given them)
+		Platform.OS === 'web' ? [current, start.x, start.y] : undefined,
 	)
 	return (
 		<View className="absolute items-center justify-center overflow-hidden" style={{ left, top: 0, width: screen.width, height: screen.height }}>
@@ -384,4 +447,19 @@ function Slot({ pages, fit, rtl, fromEnd, left, current, scale, x, y }: SlotProp
 			</Animated.View>
 		</View>
 	)
+}
+
+/**
+ * TV: the remote's touch surface reports swipes as moves only while the page is zoomed in; otherwise
+ * swipes stay with tvOS (moving the focus between the controls).
+ */
+function setRemotePan(on: boolean) {
+	if (!Platform.isTV) {
+		return
+	}
+	if (on) {
+		TVEventControl.enableTVPanGesture()
+	} else {
+		TVEventControl.disableTVPanGesture()
+	}
 }

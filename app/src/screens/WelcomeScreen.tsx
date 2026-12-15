@@ -18,6 +18,8 @@ import { installId } from '~/lib/installId'
 import { native, useServer } from '~/lib/server'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
+import { useTVBack } from '~/lib/useTVMenuKey'
+import { FocusOverlay } from '~/components/ui/pressable'
 
 /** Which sheet is open: someone's PIN, or the password form (with a name filled in, or empty for someone new). */
 type Open = { pin: DeviceUserDto } | { password: string } | null
@@ -40,10 +42,14 @@ export function WelcomeScreen() {
 	const pickingBackUp = Platform.isTV && deviceUsers.some((user) => user.id === lastUserId)
 	const [open, setOpen] = useState<Open>(picked ? { password: picked } : null)
 	const [editing, setEditing] = useState(false)
+	// TV: Menu ends Edit (as Done does) instead of leaving the app
+	useTVBack(editing, () => setEditing(false))
 
 	useNoZoom()
 	const smallViewport = useSmallViewport()
 	const lift = useLoginLift()
+
+	const tv = Platform.isTV
 
 	const pick = async (user: DeviceUserDto) => {
 		if (editing) {
@@ -62,16 +68,21 @@ export function WelcomeScreen() {
 				<ScrollView
 					contentContainerStyle={{
 						flexGrow: 1,
-						justifyContent: 'flex-end',
+						// TV: the page spreads over the whole screen (see below)
+						justifyContent: Platform.isTV ? 'flex-start' : 'flex-end',
 						paddingBottom: Math.max(insets.bottom, 12) + lift,
 						// Safari's floating bottom bar mustn't cover Edit on first load (the collage still fills the screen)
 						...smallViewport,
 					}}
 				>
 					{/* Hidden while a sheet is open: the glass shows only the collage, not a red smear of the pill */}
-					<View className="w-full max-w-md gap-6 self-center px-6" style={{ opacity: open ? 0 : 1 }}>
+					{/* TV: no card, centred over the whole height: the words at the top, the people in the middle, the buttons at the foot */}
+					{/* TV: left out while a sheet is open, so the remote can't land on it behind the sheet */}
+					{(!tv || !open) && <View className={cn('w-full gap-6 self-center', tv ? 'flex-1 justify-between px-16 py-16' : 'max-w-md px-6')} style={{ opacity: open ? 0 : 1 }}>
 						<View className="gap-2">
-							<Text className="text-center text-2xl font-extrabold tablet:text-3xl">{pickingBackUp ? 'Picking back up?' : 'Your comics, at your fingertips'}</Text>
+							<Text className={cn('text-center text-2xl font-extrabold tablet:text-3xl', tv && 'text-4xl tablet:text-4xl')}>
+								{pickingBackUp ? 'Picking back up?' : 'Your comics, at your fingertips'}
+							</Text>
 							<Text className="text-center text-foreground-muted">{pickingBackUp ? 'Pick yourself to carry on.' : 'Your own comic server, wherever you read.'}</Text>
 						</View>
 
@@ -89,16 +100,17 @@ export function WelcomeScreen() {
 									>
 										{({ focused }) => (
 											<>
-												{/* TV: a ring round the avatar the remote is on */}
-												<View className={cn('rounded-full border-2 p-0.5', focused ? 'border-fill-brand' : 'border-transparent')}>
+												{/* TV: the avatar the remote is on grows and lights up */}
+												<View className="rounded-full p-0.5" style={focused ? { transform: [{ scale: 1.12 }] } : undefined}>
 													<Avatar user={user} size={52} />
+													{focused && <FocusOverlay className="inset-0.5 rounded-full" />}
 													{editing && (
 														<View className="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full bg-fill-danger">
 															<Icon as={X} size={14} className="text-white" />
 														</View>
 													)}
 												</View>
-												<Text size="sm" className={cn('text-center font-medium', focused && 'text-foreground-brand')} numberOfLines={1}>
+												<Text size="sm" className={cn('text-center font-medium', focused && 'font-bold')} numberOfLines={1}>
 													{user.username}
 												</Text>
 											</>
@@ -110,12 +122,12 @@ export function WelcomeScreen() {
 
 						<View className="items-center gap-1">
 							{noServer ? (
-								<Button variant="brand" className="h-12 w-full rounded-full" onPress={changeServer} hasTVPreferredFocus>
+								<Button variant="brand" className={cn('h-12 rounded-full', tv ? 'w-96' : 'w-full')} onPress={changeServer} hasTVPreferredFocus>
 									<Text>Get started</Text>
 								</Button>
 							) : (
 								!editing && (
-									<Button variant="brand" className="h-12 w-full rounded-full" onPress={() => setOpen({ password: '' })}>
+									<Button variant="brand" className={cn('h-12 rounded-full', tv ? 'w-96' : 'w-full')} onPress={() => setOpen({ password: '' })}>
 										<Text>Sign in</Text>
 									</Button>
 								)
@@ -128,7 +140,7 @@ export function WelcomeScreen() {
 								<TextLink label="Change server" muted onPress={changeServer} className="px-3 py-1.5" />
 							)}
 						</View>
-					</View>
+					</View>}
 				</ScrollView>
 
 				{open && 'pin' in open && (

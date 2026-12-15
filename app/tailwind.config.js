@@ -1,6 +1,11 @@
 const { hairlineWidth } = require('nativewind/theme')
 const plugin = require('tailwindcss/plugin')
 
+// Native: text sizes in rem (NativeWind's rem is 14 px there), so they grow with the TV's larger rem (src/lib/tvScale.ts)
+// like the spacing does; phones and tablets get the same pixels as before. The web keeps plain pixels.
+const native = process.env.NATIVEWIND_OS !== undefined && process.env.NATIVEWIND_OS !== 'web'
+const px = (value) => (native ? `${value / 14}rem` : `${value}px`)
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
 	darkMode: 'class',
@@ -14,14 +19,14 @@ module.exports = {
 			},
 			// One step smaller than Tailwind's default scale (about 10%), so long titles and buttons fit on phones
 			fontSize: {
-				xs: ['11px', '16px'],
-				sm: ['13px', '18px'],
-				base: ['15px', '22px'],
-				lg: ['16px', '24px'],
-				xl: ['18px', '26px'],
-				'2xl': ['21px', '28px'],
-				'3xl': ['26px', '32px'],
-				'4xl': ['30px', '36px'],
+				xs: [px(11), px(16)],
+				sm: [px(13), px(18)],
+				base: [px(15), px(22)],
+				lg: [px(16), px(24)],
+				xl: [px(18), px(26)],
+				'2xl': [px(21), px(28)],
+				'3xl': [px(26), px(32)],
+				'4xl': [px(30), px(36)],
 			},
 			colors: {
 				accent: {

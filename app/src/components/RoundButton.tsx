@@ -1,10 +1,10 @@
 import type { LucideIcon } from 'lucide-react-native'
-import { Pressable } from 'react-native'
 
 import { FrostedCircle } from '~/components/FrostedCircle'
 import { Icon } from '~/components/ui'
 import { useControlSize } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 type Props = {
 	icon: LucideIcon

@@ -34,4 +34,5 @@ if (apiTarget) {
 	}
 }
 
-module.exports = withNativeWind(config, { input: './global.css' })
+// rem stays a live value (not baked in as 14 px), so the TV can make every Tailwind size larger at runtime (src/lib/tvScale.ts)
+module.exports = withNativeWind(config, { input: './global.css', inlineRem: false })

@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { type ReadingStatsDto, type StatsBarDto, StatsPeriod, useStatsGet } from '~/api/generated'
@@ -13,6 +13,7 @@ import { StatTile } from '~/components/StatTile'
 import { Icon, Text } from '~/components/ui'
 import { count, localDate, readingTime } from '~/lib/format'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 const PERIODS = [
 	{ value: StatsPeriod.Week, label: 'Week' },

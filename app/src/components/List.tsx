@@ -1,12 +1,13 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native'
 import { Children, createContext, type ReactNode, useContext } from 'react'
-import { Pressable, Switch, View } from 'react-native'
+import { Platform, Switch, View } from 'react-native'
 
 import { Icon, Text } from '~/components/ui'
 import { useAccentColor } from '~/lib/accent'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useColorScheme } from 'nativewind'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 type GroupProps = {
 	title?: string
@@ -122,6 +123,8 @@ export function ListRow({ label, description, value, icon, destructive, onPress,
 			onPress={onPress}
 			role="button"
 			aria-label={label}
+			// TV: a full-width row lights up rather than growing
+			tvFocus="row"
 			className={cn(className, 'active:bg-background-surface-hover web:hover:bg-background-surface-hover')}
 		>
 			{content}
@@ -136,6 +139,7 @@ export function SwitchRow({ label, description, value, onChange, disabled }: { l
 	return (
 		<Pressable
 			onPress={() => !disabled && onChange(!value)}
+			tvFocus="row"
 			role="switch"
 			aria-checked={value}
 			aria-label={label}
@@ -150,11 +154,18 @@ export function SwitchRow({ label, description, value, onChange, disabled }: { l
 					</Text>
 				)}
 			</View>
-			{/* Display only: the row handles the press, so screen readers see one control */}
-			<View pointerEvents="none" aria-hidden>
-				{/* Theme colour when on, a white thumb (the web's own default is teal; activeThumbColor is web-only) */}
-				<Switch value={value} disabled={disabled} trackColor={{ true: accent, false: dark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.15)' }} thumbColor="#ffffff" {...({ activeThumbColor: '#ffffff' } as object)} />
-			</View>
+			{/* TV: tvOS has no switch control, so the state is written out */}
+			{Platform.isTV ? (
+				<Text className={cn('font-semibold', !value && 'text-foreground-muted')} style={value ? { color: accent } : undefined}>
+					{value ? 'On' : 'Off'}
+				</Text>
+			) : (
+				// Display only: the row handles the press, so screen readers see one control
+				<View pointerEvents="none" aria-hidden>
+					{/* Theme colour when on, a white thumb (the web's own default is teal; activeThumbColor is web-only) */}
+					<Switch value={value} disabled={disabled} trackColor={{ true: accent, false: dark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.15)' }} thumbColor="#ffffff" {...({ activeThumbColor: '#ffffff' } as object)} />
+				</View>
+			)}
 		</Pressable>
 	)
 }

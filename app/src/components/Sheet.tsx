@@ -1,10 +1,13 @@
 import { X } from 'lucide-react-native'
 import type { ReactNode } from 'react'
-import { Modal, Pressable, View } from 'react-native'
+import { Modal, Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Frosted } from '~/components/Frosted'
 import { Button, Icon, Text } from '~/components/ui'
+import { Pressable } from '~/components/ui/pressable'
+import { tvScale } from '~/lib/tvScale'
+import { cn } from '~/lib/utils'
 
 type Props = {
 	title: string
@@ -26,18 +29,21 @@ type Props = {
  */
 export function Sheet({ title, onClose, doneLabel, docked = false, children }: Props) {
 	const insets = useSafeAreaInsets()
+	// TV: no bottom edge to dock to across a room; the reader's panels sit in the middle instead
+	const tv = Platform.isTV
 	if (docked) {
 		return (
 			<Modal transparent animationType="fade" onRequestClose={onClose}>
-				<Pressable className="flex-1 items-center justify-end bg-black/30" onPress={onClose} aria-label="Close">
-					<Pressable onPress={() => {}} className="max-h-[75%] w-full tablet:max-w-xl" role="dialog" aria-label={title}>
+				{/* TV: the backdrop and the sheet itself take no focus, only the controls inside (Menu closes it) */}
+				<Pressable className={cn('flex-1 items-center bg-black/30', tv ? 'justify-center' : 'justify-end')} onPress={onClose} aria-label="Close" focusable={!Platform.isTV}>
+					<Pressable onPress={() => {}} className="max-h-[75%] w-full tablet:max-w-xl" role="dialog" aria-label={title} focusable={!Platform.isTV}>
 						<Frosted
 							glass
 							opacity={0.5}
-							className="shrink gap-5 rounded-t-[32px] border-x border-t border-edge px-5 pt-2.5 tablet:px-6 desktop:px-5"
-							style={{ paddingBottom: Math.max(insets.bottom, 20) }}
+							className={cn('shrink gap-5 px-5 tablet:px-6 desktop:px-5', tv ? 'rounded-[32px] border border-edge pt-6' : 'rounded-t-[32px] border-x border-t border-edge pt-2.5')}
+							style={{ paddingBottom: tv ? 24 * tvScale : Math.max(insets.bottom, 20) }}
 						>
-							<View className="mx-auto h-1 w-10 rounded-full bg-foreground-muted opacity-50" />
+							{!tv && <View className="mx-auto h-1 w-10 rounded-full bg-foreground-muted opacity-50" />}
 							{children}
 						</Frosted>
 					</Pressable>
@@ -53,10 +59,13 @@ export function Sheet({ title, onClose, doneLabel, docked = false, children }: P
 				style={{ paddingBottom: Math.max(insets.bottom, 20) }}
 				onPress={onClose}
 				aria-label="Close"
+				// TV: the backdrop and the sheet itself take no focus, only the controls inside (Menu closes it)
+				focusable={!Platform.isTV}
 			>
 				<Pressable
 					// Taps inside the sheet don't close it
 					onPress={() => {}}
+					focusable={!Platform.isTV}
 					className="max-h-[85%] w-full tablet:max-w-md"
 					role="dialog"
 					aria-label={title}

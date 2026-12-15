@@ -4,7 +4,7 @@ import { type Href, router, useFocusEffect, useNavigation } from 'expo-router'
 import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
 import { createContext, type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from 'react'
-import { Animated as RNAnimated, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Animated as RNAnimated, type NativeScrollEvent, type NativeSyntheticEvent, Platform, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -15,6 +15,8 @@ import { useControlSize, useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useSidebar, useSidebarInset } from '~/stores/sidebar'
 import { useTabBar } from '~/stores/tabBar'
 import { imageSource } from '~/lib/server'
+import { tv } from '~/lib/tvScale'
+import { Pressable } from '~/components/ui/pressable'
 
 /** Same as --background in global.css, for gradients drawn in JS. */
 const backgrounds = { dark: '#0b090a', light: '#ffffff' }
@@ -170,6 +172,10 @@ export function CompactBar({ store, visible, scrollY }: { store: HeaderStore; vi
 	if (desktop) {
 		return <DesktopBar store={store} scrollY={scrollY} />
 	}
+	// TV: the fixed top bar holds the page's buttons; the title just scrolls away
+	if (Platform.isTV) {
+		return null
+	}
 	return <TouchCompactBar store={store} visible={visible} />
 }
 
@@ -184,7 +190,9 @@ function TouchCompactBar({ store, visible }: { store: HeaderStore; visible: bool
 	}
 
 	const background = colorScheme === 'dark' ? backgrounds.dark : backgrounds.light
-	const solid = insets.top + 56
+	// TV: below the fixed navigation bar
+	const top = Platform.isTV ? tvBarHeight : insets.top
+	const solid = top + 56
 	const side = Math.max(80, 20 + actionsWidth + 12)
 	return (
 		<Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.bar} pointerEvents="box-none">
@@ -194,7 +202,7 @@ function TouchCompactBar({ store, visible }: { store: HeaderStore; visible: bool
 				style={{ position: 'absolute', top: 0, left: 0, right: 0, height: solid + barFade }}
 				pointerEvents="none"
 			/>
-			<View className="h-14 flex-row items-center gap-4 desktop:h-12 px-5 tablet:px-6 desktop:px-5" style={{ marginTop: insets.top }}>
+			<View className="h-14 flex-row items-center gap-4 desktop:h-12 px-5 tablet:px-6 desktop:px-5" style={{ marginTop: top }}>
 				{header.backTo && <BackButton backTo={header.backTo} label={header.backLabel} />}
 				<Text numberOfLines={1} className="absolute text-center font-semibold" style={{ left: side, right: side }} aria-hidden>
 					{header.title}
@@ -209,6 +217,9 @@ function TouchCompactBar({ store, visible }: { store: HeaderStore; visible: bool
 
 /** Desktop: the top bar's height; pages start their content below it. */
 export const desktopBarHeight = 48
+
+/** TV: the fixed navigation bar's height; pages start their content below it. */
+export const tvBarHeight = tv(112)
 
 /**
  * Desktop (Stump-like): a slim glass bar across the top of every page, always there: the sidebar button,

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Settings } from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { BookSort, type SeriesDetailDto, SeriesSort, useBooksListInfinite, useLibrariesGet, useSeriesListInfinite } from '~/api/generated'
 import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
@@ -17,6 +17,7 @@ import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useAuthStore } from '~/stores/auth'
 import { useBrowseView } from '~/stores/browseView'
+import { Pressable } from '~/components/ui/pressable'
 
 type Tab = 'series' | 'books'
 

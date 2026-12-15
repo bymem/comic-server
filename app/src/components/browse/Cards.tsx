@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useState } from 'react'
-import { Platform, Pressable, View } from 'react-native'
+import { Platform, View } from 'react-native'
 
 import { type BookDto, type SeriesDto, SeriesKind } from '~/api/generated'
 import { BookMenuSheet, SeriesMenuSheet } from '~/components/browse/BookActions'
@@ -10,7 +10,9 @@ import { useSelectionContext } from '~/components/browse/Selection'
 import { Icon, Text } from '~/components/ui'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { tv } from '~/lib/tvScale'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { Pressable } from '~/components/ui/pressable'
 
 type CardProps = {
 	/** Fixed width for rows; grids fill their cell. */
@@ -51,6 +53,8 @@ function CardFrame({ width, onPress, onMenu, selected, sheet, children }: FrameP
 				onHoverIn={() => setHovered(true)}
 				onHoverOut={() => setHovered(false)}
 				style={width ? { width } : undefined}
+				// TV: the cover itself lights up while the remote is on it
+				tvFocus="self"
 				className="gap-2 active:opacity-80"
 				role={selected === undefined ? 'link' : 'checkbox'}
 				aria-checked={selected}
@@ -74,7 +78,7 @@ function CardTitle({ children }: { children?: string | null }) {
 	// Desktop: a step smaller, like the rest of its text
 	const desktop = useDesktopLayout()
 	return (
-		<Text size="sm" className="font-medium" style={desktop ? { fontSize: 13, lineHeight: 18, height: 36 } : { fontSize: 14, lineHeight: 20, height: 40 }} numberOfLines={2}>
+		<Text size="sm" className="font-medium" style={desktop ? { fontSize: 13, lineHeight: 18, height: 36 } : { fontSize: tv(14), lineHeight: tv(20), height: tv(40) }} numberOfLines={2}>
 			{children}
 		</Text>
 	)
@@ -84,14 +88,16 @@ function CardTitle({ children }: { children?: string | null }) {
 export function SeriesCard({ series, width, onOpen }: CardProps & { series: SeriesDto; onOpen?: () => void }) {
 	const href = useBrowseHref()
 	const [menu, setMenu] = useState(false)
-	// A one-shot (a loose book) opens its book and has the book's menu; a Parent (a folder of series) says how many it holds
+	// A one-shot (a loose book) opens its book and has the book's menu; a Parent (a folder of series) says how many it holds.
+	// TV: the one-shot opens straight in the reader, as books do there (BookCard)
 	const oneShot = series.kind === SeriesKind.OneShot && !!series.bookId
+	const oneShotHref = Platform.isTV ? (`/read/${series.bookId}` as const) : href.book(series.bookId!)
 	return (
 		<CardFrame
 			width={width}
 			onPress={() => {
 				onOpen?.()
-				router.push(oneShot ? href.book(series.bookId!) : href.series(series.id!))
+				router.push(oneShot ? oneShotHref : href.series(series.id!))
 			}}
 			onMenu={() => setMenu(true)}
 			sheet={
@@ -127,7 +133,8 @@ export function BookCard({ book, width, subtitle, read }: CardProps & { book: Bo
 	const href = useBrowseHref()
 	const selection = useSelectionContext()
 	const [menu, setMenu] = useState(false)
-	const open = () => router.push(read ? `/read/${book.id}` : href.book(book.id!))
+	// TV: a book opens straight in the reader, quickest with the remote (the book page is for phones and the web)
+	const open = () => router.push(read || Platform.isTV ? `/read/${book.id}` : href.book(book.id!))
 	return (
 		<CardFrame
 			width={width}

@@ -1,7 +1,8 @@
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 type Props<T extends string> = {
 	options: readonly { value: T; label: string }[]

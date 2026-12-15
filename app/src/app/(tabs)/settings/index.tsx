@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Activity, ArrowLeftRight, ChartColumn, KeyRound, LibraryBig, ListOrdered, LogOut, ScrollText, Server, Tag, Trash2, Users } from 'lucide-react-native'
-import { Pressable, View } from 'react-native'
+import { Platform, View } from 'react-native'
 
 import { useLibrariesList } from '~/api/generated'
 import { Avatar } from '~/components/Avatar'
@@ -13,12 +13,14 @@ import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { type Accent, useAppearanceStore } from '~/stores/appearance'
 import { useAuthStore } from '~/stores/auth'
+import { Pressable } from '~/components/ui/pressable'
 
 export default function SettingsScreen() {
 	// Desktop: the sidebar lists the settings pages, so this is just General (appearance, switch user, log out)
 	const desktop = useDesktopLayout()
 	const user = useAuthStore((state) => state.user)
 	const logout = useAuthStore((state) => state.logout)
+	const changeServer = useAuthStore((state) => state.changeServer)
 	const libraries = useLibrariesList({ query: { enabled: !!user?.isAdmin && !desktop } })
 	const theme = useAppearanceStore((state) => state.theme)
 	const setTheme = useAppearanceStore((state) => state.setTheme)
@@ -32,18 +34,24 @@ export default function SettingsScreen() {
 					<ListRow
 						leading={user && <Avatar user={user} size={36} />}
 						label={user?.username ?? ''}
-						description="Picture, password and devices"
+						// TV: only who's signed in; the account, stats, lists and app passwords are managed on the phone or web
+						description={Platform.isTV ? undefined : 'Picture, password and devices'}
 						value={user?.isAdmin ? 'Admin' : 'Reader'}
-						onPress={() => router.push('/settings/account')}
+						onPress={Platform.isTV ? undefined : () => router.push('/settings/account')}
 					/>
-					<ListRow icon={ChartColumn} label="Reading stats" description="Time read, pages and finished books" onPress={() => router.push('/settings/stats')} />
-					<ListRow icon={ListOrdered} label="Lists" description="New lists and their order on Home" onPress={() => router.push('/settings/lists')} />
-					<ListRow icon={KeyRound} label="App passwords" description="For reader apps like Panels or Chunky" onPress={() => router.push('/settings/app-passwords')} />
+					{!Platform.isTV && (
+						<>
+							<ListRow icon={ChartColumn} label="Reading stats" description="Time read, pages and finished books" onPress={() => router.push('/settings/stats')} />
+							<ListRow icon={ListOrdered} label="Lists" description="New lists and their order on Home" onPress={() => router.push('/settings/lists')} />
+							<ListRow icon={KeyRound} label="App passwords" description="For reader apps like Panels or Chunky" onPress={() => router.push('/settings/app-passwords')} />
+						</>
+					)}
 				</ListGroup>
 			)}
 
 			<ListGroup title="Appearance" footer="Saved on this device.">
-				<View className="p-2 desktop:p-1.5">
+				{/* TV: always dark, so only the accent colour */}
+				<View className={cn('p-2 desktop:p-1.5', Platform.isTV && 'hidden')}>
 					<Segmented
 						options={[
 							{ value: 'system', label: 'Automatic' },
@@ -73,7 +81,8 @@ export default function SettingsScreen() {
 				</View>
 			</ListGroup>
 
-			{!desktop && user?.isAdmin && (
+			{/* TV: no server administration, that's for the website and the phone */}
+			{!desktop && !Platform.isTV && user?.isAdmin && (
 				<ListGroup title="Server">
 					<ListRow icon={Server} label="Server" description="Storage, version and public address" onPress={() => router.push('/settings/server')} />
 					<ListRow
@@ -93,6 +102,17 @@ export default function SettingsScreen() {
 			<ListGroup>
 				{/* The same as logging out: this device's login page still lists you */}
 				<ListRow icon={ArrowLeftRight} label="Switch user" description="Back to the login page" onPress={logout} />
+				{/* TV: another server's address (logs out first; the login card then asks for the address) */}
+				{Platform.isTV && (
+					<ListRow
+						icon={Server}
+						label="Change server"
+						onPress={async () => {
+							await logout()
+							changeServer()
+						}}
+					/>
+				)}
 				<ListRow icon={LogOut} label="Log out" destructive onPress={logout} />
 			</ListGroup>
 		</Screen>

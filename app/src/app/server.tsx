@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { AuthLayout } from '~/components/AuthLayout'
 import { Button, Input, Text } from '~/components/ui'
 import { isComicServer, normalizeServerUrl, useServer } from '~/lib/server'
+import { useTVBack } from '~/lib/useTVMenuKey'
 import { useAuthStore } from '~/stores/auth'
 
 /**
@@ -16,6 +17,11 @@ export default function ServerScreen() {
 	const [address, setAddress] = useState(current ?? '')
 	const [checking, setChecking] = useState(false)
 	const [problem, setProblem] = useState<string>()
+
+	// Back to the server in use ("Change server"), or to the login card ("Get started")
+	const cancel = () => (current ? serverChosen(current) : showLogin())
+	// TV: Menu cancels (there's no page behind this one, so it would leave the app)
+	useTVBack(true, cancel)
 
 	const submit = async () => {
 		if (!address.trim() || checking) {
@@ -50,8 +56,7 @@ export default function ServerScreen() {
 			<Button variant="brand" className="h-12 rounded-full" onPress={submit} disabled={!address.trim() || checking}>
 				<Text>{checking ? 'Connecting…' : 'Connect'}</Text>
 			</Button>
-			{/* Back to the server in use ("Change server"), or to the login card ("Get started") */}
-			<Button variant="ghost" onPress={() => (current ? serverChosen(current) : showLogin())}>
+			<Button variant="ghost" onPress={cancel}>
 				<Text>Cancel</Text>
 			</Button>
 		</AuthLayout>

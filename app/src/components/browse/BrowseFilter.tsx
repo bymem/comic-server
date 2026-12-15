@@ -1,6 +1,6 @@
 import { X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import { ReadingState, SmartListField } from '~/api/generated'
 import { Chips } from '~/components/Chips'
@@ -8,6 +8,7 @@ import { Sheet } from '~/components/Sheet'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { ValuePicker } from '~/components/ValuePicker'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
+import { Pressable } from '~/components/ui/pressable'
 
 /** The filters of a browse list (see the server's BrowseFilter); empty lists = not filtered. */
 export type BrowseFilters = {

@@ -2,7 +2,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { Clock, Search as SearchIcon, X } from 'lucide-react-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -16,6 +16,7 @@ import { clearSearches, recentSearches, rememberSearch } from '~/lib/recentSearc
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useAuthStore } from '~/stores/auth'
 import { useSearchOverlay } from '~/stores/searchOverlay'
+import { Pressable } from '~/components/ui/pressable'
 
 /** The search overlay, when open. Lives in the tab layout, so results open inside the current tab. */
 export function SearchOverlay() {

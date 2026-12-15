@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Pencil, Tag as TagIcon, X } from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { getBooksGetQueryKey, getSeriesGetQueryKey, getTagsListQueryKey, tagsApply, tagsSetBookTags, tagsSetSeriesTags, useTagsList } from '~/api/generated'
 import { Sheet } from '~/components/Sheet'
@@ -10,6 +10,7 @@ import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { queryPath } from '~/lib/queryPath'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
+import { Pressable } from '~/components/ui/pressable'
 
 const maxLength = 50
 

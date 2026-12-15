@@ -1,7 +1,9 @@
 import { Platform, Pressable, View } from 'react-native'
 
 import { Text } from '~/components/ui'
+import { useFocusTint } from '~/components/ui/pressable'
 import { useTVFocus } from '~/lib/tvFocus'
+import { tv } from '~/lib/tvScale'
 import { cn } from '~/lib/utils'
 
 const rows = [
@@ -9,7 +11,8 @@ const rows = [
 	['4', '5', '6'],
 	['7', '8', '9'],
 ]
-const size = 60
+// TV: larger, like the text
+const size = tv(60)
 
 /**
  * A phone-style number keypad: round keys that darken at once when pressed. The bottom row is empty, 0,
@@ -41,8 +44,9 @@ export function NumericKeypad({ onPress, onDelete, canDelete, disabled }: { onPr
 }
 
 function Key({ digit, onPress, disabled, preferredFocus }: { digit: string; onPress: () => void; disabled?: boolean; preferredFocus?: boolean }) {
-	// TV: the buttons' ring and grow while the remote is on the key
-	const { focusProps, focusStyle } = useTVFocus({})
+	// TV: the key the remote is on fills with the theme colour, see-through
+	const { focused, focusProps } = useTVFocus({})
+	const tint = useFocusTint('99')
 	return (
 		<Pressable
 			onPress={onPress}
@@ -50,11 +54,13 @@ function Key({ digit, onPress, disabled, preferredFocus }: { digit: string; onPr
 			role="button"
 			aria-label={digit}
 			hasTVPreferredFocus={preferredFocus}
-			className="items-center justify-center rounded-full bg-black/10 active:bg-black/30 web:hover:bg-black/15 dark:bg-white/15 dark:active:bg-white/40 dark:web:hover:bg-white/20"
-			style={[{ width: size, height: size }, focusStyle]}
+			className={cn(
+				'items-center justify-center rounded-full bg-black/10 active:bg-black/30 web:hover:bg-black/15 dark:bg-white/15 dark:active:bg-white/40 dark:web:hover:bg-white/20',
+			)}
+			style={[{ width: size, height: size }, focused && { backgroundColor: tint }]}
 			{...focusProps}
 		>
-			<Text style={{ fontSize: 24, lineHeight: 28 }}>{digit}</Text>
+			<Text style={{ fontSize: tv(24), lineHeight: tv(28) }}>{digit}</Text>
 		</Pressable>
 	)
 }

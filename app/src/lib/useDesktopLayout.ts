@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { Platform, useWindowDimensions } from 'react-native'
 
+import { tvScale } from '~/lib/tvScale'
+
 // A mouse or trackpad as the main pointer. iPad (in Safari too) reports touch here, even with a trackpad.
 const query =
 	Platform.OS === 'web' && typeof window !== 'undefined' ? window.matchMedia('(hover: hover) and (pointer: fine)') : null
@@ -29,10 +31,11 @@ export function useDesktopLayout(): boolean {
 export function useSideRail(): boolean {
 	const desktop = useDesktopLayout()
 	const { width, height } = useWindowDimensions()
-	return !desktop && width > height && Math.min(width, height) >= 600
+	// TV: its own navigation bar along the top instead
+	return !Platform.isTV && !desktop && width > height && Math.min(width, height) >= 600
 }
 
-/** A control's size (a round button, a circle): about a fifth smaller on desktop, as dense as desktop apps. */
+/** A control's size (a round button, a circle): about a fifth smaller on desktop, as dense as desktop apps; larger on TV. */
 export function useControlSize(size: number): number {
-	return useDesktopLayout() ? Math.round(size * 0.82) : size
+	return useDesktopLayout() ? Math.round(size * 0.82) : size * tvScale
 }

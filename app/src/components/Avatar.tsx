@@ -3,6 +3,7 @@ import { View } from 'react-native'
 
 import { Text } from '~/components/ui'
 import { imageSource } from '~/lib/server'
+import { tv } from '~/lib/tvScale'
 
 type AvatarUser = { id?: string; username?: string | null; avatarUpdatedAt?: string | null }
 
@@ -10,7 +11,9 @@ type AvatarUser = { id?: string; username?: string | null; avatarUpdatedAt?: str
 const colors = ['#c2410c', '#0f766e', '#7c3aed', '#be123c', '#1d4ed8', '#4d7c0f', '#a16207', '#0e7490']
 
 /** A user's profile picture, or their initial on a colour (spec 5.7). */
-export function Avatar({ user, size = 40 }: { user: AvatarUser; size?: number }) {
+export function Avatar({ user, size: phoneSize = 40 }: { user: AvatarUser; size?: number }) {
+	// TV: larger, like the text
+	const size = tv(phoneSize)
 	const name = user.username ?? '?'
 	const style = { width: size, height: size, borderRadius: size / 2 }
 

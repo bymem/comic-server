@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { type Href, router, useLocalSearchParams } from 'expo-router'
 import { BookCheck, BookX, ListPlus, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { type BookDetailDto, BookKind, BookSort, collectionsBatch, useBooksGet, useBooksList } from '~/api/generated'
@@ -22,6 +22,7 @@ import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { useAuthStore } from '~/stores/auth'
+import { Pressable } from '~/components/ui/pressable'
 
 const kindLabels: Record<BookKind, string> = {
 	Cbz: 'CBZ',

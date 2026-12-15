@@ -1,6 +1,6 @@
 import { ChevronDown, Plus, Trash2, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import {
 	type SmartListField,
@@ -16,6 +16,7 @@ import { Sheet } from '~/components/Sheet'
 import { ValuePicker } from '~/components/ValuePicker'
 import { Button, Icon, RawInput, Text } from '~/components/ui'
 import { fields, fieldSections, newRule, operators } from '~/lib/smartListFields'
+import { Pressable } from '~/components/ui/pressable'
 
 /**
  * The smart-list rule builder (spec 6.4): groups of rules; inside a group the rules are joined by

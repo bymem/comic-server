@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { type BookDto, type SeriesDto, SeriesKind, type ThumbnailDto } from '~/api/generated'
 import { seriesDetail } from '~/components/browse/Cards'
@@ -8,6 +8,7 @@ import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
+import { Pressable } from '~/components/ui/pressable'
 
 /**
  * Desktop table view (Stump-like): one row per item, a small cover, the name and a few columns.
@@ -15,7 +16,7 @@ import { useBrowseHref } from '~/lib/useBrowseHref'
  */
 function Row({ thumbnail, title, progress, onPress, children }: { thumbnail?: ThumbnailDto; title: string; progress?: number; onPress: () => void; children: ReactNode }) {
 	return (
-		<Pressable onPress={onPress} role="link" className="h-14 flex-row items-center gap-4 border-b border-edge px-2 web:hover:bg-background-surface-hover">
+		<Pressable onPress={onPress} role="link" tvFocus="row" className="h-14 flex-row items-center gap-4 border-b border-edge px-2 web:hover:bg-background-surface-hover">
 			<View style={{ width: 28 }}>
 				<Cover thumbnail={thumbnail} title={title} progress={progress} />
 			</View>

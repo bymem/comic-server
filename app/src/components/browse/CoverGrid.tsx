@@ -1,11 +1,12 @@
 import { FlashList } from '@shopify/flash-list'
-import type { ReactElement } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { type ReactElement, useState } from 'react'
+import { ActivityIndicator, Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { Backdrop, CompactBar, desktopBarHeight, Glow, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
+import { Backdrop, CompactBar, desktopBarHeight, Glow, tvBarHeight, PageCover, PageHeaderContext, usePageChrome } from '~/components/PageChrome'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
+import { TVFirstFocus } from '~/lib/tvFirstFocus'
 import { useSidebarInset } from '~/stores/sidebar'
 
 type Props<T> = {
@@ -44,6 +45,9 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 	const desktop = useDesktopLayout()
 	const inset = useSidebarInset()
 	const chrome = usePageChrome()
+	// TV: the first cover takes the remote's focus only as the page opens. The grid reuses its cells while
+	// scrolling, and a reused cell that became the first cover again would pull the focus back to it
+	const [opening, setOpening] = useState(true)
 
 	return (
 		<PageHeaderContext.Provider value={chrome.setHeader}>
@@ -52,7 +56,12 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 				{cover ? <PageCover url={cover} scrollY={chrome.scrollY} dim={desktop} /> : backdrop ? <Backdrop url={backdrop} /> : <Glow />}
 				<FlashList
 					ref={chrome.scrollRef as never}
-					onScroll={chrome.onScroll}
+					onScroll={(event) => {
+						chrome.onScroll(event)
+						if (opening) {
+							setOpening(false)
+						}
+					}}
 					scrollEventThrottle={32}
 					// New column count = new layout
 					key={columns}
@@ -60,7 +69,12 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 					numColumns={columns}
 					keyExtractor={keyOf}
 					// Table rows sit right under each other (their own border divides them)
-					renderItem={({ item }) => <View style={table ? { paddingHorizontal: gap / 2 } : { padding: gap / 2 }}>{renderItem(item)}</View>}
+					renderItem={({ item, index }) => (
+						<View style={table ? { paddingHorizontal: gap / 2 } : { padding: gap / 2 }}>
+							{/* TV: the page opens with the remote on the first cover */}
+							<TVFirstFocus when={opening && index === 0}>{renderItem(item)}</TVFirstFocus>
+						</View>
+					)}
 					overrideItemLayout={
 						fullWidth
 							? (layout, item) => {
@@ -81,7 +95,7 @@ export function CoverGrid<T>({ items, renderItem, keyOf, header, empty, isLoadin
 					contentContainerStyle={{
 						padding: padding - gap / 2,
 						// Desktop: below the top bar and clear of the floating sidebar (the background runs under both)
-						paddingTop: (desktop ? desktopBarHeight : insets.top) + padding - gap / 2,
+						paddingTop: (desktop ? desktopBarHeight : Platform.isTV ? tvBarHeight : insets.top) + padding - gap / 2,
 						paddingLeft: inset + padding - gap / 2,
 						// Phones: room below the grid for the floating tab bar
 						paddingBottom: desktop ? padding : insets.bottom + 88,

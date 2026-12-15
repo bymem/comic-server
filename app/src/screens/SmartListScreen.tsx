@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { Pencil, Pin } from 'lucide-react-native'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { type SmartListItemDto, useSmartListsBooksInfinite, useSmartListsGet } from '~/api/generated'
 import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter'
@@ -17,6 +17,7 @@ import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useBrowseView } from '~/stores/browseView'
+import { Pressable } from '~/components/ui/pressable'
 
 /** A heading before each group, or a book. */
 type Item = { heading: string; groupId?: string | null; key: string } | { book: SmartListItemDto; key: string }

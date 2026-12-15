@@ -1,6 +1,6 @@
 import { CheckCheck, type LucideIcon, SquareCheck, X } from 'lucide-react-native'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { BatchActionsSheet } from '~/components/browse/BookActions'
@@ -10,6 +10,7 @@ import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { useTabBar } from '~/stores/tabBar'
+import { Pressable } from '~/components/ui/pressable'
 
 type Selection = {
 	selecting: boolean

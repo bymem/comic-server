@@ -1,7 +1,8 @@
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 /** A wrapping row of choices; `selected` are highlighted. Single or multiple choice, decided by the caller. */
 export function Chips<T extends string | number>({

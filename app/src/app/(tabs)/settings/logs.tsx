@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActivityIndicator, Pressable, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { type LogEntryDto, LogLevel, useLogsList } from '~/api/generated'
@@ -8,6 +8,7 @@ import { Screen } from '~/components/Screen'
 import { Segmented } from '~/components/Segmented'
 import { Text } from '~/components/ui'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 const LEVELS = [
 	{ value: LogLevel.Error, label: 'Errors' },

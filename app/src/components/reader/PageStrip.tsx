@@ -1,16 +1,19 @@
 import { Image } from 'expo-image'
-import { useEffect, useRef } from 'react'
-import { FlatList, Pressable, useWindowDimensions, View } from 'react-native'
+import { useContext, useEffect, useRef } from 'react'
+import { FlatList, TVFocusGuideView, useWindowDimensions, View } from 'react-native'
 
 import type { PageDto } from '~/api/generated'
 import { Text } from '~/components/ui'
+import { FocusOverlay, Pressable, TVFocusedContext } from '~/components/ui/pressable'
+import { TVFirstFocus } from '~/lib/tvFirstFocus'
+import { tv } from '~/lib/tvScale'
 import { cn } from '~/lib/utils'
 import { imageSource } from '~/lib/server'
 
 /** Every thumbnail takes the same room, so the list can jump straight to a page without measuring. */
-const thumbWidth = 56
-const thumbHeight = 84
-const gap = 10
+const thumbWidth = tv(56)
+const thumbHeight = tv(84)
+const gap = tv(10)
 const itemWidth = thumbWidth + gap
 
 type Props = {
@@ -43,44 +46,62 @@ export function PageStrip({ pages, page, rtl, scrubbing = false, onPick }: Props
 	}, [page])
 
 	return (
-		<FlatList
-			ref={list}
-			data={pages}
-			horizontal
-			// Right-to-left books run from the right, like their pages
-			inverted={rtl}
-			showsHorizontalScrollIndicator={false}
-			keyExtractor={(item) => String(item.number)}
-			getItemLayout={(_, index) => ({ length: itemWidth, offset: side + itemWidth * index, index })}
-			contentOffset={{ x: (page - 1) * itemWidth, y: 0 }}
-			initialNumToRender={12}
-			windowSize={5}
-			// Room above for the raised current page
-			contentContainerStyle={{ paddingHorizontal: side, paddingTop: 22 }}
-			style={{ flexGrow: 0 }}
-			renderItem={({ item }) => {
-				const current = item.number === page
-				return (
-					<Pressable
-						onPress={() => onPick(item.number!)}
-						role="button"
-						aria-label={`Page ${item.number}`}
-						aria-current={current ? 'page' : undefined}
-						className="items-center gap-1.5"
-						style={{ width: itemWidth, paddingHorizontal: gap / 2 }}
-					>
-						<View
-							className={cn('overflow-hidden rounded-lg bg-background-surface', current && 'border-2 border-foreground')}
-							style={{ width: thumbWidth, height: thumbHeight, transform: [{ scale: current ? 1.25 : 1 }, { translateY: current ? -8 : 0 }] }}
-						>
-							<Image source={imageSource(item.thumbnailUrl!)} contentFit="cover" style={{ flex: 1 }} recyclingKey={String(item.number)} />
-						</View>
-						<Text size="xs" className={cn('text-foreground-muted', current && 'font-semibold text-foreground')} style={{ fontVariant: ['tabular-nums'] }}>
-							{item.number}
-						</Text>
-					</Pressable>
-				)
-			}}
-		/>
+		// TV: one focus area the width of the screen, so Down from any top button lands on the strip
+		// (on the last thumbnail focused, else the current page's)
+		<TVFocusGuideView autoFocus>
+			<FlatList
+				ref={list}
+				data={pages}
+				horizontal
+				// Right-to-left books run from the right, like their pages
+				inverted={rtl}
+				showsHorizontalScrollIndicator={false}
+				keyExtractor={(item) => String(item.number)}
+				getItemLayout={(_, index) => ({ length: itemWidth, offset: side + itemWidth * index, index })}
+				contentOffset={{ x: (page - 1) * itemWidth, y: 0 }}
+				initialNumToRender={12}
+				windowSize={5}
+				// Room above for the raised current page
+				contentContainerStyle={{ paddingHorizontal: side, paddingTop: 22 }}
+				style={{ flexGrow: 0 }}
+				renderItem={({ item }) => {
+					const current = item.number === page
+					return (
+						// TV: the current page's thumbnail takes the remote's focus when the controls open
+					<TVFirstFocus when={current}>
+							<Pressable
+								tvFocus="self"
+								onPress={() => onPick(item.number!)}
+								role="button"
+								aria-label={`Page ${item.number}`}
+								aria-current={current ? 'page' : undefined}
+								className="items-center gap-1.5"
+								style={{ width: itemWidth, paddingHorizontal: gap / 2 }}
+							>
+								<Thumb url={item.thumbnailUrl!} number={item.number!} current={current} />
+								<Text size="xs" className={cn('text-foreground-muted', current && 'font-semibold text-foreground')} style={{ fontVariant: ['tabular-nums'] }}>
+									{item.number}
+								</Text>
+							</Pressable>
+						</TVFirstFocus>
+					)
+				}}
+			/>
+		</TVFocusGuideView>
+	)
+}
+
+/** One page image; raised when it's the current page, or (TV) when the remote is on it, with the light overlay covers get. */
+function Thumb({ url, number, current }: { url: string; number: number; current: boolean }) {
+	const focused = useContext(TVFocusedContext)
+	const raised = current || focused
+	return (
+		<View
+			className={cn('overflow-hidden rounded-lg bg-background-surface', current && 'border-2 border-foreground')}
+			style={{ width: thumbWidth, height: thumbHeight, transform: [{ scale: raised ? 1.25 : 1 }, { translateY: raised ? -8 : 0 }] }}
+		>
+			<Image source={imageSource(url)} contentFit="cover" style={{ flex: 1 }} recyclingKey={String(number)} />
+			{focused && <FocusOverlay />}
+		</View>
 	)
 }

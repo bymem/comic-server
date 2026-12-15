@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { BookOpen, Check, Pencil, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import {
 	type BookDto,
@@ -28,6 +28,7 @@ import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
 import { cn } from '~/lib/utils'
 import { useBrowseView } from '~/stores/browseView'
+import { Pressable } from '~/components/ui/pressable'
 
 const rowHeight = 76
 

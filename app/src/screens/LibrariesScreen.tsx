@@ -6,6 +6,7 @@ import { type LibraryDto, SeriesSort, useLibrariesList, useSeriesList } from '~/
 import { CoverCard, maxCardCovers } from '~/components/browse/CoverCard'
 import { Screen } from '~/components/Screen'
 import { Text } from '~/components/ui'
+import { TVFirstFocus } from '~/lib/tvFirstFocus'
 
 /** Library → Libraries: a big card per library with its newest series' covers; each opens its series. */
 export default function LibrariesScreen() {
@@ -16,8 +17,11 @@ export default function LibrariesScreen() {
 			{libraries.isLoading && <ActivityIndicator />}
 			{libraries.isError && <Text className="text-fill-danger">{errorMessage(libraries.error)}</Text>}
 			{libraries.data?.length === 0 && <Text className="text-foreground-muted">There are no libraries yet.</Text>}
-			{libraries.data?.map((library) => (
-				<LibraryCard key={library.id} library={library} />
+			{libraries.data?.map((library, at) => (
+				// TV: the page opens with the remote on the first library
+				<TVFirstFocus key={library.id} when={at === 0}>
+					<LibraryCard library={library} />
+				</TVFirstFocus>
 			))}
 		</Screen>
 	)

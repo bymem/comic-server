@@ -13,6 +13,15 @@ const collage = require('../../assets/login-collage.jpg')
 export function CollageBackground() {
 	const background = usePageBackground()
 	const desktop = useLoginCard()
+	// TV: no card; the whole screen is the collage, blurred and dimmed, with the page floating on it
+	if (Platform.isTV) {
+		return (
+			<>
+				<Image source={collage} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} />
+				<View style={[StyleSheet.absoluteFill, { backgroundColor: `${background}b3` }]} />
+			</>
+		)
+	}
 	return (
 		<>
 			{/* Zoomed in so each cover reads larger on a phone; the desktop card is big enough without */}
@@ -24,9 +33,9 @@ export function CollageBackground() {
 	)
 }
 
-/** Desktop and TV: the login pages sit in a card; phones and tablets fill the screen. */
+/** Desktop: the login pages sit in a card; phones, tablets and TV fill the screen. */
 function useLoginCard() {
-	return useDesktopLayout() || Platform.isTV
+	return useDesktopLayout()
 }
 
 /**
@@ -43,8 +52,7 @@ export function LoginFrame({ children }: { children: ReactNode }) {
 		<View className="flex-1 items-center justify-center bg-background p-8">
 			<Image source={collage} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} />
 			<View style={[StyleSheet.absoluteFill, { backgroundColor: `${background}b3` }]} />
-			{/* TV: taller (most of the screen), so the tallest login pages fit, e.g. "Set a PIN?" with its keypad */}
-			<View className="squircle w-full overflow-hidden rounded-[40px] border border-edge" style={{ maxWidth: 880, height: '100%', maxHeight: Platform.isTV ? '90%' : 560 }}>
+			<View className="squircle w-full overflow-hidden rounded-[40px] border border-edge" style={{ maxWidth: 880, height: '100%', maxHeight: 560 }}>
 				{children}
 			</View>
 		</View>

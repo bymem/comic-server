@@ -1,12 +1,13 @@
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import type { ThumbnailDto } from '~/api/generated'
 import { Cover } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
 import { imageSource } from '~/lib/server'
+import { Pressable } from '~/components/ui/pressable'
 
 /** Card height; the covers are a bit taller and run off its bottom edge. */
 const cardHeight = 150

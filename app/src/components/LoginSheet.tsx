@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { createContext, type ReactNode, useEffect, useRef } from 'react'
 import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -6,6 +6,7 @@ import { Frosted } from '~/components/Frosted'
 import { TextLink } from '~/components/TextLink'
 import { Text } from '~/components/ui'
 import { useWebKeyboard } from '~/hooks/useLoginPage'
+import { useTVBack } from '~/lib/useTVMenuKey'
 
 /** How far a swipe down on the handle closes the sheet. */
 const swipeClose = 80
@@ -17,7 +18,14 @@ const native = Platform.OS !== 'web'
  * handle; swipe down on the top, "Close", Escape or a tap outside closes it. Wider screens: a centred dialog.
  * React Native's Animated views don't take classes, so they get plain styles and the classes sit inside.
  */
+/**
+ * Lets the sheet's content take the back key (the TV remote's Menu, Android's back) first: its handler returns
+ * true when it used it, e.g. the PIN pad removing the last digit. Otherwise back closes the sheet.
+ */
+export const SheetBackContext = createContext<{ current: (() => boolean) | null } | null>(null)
+
 export function LoginSheet({ heading, onClose, children }: { heading: string; onClose: () => void; children: ReactNode }) {
+	const back = useRef<(() => boolean) | null>(null)
 	const { height, width } = useWindowDimensions()
 	const insets = useSafeAreaInsets()
 	const wide = width >= 640
@@ -40,6 +48,15 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 	onCloseRef.current = onClose
 	const closeRef = useRef(close)
 	closeRef.current = close
+	// Back (the TV remote's Menu, Android's back): the content first (the PIN pad removes a digit), else it closes
+	const onBack = () => {
+		if (!back.current?.()) {
+			closeRef.current()
+		}
+	}
+	// TV: a native pop-up closes itself on Menu before asking, so the sheet is a layer on the page instead (below)
+	// and takes Menu here
+	useTVBack(true, onBack)
 
 	// Safari on the iPhone doesn't move the page for the keyboard: the sheet lifts above it
 	const keyboard = useWebKeyboard()
@@ -70,7 +87,7 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 	).current
 
 	return (
-		<Modal transparent visible onRequestClose={close}>
+		<Layer onBack={onBack}>
 			<Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
 				{/* TV: not focusable, the remote moves only between the sheet's own controls (Menu closes it) */}
 				<Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0, 0, 0, 0.4)' }]} onPress={close} aria-label="Close" focusable={!Platform.isTV} />
@@ -94,14 +111,29 @@ export function LoginSheet({ heading, onClose, children }: { heading: string; on
 									<Text className="shrink text-lg font-bold" numberOfLines={1}>
 										{heading}
 									</Text>
-									<TextLink label="Close" size="default" onPress={close} className="min-h-11 justify-center px-2" />
+									{/* TV: the remote's Menu closes it (the pop-up handles that itself), so no Close to land on */}
+									{!Platform.isTV && <TextLink label="Close" size="default" onPress={close} className="min-h-11 justify-center px-2" />}
 								</View>
 							</View>
-							<View className="px-5 pb-2">{children}</View>
+							<View className="px-5 pb-2">
+								<SheetBackContext.Provider value={back}>{children}</SheetBackContext.Provider>
+							</View>
 						</View>
 					</Frosted>
 				</Animated.View>
 			</KeyboardAvoidingView>
+		</Layer>
+	)
+}
+
+/** The sheet's own layer: a pop-up, or on TV a layer over the page (see above); the page hides its own controls meanwhile. */
+function Layer({ onBack, children }: { onBack: () => void; children: ReactNode }) {
+	if (Platform.isTV) {
+		return <View style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>{children}</View>
+	}
+	return (
+		<Modal transparent visible onRequestClose={onBack}>
+			{children}
 		</Modal>
 	)
 }

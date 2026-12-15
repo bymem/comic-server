@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import { useRef, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Platform, ScrollView, StyleSheet, TVFocusGuideView, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
@@ -10,8 +10,11 @@ import type { BookDto } from '~/api/generated'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
 import { timeAgo } from '~/lib/format'
+import { TVFirstFocus } from '~/lib/tvFirstFocus'
+import { remSize, tv } from '~/lib/tvScale'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
+import { Pressable } from '~/components/ui/pressable'
 
 const gap = 24
 /** Desktop: the page's left padding, so the first cover lines up with the rows below. */
@@ -48,7 +51,10 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 	const cardWidth = desktop ? 220 : Math.min(Math.round(width * 0.7), 320)
 	const side = desktop ? desktopPadding : (width - cardWidth) / 2
 	const step = cardWidth + gap
-	stepValue.value = step
+	// After render: writing a shared value while rendering makes Reanimated warn
+	useEffect(() => {
+		stepValue.value = step
+	}, [step, stepValue])
 
 	const settled = (next: number) => {
 		swipedAt.current = Date.now()
@@ -117,6 +123,27 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 		return null
 	}
 
+	if (Platform.isTV) {
+		// TV: the covers in a row from the left, in line with the page; the remote moves along them and the row
+		// scrolls with it. The book the remote is on is the page's backdrop
+		const tvSide = 1.5 * remSize
+		return (
+			<View className="-mx-6" aria-label="Continue reading">
+				{/* One focus area the width of the screen: Up/Down reach the row from anywhere (see CoverRow) */}
+				<TVFocusGuideView autoFocus>
+					<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: tv(gap), paddingHorizontal: tvSide, paddingVertical: tv(12) }}>
+						{books.map((book, at) => (
+							// The page opens with the remote on the first book
+							<TVFirstFocus key={book.id} when={at === 0}>
+								<HeroCard book={book} width={tv(220)} active compact onFocus={() => onActive(book)} onPress={() => router.push(`/read/${book.id}`)} />
+							</TVFirstFocus>
+						))}
+					</ScrollView>
+				</TVFocusGuideView>
+			</View>
+		)
+	}
+
 	return (
 		// Full width (out of the page's padding), so the neighbours come in from the screen's edges
 		<View className="-mx-5 gap-5 tablet:-mx-6 desktop:-mx-5 desktop:gap-3" onLayout={(event) => setWidth(event.nativeEvent.layout.width)} aria-label="Continue reading">
@@ -156,13 +183,16 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 }
 
 /** A big cover with the title, where you are and a progress bar over a dark fade at its bottom. */
-function HeroCard({ book, width, active, compact, onPress }: { book: BookDto; width: number; active: boolean; compact?: boolean; onPress: () => void }) {
+function HeroCard({ book, width, active, compact, onPress, onFocus }: { book: BookDto; width: number; active: boolean; compact?: boolean; onPress: () => void; onFocus?: () => void }) {
 	const progress = readingPercentage(book.progress) ?? 0
 	const where = book.kind === 'Epub' ? `${Math.round(progress)}% read` : `Page ${book.progress?.page ?? 1} of ${book.pageCount}`
 
 	return (
 		<Pressable
 			onPress={onPress}
+			onFocus={onFocus}
+			// TV: the cover itself lights up while the remote is on it
+			tvFocus="self"
 			role="link"
 			aria-label={`Continue ${book.title}`}
 			style={{ width }}

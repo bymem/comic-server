@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 
 import {
 	type BookDto,
@@ -76,7 +76,8 @@ export default function HomeScreen() {
 							{/* The hero below is the books being read: this opens all of them */}
 							{readingBooks.length > 0 && <MoreLink label="Continue reading" onPress={() => router.push('/continue')} />}
 						</View>
-						<AccountMenu />
+						{/* TV: the avatar is in the top bar */}
+						{!Platform.isTV && <AccountMenu />}
 					</View>
 				)
 			}

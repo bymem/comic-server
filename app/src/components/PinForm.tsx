@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Pressable } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { accountSetPin } from '~/api/generated'
 import { type PinResult, PinPad } from '~/components/PinPad'
 import { Text } from '~/components/ui'
+import { Pressable } from '~/components/ui/pressable'
 
 type Props = {
 	onSaved: () => void

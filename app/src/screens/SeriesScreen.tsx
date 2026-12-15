@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { CircleCheck, RotateCcw } from 'lucide-react-native'
 import { useEffect } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { BookSort, type SeriesDetailDto, SeriesKind, seriesMarkRead, seriesMarkUnread, useBooksListInfinite, useSeriesGet } from '~/api/generated'
@@ -77,7 +77,20 @@ export default function SeriesScreen() {
 						<View className="gap-5 pb-2">
 							{/* Desktop: the toolbar (search, cover size, filters, sort, grid/table) at the top, like the library pages; kept while nothing matches */}
 							{desktop && !!data?.bookCount && <BrowseToolbar fields={bookSorts} sort={sort} onSort={setSort} filter={filter} />}
-							<DetailTop
+							{/* TV: straight to the books, quick to get through with the remote: just the series' name; filter and options sit in the top bar */}
+							{Platform.isTV && (
+								<ScreenHeader
+									title={data?.name ?? ''}
+									actions={
+										data && (
+											<PhoneActions fields={bookSorts} sort={sort} onSort={setSort} filter={data.bookCount ? filter : undefined}>
+												<MarkAllReadItem series={data} />
+											</PhoneActions>
+										)
+									}
+								/>
+							)}
+							{!Platform.isTV && <DetailTop
 								title={data?.name ?? ''}
 								// Desktop: the cover as a card beside the title (phones only show it blurred behind the page)
 								card={desktop && data ? { thumbnail: data.cover } : undefined}
@@ -148,9 +161,9 @@ export default function SeriesScreen() {
 										<GenrePills genres={data.genres} />
 									</>
 								)}
-							</DetailTop>
+							</DetailTop>}
 							{series.isError && <Text className="text-fill-danger">This series isn't available.</Text>}
-							{!desktop && (items.length > 0 || filter.count > 0) && <Text className="text-2xl font-extrabold">Books</Text>}
+							{!desktop && !Platform.isTV && (items.length > 0 || filter.count > 0) && <Text className="text-2xl font-extrabold">Books</Text>}
 							{!desktop && <ActiveFilters filter={filter} />}
 						</View>
 					}

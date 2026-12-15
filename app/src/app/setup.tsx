@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
 import { librariesScan, useAuthSetup, useLibrariesCreate } from '~/api/generated'
@@ -9,6 +9,7 @@ import { Button, Input, Text } from '~/components/ui'
 import { deviceName, devicePlatform } from '~/lib/deviceName'
 import { installId } from '~/lib/installId'
 import { useAuthStore } from '~/stores/auth'
+import { Pressable } from '~/components/ui/pressable'
 
 /** First run: create the admin account, then add the first library and start its scan. */
 export default function SetupScreen() {
