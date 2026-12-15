@@ -131,7 +131,7 @@ export default function TabsLayout() {
 				<TabList asChild>
 					<View
 						pointerEvents={selecting ? 'none' : 'box-none'}
-						style={{ position: 'absolute', left: 16, top, width: 60, height: railHeight, flexDirection: 'column', justifyContent: 'flex-start', padding: 6, gap: 4, opacity: selecting ? 0 : 1 }}
+						style={{ position: 'absolute', left: 16, top, width: 60, height: railHeight, flexDirection: 'column', justifyContent: 'flex-start', padding: 6, gap: 4, display: selecting ? 'none' : 'flex' }}
 					>
 						<Frosted raised className="absolute inset-0 rounded-full border border-edge" />
 						{tabs.map((tab) => (
@@ -164,8 +164,9 @@ export default function TabsLayout() {
 					{/* box-none: folded, the empty space beside the round button lets taps through to the page */}
 					<View
 						pointerEvents={selecting ? 'none' : 'box-none'}
-						// Hidden, not removed, while selecting: expo-router needs the tab list mounted
-						style={{ position: 'absolute', left: 16, bottom, width: bar.fullWidth, height: barHeight, flexDirection: 'row', justifyContent: 'space-between', opacity: selecting ? 0 : 1 }}
+						// Hidden, not removed, while selecting: expo-router needs the tab list mounted. display none, not only
+						// see-through: its buttons would still take the taps meant for the selection bar
+						style={{ position: 'absolute', left: 16, bottom, width: bar.fullWidth, height: barHeight, flexDirection: 'row', justifyContent: 'space-between', display: selecting ? 'none' : 'flex' }}
 					>
 						{/* The glass: shrinks to a circle when folded */}
 						<Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: barHeight / 2, overflow: 'hidden' }, bar.glassStyle]}>

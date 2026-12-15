@@ -12,7 +12,7 @@ import { Chips } from '~/components/Chips'
 import { ListGroup, ListRow } from '~/components/List'
 import { Sheet } from '~/components/Sheet'
 import { Text } from '~/components/ui'
-import { useMarkForDeletion } from '~/hooks/useMarkForDeletion'
+import { useMarkForDeletion, useMarkSeriesForDeletion } from '~/hooks/useMarkForDeletion'
 import { useSetMark } from '~/hooks/useMarks'
 import { ageChoices, ageLabel } from '~/lib/ageRatings'
 import { useAuthStore } from '~/stores/auth'
@@ -92,6 +92,7 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 	const [editingTags, setEditingTags] = useState(false)
 	const [rating, setRating] = useState(false)
 	const [choosingCover, setChoosingCover] = useState(false)
+	const markSeriesForDeletion = useMarkSeriesForDeletion()
 	const data = series.data
 
 	if (choosingCover && data) {
@@ -150,6 +151,9 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 						/>
 					)}
 					{isAdmin && <ListRow icon={ImageIcon} label="Choose cover" onPress={() => setChoosingCover(true)} />}
+					{isAdmin && (
+						<ListRow icon={Trash2} label="Mark for deletion" destructive onPress={() => markSeriesForDeletion(data).then((marked) => marked && onClose())} />
+					)}
 				</ListGroup>
 </ScrollView>
 			)}

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { CircleCheck, ImageIcon, RotateCcw } from 'lucide-react-native'
+import { CircleCheck, ImageIcon, RotateCcw, Trash2 } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
 
@@ -20,6 +20,7 @@ import { MenuItem } from '~/components/MenuButton'
 import { PanelsMenuItems } from '~/components/PanelsStatus'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
+import { useMarkSeriesForDeletion } from '~/hooks/useMarkForDeletion'
 import { confirm, showError } from '~/lib/confirm'
 import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
@@ -56,6 +57,7 @@ export default function SeriesScreen() {
 	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const table = desktop && layout === 'table'
 	const [choosingCover, setChoosingCover] = useState(false)
+	const markSeriesForDeletion = useMarkSeriesForDeletion()
 
 	// A one-shot's page is its book's (a link to the series of a loose book lands there)
 	useEffect(() => {
@@ -147,6 +149,15 @@ export default function SeriesScreen() {
 													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
 													<MarkAllReadItem series={data} />
 													{isAdmin && <MenuItem icon={ImageIcon} label="Choose cover" onPress={() => setChoosingCover(true)} />}
+													{isAdmin && (
+														<MenuItem
+															icon={Trash2}
+															label="Mark for deletion"
+															destructive
+															// Gone for everyone: back to the folder or library it was in
+															onPress={() => markSeriesForDeletion(data).then((marked) => marked && router.replace(data.parentId ? href.series(data.parentId) : href.root))}
+														/>
+													)}
 													{isAdmin && <PanelsMenuItems SeriesId={data.id!} />}
 												</OptionsMenu>
 											) : (
@@ -155,6 +166,15 @@ export default function SeriesScreen() {
 													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
 													<MarkAllReadItem series={data} />
 													{isAdmin && <MenuItem icon={ImageIcon} label="Choose cover" onPress={() => setChoosingCover(true)} />}
+													{isAdmin && (
+														<MenuItem
+															icon={Trash2}
+															label="Mark for deletion"
+															destructive
+															// Gone for everyone: back to the folder or library it was in
+															onPress={() => markSeriesForDeletion(data).then((marked) => marked && router.replace(data.parentId ? href.series(data.parentId) : href.root))}
+														/>
+													)}
 													{isAdmin && <PanelsMenuItems SeriesId={data.id!} />}
 												</PhoneActions>
 											))

@@ -9236,6 +9236,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getSeriesMarkUnreadMutationOptions(options), queryClient);
     }
 
+export const getSeriesMarkForDeletionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/series/${id}/mark-for-deletion`
+}
+
+export const seriesMarkForDeletion = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getSeriesMarkForDeletionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSeriesMarkForDeletionMutationKey = () => ['seriesMarkForDeletion'] as const;
+
+export const getSeriesMarkForDeletionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesMarkForDeletion>>, TError,SeriesMarkForDeletionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof seriesMarkForDeletion>>, TError,SeriesMarkForDeletionMutationVariables, TContext> => {
+
+const mutationKey = getSeriesMarkForDeletionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof seriesMarkForDeletion>>, SeriesMarkForDeletionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  seriesMarkForDeletion(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SeriesMarkForDeletionMutationResult = NonNullable<Awaited<ReturnType<typeof seriesMarkForDeletion>>>
+
+    export type SeriesMarkForDeletionMutationError = unknown
+    export type SeriesMarkForDeletionMutationVariables = {id: string}
+
+    export const useSeriesMarkForDeletion = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof seriesMarkForDeletion>>, TError,SeriesMarkForDeletionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof seriesMarkForDeletion>>,
+        TError,
+        SeriesMarkForDeletionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSeriesMarkForDeletionMutationOptions(options), queryClient);
+    }
+
 export const getSeriesSetCoverUrl = (id: string,) => {
 
 

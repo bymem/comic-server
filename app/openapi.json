@@ -4148,6 +4148,30 @@
         }
       }
     },
+    "/api/v1/series/{id}/mark-for-deletion": {
+      "post": {
+        "tags": [
+          "Series"
+        ],
+        "operationId": "SeriesMarkForDeletion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/series/{id}/cover": {
       "put": {
         "tags": [

@@ -56,6 +56,16 @@ public class SeriesController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Marks every book of the series (for a Parent: every book below it) for deletion; Settings → Marked for deletion lists them.</summary>
+    [HttpPost("{id:guid}/mark-for-deletion")]
+    [Authorize(Roles = Extensions.RoleAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MarkForDeletion(Guid id, [FromServices] DeletionService deletion)
+    {
+        await deletion.MarkAsync(User.GetUserId(), await _seriesService.BookIdsAsync(id));
+        return NoContent();
+    }
+
     /// <summary>Picks the book whose cover the series shows; null = automatic (the first book).</summary>
     [HttpPut("{id:guid}/cover")]
     [Authorize(Roles = Extensions.RoleAdmin)]

@@ -3,6 +3,7 @@ import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } fro
 import { Platform, TVEventControl, useWindowDimensions, View } from 'react-native'
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler'
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import type { PageDto, PageFit, PanelDto } from '~/api/generated'
@@ -65,6 +66,17 @@ const maxPanelZoom = 3
 /** Gliding from one panel to the next. */
 const panelMs = 300
 
+/**
+ * The room the pages get: the window below the status bar. Where the app draws under it (the iPhone's home
+ * screen app, the native app) the clock and battery would otherwise cover the top of the page; elsewhere `top` is 0.
+ * Everything in the view (sizes, zoom, panels, gestures) works in this area.
+ */
+function useReaderArea() {
+	const window = useWindowDimensions()
+	const top = useSafeAreaInsets().top
+	return { width: window.width, height: window.height - top, top }
+}
+
 /** Where a spread starts on screen (centre offset): the top or reading side of an oversized page, the end when paged back to. */
 function startOffset(size: { width: number; height: number }, screen: { width: number; height: number }, rtl: boolean, fromEnd: boolean) {
 	const limitX = Math.max(0, (size.width - screen.width) / 2)
@@ -83,7 +95,7 @@ function startOffset(size: { width: number; height: number }, screen: { width: n
  * position start fresh on every page.
  */
 export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction, locked, panels }: Props) {
-	const screen = useWindowDimensions()
+	const screen = useReaderArea()
 	const pages = spreads[index]
 	const size = spreadSize(pages, fit, screen)
 
@@ -463,7 +475,7 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		const onWheel = (event: WheelEvent) => {
 			if (event.ctrlKey) {
 				event.preventDefault()
-				zoomAt(scale.value * Math.exp(-event.deltaY * 0.01), event.clientX, event.clientY, { scale: scale.value, x: x.value, y: y.value }, false)
+				zoomAt(scale.value * Math.exp(-event.deltaY * 0.01), event.clientX, event.clientY - screen.top, { scale: scale.value, x: x.value, y: y.value }, false)
 				return
 			}
 			const limit = bounds(scale.value)
@@ -481,7 +493,7 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	})
 
 	const view = (
-		<View className="flex-1 overflow-hidden">
+		<View className="flex-1 overflow-hidden" style={{ marginTop: screen.top }}>
 			{/* No pointer events on the images: on the web, dragging an <img> would start a native image drag */}
 			<Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width: screen.width, height: screen.height }, slideStyle]}>
 				{/* Keyed by their pages: the same element moves from neighbour to current on a turn */}
@@ -554,7 +566,7 @@ type SlotProps = {
 
 /** One spread in the row, a screen wide, centred. */
 function Slot({ pages, fit, rtl, fromEnd, left, current, scale, x, y }: SlotProps) {
-	const screen = useWindowDimensions()
+	const screen = useReaderArea()
 	const size = spreadSize(pages, fit, screen)
 	const start = startOffset(size, screen, rtl, fromEnd)
 	const style = useAnimatedStyle(
