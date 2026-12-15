@@ -38,4 +38,19 @@ public class ServerController : ControllerBase
     {
         return await _server.UpdateSettingsAsync(request);
     }
+
+    /// <summary>How panels are found for panel by panel reading, and the AI model's state.</summary>
+    [HttpGet("panel-detection")]
+    [Authorize(Roles = Extensions.RoleAdmin)]
+    public async Task<PanelDetectionDto> PanelDetection()
+    {
+        return await _server.PanelDetectionAsync();
+    }
+
+    [HttpPut("panel-detection")]
+    [Authorize(Roles = Extensions.RoleAdmin)]
+    public async Task<PanelDetectionDto> UpdatePanelDetection(UpdatePanelDetectionRequest request)
+    {
+        return await _server.UpdatePanelDetectionAsync(request);
+    }
 }

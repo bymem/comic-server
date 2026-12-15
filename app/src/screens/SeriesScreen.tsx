@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { CircleCheck, RotateCcw } from 'lucide-react-native'
-import { useEffect } from 'react'
+import { CircleCheck, ImageIcon, RotateCcw } from 'lucide-react-native'
+import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
@@ -10,12 +10,14 @@ import { ActiveFilters, useBrowseFilter } from '~/components/browse/BrowseFilter
 import { BrowseToolbar, PhoneActions, type SortField, useSort } from '~/components/browse/BrowseToolbar'
 import { BookCard } from '~/components/browse/Cards'
 import { CoverGrid } from '~/components/browse/CoverGrid'
+import { SeriesCoverSheet } from '~/components/browse/CoverPicker'
 import { BookRow } from '~/components/browse/Rows'
 import { DetailActions, DetailLine, DetailTop, GenrePills, ReadPill, Summary } from '~/components/browse/DetailHero'
 import { SelectMenuItem, SelectionProvider, useSelection } from '~/components/browse/Selection'
 import { OptionsMenu } from '~/components/browse/SortMenu'
 import { EditableTags } from '~/components/browse/Tags'
 import { MenuItem } from '~/components/MenuButton'
+import { PanelsMenuItems } from '~/components/PanelsStatus'
 import { ScreenHeader } from '~/components/Screen'
 import { Text } from '~/components/ui'
 import { confirm, showError } from '~/lib/confirm'
@@ -23,6 +25,7 @@ import { count } from '~/lib/format'
 import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { FolderView } from '~/screens/LibraryScreen'
+import { useAuthStore } from '~/stores/auth'
 import { useBrowseView } from '~/stores/browseView'
 
 const bookSorts: SortField<BookSort>[] = [
@@ -50,7 +53,9 @@ export default function SeriesScreen() {
 	const selection = useSelection()
 	const next = data?.continue
 	const desktop = useDesktopLayout()
+	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const table = desktop && layout === 'table'
+	const [choosingCover, setChoosingCover] = useState(false)
 
 	// A one-shot's page is its book's (a link to the series of a loose book lands there)
 	useEffect(() => {
@@ -141,12 +146,16 @@ export default function SeriesScreen() {
 												<OptionsMenu>
 													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
 													<MarkAllReadItem series={data} />
+													{isAdmin && <MenuItem icon={ImageIcon} label="Choose cover" onPress={() => setChoosingCover(true)} />}
+													{isAdmin && <PanelsMenuItems SeriesId={data.id!} />}
 												</OptionsMenu>
 											) : (
 												// Phones: the filter button, and the sort above the series' actions
 												<PhoneActions fields={bookSorts} sort={sort} onSort={setSort} filter={data.bookCount ? filter : undefined}>
 													<SelectMenuItem selection={selection} allIds={items.map((book) => book.id!)} />
 													<MarkAllReadItem series={data} />
+													{isAdmin && <MenuItem icon={ImageIcon} label="Choose cover" onPress={() => setChoosingCover(true)} />}
+													{isAdmin && <PanelsMenuItems SeriesId={data.id!} />}
 												</PhoneActions>
 											))
 										}
@@ -179,6 +188,7 @@ export default function SeriesScreen() {
 				/>
 			</SelectionProvider>
 			{selection.bar}
+			{choosingCover && data && <SeriesCoverSheet seriesId={data.id!} coverBookId={data.coverBookId} onClose={() => setChoosingCover(false)} />}
 		</View>
 	)
 }

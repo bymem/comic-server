@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
 using ComicServer.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -73,6 +74,13 @@ public class BooksController : ControllerBase
         return await _reader.ListPagesAsync(id);
     }
 
+    /// <summary>The panels on the book's pages, for reading panel by panel. Found in the background on the first call: ask again until complete.</summary>
+    [HttpGet("{id:guid}/panels")]
+    public async Task<BookPanelsDto> Panels(Guid id)
+    {
+        return await _reader.GetPanelsAsync(id);
+    }
+
     /// <summary>One page image, straight from the file (PDF: rendered WebP). With ?v= it is cached for a year.</summary>
     [HttpGet("{id:guid}/pages/{number:int}")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "image/jpeg", "image/png", "image/webp", "image/gif")]
@@ -112,6 +120,16 @@ public class BooksController : ControllerBase
     public async Task<ProgressDto> SaveProgress(Guid id, SaveProgressRequest request)
     {
         return await _progress.SaveAsync(User.GetUserId(), User.GetDeviceId(), id, request);
+    }
+
+    /// <summary>Picks the page used as the book's cover (null = the first page) and makes the cover again.</summary>
+    [HttpPut("{id:guid}/cover")]
+    [Authorize(Roles = Extensions.RoleAdmin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetCover(Guid id, SetCoverPageRequest request)
+    {
+        await _thumbnails.SetCoverPageAsync(id, request.Page);
+        return NoContent();
     }
 
     /// <summary>

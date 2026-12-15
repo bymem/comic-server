@@ -92,4 +92,14 @@ public class UsersController : ControllerBase
         await _userService.ResetPasswordAsync(id, request.NewPassword);
         return NoContent();
     }
+
+    /// <summary>Removes a user's PIN (forgotten) and unblocks their devices; they sign in with the password and can set a new one.</summary>
+    [HttpDelete("{id:guid}/pin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemovePin(Guid id, [FromServices] AuthService auth)
+    {
+        await _userService.GetAsync(id);
+        await auth.RemovePinAsync(id);
+        return NoContent();
+    }
 }

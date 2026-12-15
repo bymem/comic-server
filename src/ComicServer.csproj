@@ -6,6 +6,7 @@
         <RootNamespace>ComicServer</RootNamespace>
         <!-- Shown in Settings → Server -->
         <Version>0.1.0</Version>
+        <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     </PropertyGroup>
 
     <ItemGroup>
@@ -26,6 +27,8 @@
         <PackageReference Include="PDFtoImage" Version="5.4.0" />
         <PackageReference Include="PdfPig" Version="0.1.16" />
         <PackageReference Include="SharpCompress" Version="1.0.0" />
+        <!-- Runs the optional panel detection model (downloaded when an admin turns it on) -->
+        <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
         <PackageReference Include="SkiaSharp" Version="4.159.0" />
         <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     </ItemGroup>

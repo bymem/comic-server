@@ -2,12 +2,15 @@ import { BookOpen } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 
-import type { ThumbnailDto } from '~/api/generated'
+import { router } from 'expo-router'
+
+import { SmartListField, type ThumbnailDto } from '~/api/generated'
 import { Cover } from '~/components/browse/Cover'
 import { MarkToggle } from '~/components/browse/MarkButtons'
 import { FrostedPill } from '~/components/FrostedPill'
 import { Button, Icon, Text } from '~/components/ui'
 import type { MarkTarget } from '~/hooks/useMarks'
+import { useBrowseHref } from '~/lib/useBrowseHref'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { cn } from '~/lib/utils'
 import { Pressable } from '~/components/ui/pressable'
@@ -100,17 +103,21 @@ const maxGenres = 3
 
 export function GenrePills({ genres }: { genres?: string[] | null }) {
 	const desktop = useDesktopLayout()
+	const href = useBrowseHref()
 	if (!genres?.length) {
 		return null
 	}
 	return (
 		<View className={cn('flex-row flex-wrap gap-2 pt-1', !desktop && 'justify-center')}>
 			{genres.slice(0, maxGenres).map((genre) => (
-				<FrostedPill key={genre} className="max-w-full px-3 py-1">
-					<Text size="sm" numberOfLines={1}>
-						{genre}
-					</Text>
-				</FrostedPill>
+				// Opens the books in this genre
+				<Pressable key={genre} onPress={() => router.push(href.name(SmartListField.Genres, genre))} role="link" className="max-w-full web:hover:opacity-80">
+					<FrostedPill className="max-w-full px-3 py-1">
+						<Text size="sm" numberOfLines={1}>
+							{genre}
+						</Text>
+					</FrostedPill>
+				</Pressable>
 			))}
 		</View>
 	)

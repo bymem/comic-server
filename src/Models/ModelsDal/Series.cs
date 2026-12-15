@@ -32,6 +32,12 @@ public class Series
 
     /// <summary>Admin's age rating for the whole series (minimum age); wins over the files' ratings. Null = use the files.</summary>
     public int? AgeRatingOverride { get; set; }
+
+    /// <summary>
+    /// The book an admin chose for the series' cover. Null = automatic (the first book). A book that is no
+    /// longer in the series is ignored, so no foreign key.
+    /// </summary>
+    public Guid? CoverBookId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

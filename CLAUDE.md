@@ -14,6 +14,10 @@ between work sessions: where the project stands, how it builds, and the rules to
 ## Where we are (2026-12-11)
 
 - **Server + website MVP: done and released.** Libraries, nested folders and one-shots, reader, e-books, lists, phone/tablet/desktop layouts, PWA.
+- **Reader settings per kind of device** (phone, tablet, desktop, TV), saved on the server (`ReaderDevice`).
+- **Panel by panel reading** (spec 4.9): `src/Media/PanelDetector.cs` cuts pages along straight gutters (XY cut), run in the
+  background on first use and stored with the book's cached pages (`panels-<version>.json`); the reader's Panels layout zooms
+  into each panel in turn (`PagedView.tsx`). Pages without clear gutters are read whole. Fixing panels by hand: not planned yet.
 - **Apple TV, step 1: done and pushed** (commit `6df11da`), not yet built on a Mac:
   - React Native is the TV edition: `"react-native": "npm:react-native-tvos@0.88.1-0"` plus the `@react-native-tvos/config-tv` Expo plugin.
     One project builds either the iPhone/iPad app or the TV app.
@@ -68,11 +72,32 @@ xcodebuild -workspace ComicServer.xcworkspace -scheme ComicServer \
 3. Later: iPhone/iPad app builds, sign-in with a phone/QR on TV, e-books on TV.
 4. Open web items: Home "New series" misses series inside parent folders; OPDS lists parent folders flat.
 
+## Open bugs
+
+### iPad: the e-book reader won't scroll in scroll mode
+
+- Seen on: iPad, home screen app (PWA), portrait, e-book (EPUB) reader with Layout → Scroll, in the middle of a long chapter.
+  Swiping up and down does nothing. Not yet checked: a Safari tab on the iPad, the iPhone.
+- Can't be reproduced in Chromium (Playwright, iPad size with touch): touch scrolling works there, so it looks Safari/WebKit-only.
+- Ruled out: our own reader touch handling (no handlers on the book's frame once the controls are hidden), Readium's navigation
+  lock (we never call it), a short chapter (it happens mid-chapter).
+- Worth checking: the home-screen-only zoom lock in `app/public/index.html` (`touch-action: manipulation` on `html`,
+  `user-scalable=no`, `gesturestart` blocked); iPadOS Safari reporting itself as a Mac (Readium's `iPadOSPatch`);
+  the book's iframe scrolling inside the absolutely placed box in `src/components/reader/EpubReader.web.tsx`.
+- How to reproduce on the Mac: run the web app (or use a running server), open it in the iPad simulator's Safari, Share →
+  Add to Home Screen, open a long e-book, Reader settings → Layout → Scroll. Debug with Safari → Develop → Simulator.
+
+### Mac: Xcode "Could not resolve package dependencies"
+
+See "Current blocker" above.
+
 ## Rules
 
 - **Plan first.** For every change, reply with a short plan (what, which files, anything ambiguous) and wait for the user's go.
   Acting on the user's answer to your own question is fine.
 - Short, plain answers. Explain what something does, not how it's built, unless asked.
+- The project is open source under **GPL-3.0** (server and app). Only use libraries and models whose licences fit it
+  (MIT, Apache, BSD, LGPL, GPL, AGPL are fine; non-commercial or proprietary ones are not).
 - English everywhere. No personal names in code, comments or commits.
 - **Commits: never add Co-Authored-By, Claude-Session or any Claude attribution.** Commit after each finished step; push only when the user says so.
 - Never touch server databases directly. Use the API, logs and stats only.

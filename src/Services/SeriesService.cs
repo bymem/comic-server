@@ -34,7 +34,8 @@ public class SeriesService : ContextService
 
     /// <summary>
     /// Projection shared by lists and search (add .Select(x => x.Dto) when the sort key isn't needed).
-    /// Cover = the first book in reading order that has a thumbnail; a Parent's = the first below it, by folder.
+    /// Cover = the book an admin chose, else the first book in reading order that has a thumbnail; a Parent's =
+    /// the first below it, by folder. A chosen book that has left the series simply isn't found.
     /// </summary>
     public static Expression<Func<Series, SeriesRow>> ToRow(AppDbContext db)
     {
@@ -59,7 +60,8 @@ public class SeriesService : ContextService
                 Cover = x.Kind == SeriesKind.Parent
                     ? db.Books
                         .Where(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/") && b.HasThumbnail)
-                        .OrderBy(b => b.Path)
+                        .OrderBy(b => b.Id == x.CoverBookId ? 0 : 1)
+                        .ThenBy(b => b.Path)
                         .Select(b => new ThumbnailDto
                         {
                             BookId = b.Id,
@@ -71,7 +73,8 @@ public class SeriesService : ContextService
                         .FirstOrDefault()
                     : x.Books
                         .Where(b => b.HasThumbnail)
-                        .OrderBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
+                        .OrderBy(b => b.Id == x.CoverBookId ? 0 : 1)
+                        .ThenBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
                         .ThenBy(b => b.Metadata.SortTitle)
                         .ThenBy(b => b.Id)
                         .Select(b => new ThumbnailDto
@@ -174,20 +177,37 @@ public class SeriesService : ContextService
                     ? _db.Books.Count(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/"))
                     : x.Books.Count(),
                 CreatedAt = x.CreatedAt,
-                Cover = x.Books
-                    .Where(b => b.HasThumbnail)
-                    .OrderBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
-                    .ThenBy(b => b.Metadata.SortTitle)
-                    .ThenBy(b => b.Id)
-                    .Select(b => new ThumbnailDto
-                    {
-                        BookId = b.Id,
-                        GeneratedAt = b.ThumbnailGeneratedAt.Value,
-                        Thumbhash = b.Thumbhash,
-                        Width = b.ThumbWidth.Value,
-                        Height = b.ThumbHeight.Value
-                    })
-                    .FirstOrDefault()
+                CoverBookId = x.CoverBookId,
+                // Same choice as ToRow
+                Cover = x.Kind == SeriesKind.Parent
+                    ? _db.Books
+                        .Where(b => b.LibraryId == x.LibraryId && b.Path.StartsWith(x.Path + "/") && b.HasThumbnail)
+                        .OrderBy(b => b.Id == x.CoverBookId ? 0 : 1)
+                        .ThenBy(b => b.Path)
+                        .Select(b => new ThumbnailDto
+                        {
+                            BookId = b.Id,
+                            GeneratedAt = b.ThumbnailGeneratedAt.Value,
+                            Thumbhash = b.Thumbhash,
+                            Width = b.ThumbWidth.Value,
+                            Height = b.ThumbHeight.Value
+                        })
+                        .FirstOrDefault()
+                    : x.Books
+                        .Where(b => b.HasThumbnail)
+                        .OrderBy(b => b.Id == x.CoverBookId ? 0 : 1)
+                        .ThenBy(b => b.Metadata.NumberSort ?? BookService.NoNumber)
+                        .ThenBy(b => b.Metadata.SortTitle)
+                        .ThenBy(b => b.Id)
+                        .Select(b => new ThumbnailDto
+                        {
+                            BookId = b.Id,
+                            GeneratedAt = b.ThumbnailGeneratedAt.Value,
+                            Thumbhash = b.Thumbhash,
+                            Width = b.ThumbWidth.Value,
+                            Height = b.ThumbHeight.Value
+                        })
+                        .FirstOrDefault()
             })
             .FirstOrDefaultAsync()
             ?? throw ApiException.NotFound("Series not found.");
@@ -275,6 +295,20 @@ public class SeriesService : ContextService
         series.AgeRatingOverride = minimumAge;
         await _db.SaveChangesAsync();
         await AgeRatings.ApplyAsync(_db, series.LibraryId, [series.Id]);
+    }
+
+    /// <summary>An admin picks the book whose cover the series shows (one of its books, or below a Parent); null = automatic.</summary>
+    public async Task SetCoverAsync(Guid id, Guid? bookId)
+    {
+        var series = await _db.Series.FirstOrDefaultAsync(x => x.Id == id)
+                     ?? throw ApiException.NotFound("Series not found.");
+        if (bookId != null && !await BooksOf(id).AnyAsync(x => x.Id == bookId))
+        {
+            throw ApiException.BadRequest("That book isn't in this series.");
+        }
+
+        series.CoverBookId = bookId;
+        await _db.SaveChangesAsync();
     }
 
     /// <summary>Series with a visible book; a Parent with one anywhere below it.</summary>

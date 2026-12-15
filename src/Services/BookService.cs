@@ -268,6 +268,7 @@ public class BookService : ContextService
                 LibraryId = x.LibraryId,
                 LibraryName = x.Series.Library.Name,
                 LibraryType = x.Series.Library.Type,
+                CoverPage = x.CoverPage,
                 SeriesId = x.SeriesId,
                 SeriesName = x.Series.Name,
                 OneShot = x.Series.Kind == SeriesKind.OneShot,

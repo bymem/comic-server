@@ -5,19 +5,19 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
-import type { PageDto, PageFit } from '~/api/generated'
+import type { PageDto, PageFit, PanelDto } from '~/api/generated'
 import { spreadSize } from '~/components/reader/layout'
 import { imageSource } from '~/lib/server'
 
 export type PagedHandle = {
-	/** Scrolls on within a page that is larger than the screen, else turns the page. */
+	/** Goes to the next panel (panel by panel), or scrolls on within a page larger than the screen, else turns the page. */
 	next: () => void
 	previous: () => void
-	/** TV (Play/Pause): zooms the page in to twice its size at the middle, or back to fit. */
+	/** TV (Play/Pause): zooms the page in to twice its size at the middle, or back to fit; panel by panel, the whole page and back to the panel. */
 	toggleZoom: () => void
 	/** TV: a swipe on the remote's touch surface while zoomed in moves the page (translation since the touch began). */
 	pan: (state: string, translationX: number, translationY: number) => void
-	/** TV (Up/Down): moves down (true) or up a page that is taller than the screen (zoomed in, or fit width). */
+	/** TV (Up/Down): moves down (true) or up a page that is taller than the screen (zoomed in, or fit width); nothing panel by panel. */
 	scroll: (down: boolean) => void
 }
 
@@ -40,6 +40,8 @@ type Props = {
 	onInteraction: () => void
 	/** A panel is open over the reader: taps, swipes and zoom do nothing. */
 	locked: boolean
+	/** Panel by panel: the shown page's panels in reading order (none: the page is read whole). */
+	panels?: PanelDto[]
 }
 
 const maxZoom = 5
@@ -56,6 +58,12 @@ const slideGap = 24
 /** A swipe turns the page past this share of the screen, or on a quick flick. */
 const turnShare = 0.2
 const flickVelocity = 500
+/** A panel fills this share of the screen, so its edges stay in view. */
+const panelFill = 0.94
+/** Small panels are zoomed no further than this (more only shows the print's dots). */
+const maxPanelZoom = 3
+/** Gliding from one panel to the next. */
+const panelMs = 300
 
 /** Where a spread starts on screen (centre offset): the top or reading side of an oversized page, the end when paged back to. */
 function startOffset(size: { width: number; height: number }, screen: { width: number; height: number }, rtl: boolean, fromEnd: boolean) {
@@ -69,11 +77,12 @@ function startOffset(size: { width: number; height: number }, screen: { width: n
  * bars, double-tap the middle or pinch to zoom, drag to move around a zoomed or oversized page. Swiping drags
  * the page sideways with the next or previous one sliding in beside it (from the page's edge when it's zoomed).
  * Web: ctrl + wheel (trackpad pinch) zooms, the wheel scrolls an oversized page.
+ * Panel by panel, pinching and dragging move freely around the page; a flick or a tap on a side goes to the next panel.
  * The spreads before and after stay mounted beside the current one, and turning only moves them along, so a
  * page that slid in stays on screen as it is (a fresh image would flash black while it decodes). Zoom and
  * position start fresh on every page.
  */
-export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction, locked }: Props) {
+export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNext, onPrevious, onToggleBars, barsShown, onInteraction, locked, panels }: Props) {
 	const screen = useWindowDimensions()
 	const pages = spreads[index]
 	const size = spreadSize(pages, fit, screen)
@@ -114,12 +123,54 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	const direction = useSharedValue(0)
 
 	// TV: zoomed in with Play/Pause; the zoom stays on from page to page until Play/Pause zooms back out
+	// (not panel by panel: each panel sets its own zoom)
 	const remoteZoomed = useRef(false)
 
-	// A new page (or back from the end screen): zoom and position start fresh, the row is brought home.
+	// Panel by panel: the panel shown (-1: none yet, the whole page)
+	const hasPanels = !!panels && panels.length > 0
+	const panel = useRef(-1)
+
+	/**
+	 * The zoom and place that fill the screen with a panel of the page, centred: a panel at the page's edge is
+	 * centred too, with the background beyond the page around it.
+	 */
+	const panelView = (rect: PanelDto) => {
+		const fits = Math.min(screen.width / ((rect.width ?? 1) * size.width), screen.height / ((rect.height ?? 1) * size.height))
+		const zoom = Math.min(maxPanelZoom, Math.max(1, fits * panelFill))
+		// The panel's centre, from the page's centre
+		const centreX = ((rect.x ?? 0) + (rect.width ?? 1) / 2 - 0.5) * size.width
+		const centreY = ((rect.y ?? 0) + (rect.height ?? 1) / 2 - 0.5) * size.height
+		return { zoom, x: -centreX * zoom, y: -centreY * zoom }
+	}
+
+	/** Zooms to a panel (-1: the whole page), gliding there or at once. */
+	const showPanel = (number: number, animate: boolean) => {
+		panel.current = number
+		const view = number >= 0 && panels?.[number] ? panelView(panels[number]) : { zoom: 1, x: startX, y: startY }
+		const to = (value: number) => (animate ? withTiming(value, { duration: panelMs }) : value)
+		scale.value = to(view.zoom)
+		x.value = to(view.x)
+		y.value = to(view.y)
+	}
+
+	// A new page (or back from the end screen): zoom and position start fresh, the row is brought home;
+	// panel by panel starts zoomed into the first panel (the last when paged back to).
 	// Before paint, so a turned page never shows a frame at the old place.
+	// Panels that arrive while the page is shown (still being found) are glided into.
 	const shownKey = pages.map((page) => page.number).join('-')
+	const lastShown = useRef('')
+	const panelCount = panels?.length ?? 0
 	useLayoutEffect(() => {
+		const turned = lastShown.current !== `${shownKey}-${atEnd}-${home}`
+		lastShown.current = `${shownKey}-${atEnd}-${home}`
+		slide.value = home
+		if (panelCount > 0) {
+			remoteZoomed.current = false
+			setRemotePan(false)
+			showPanel(fromEnd && turned ? panelCount - 1 : 0, !turned)
+			return
+		}
+		panel.current = -1
 		if (remoteZoomed.current) {
 			// Still zoomed in: the page starts at the corner reading starts from (its end when paged back to)
 			const limit = bounds(remoteZoom)
@@ -131,10 +182,9 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 			x.value = startX
 			y.value = startY
 		}
-		slide.value = home
 		setRemotePan(remoteZoomed.current)
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [shownKey, atEnd, home])
+	}, [shownKey, atEnd, home, panelCount])
 
 	const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }))
 
@@ -144,9 +194,13 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		const next = Math.min(maxZoom, Math.max(1, zoom))
 		const fx = focusX - screen.width / 2
 		const fy = focusY - screen.height / 2
+		// Panel by panel, a pinch zooms from where the panel put the page without snapping it to the page's edges
+		const loose = hasPanels && !animate
 		const limit = bounds(next)
-		const nx = clamp(fx - ((fx - base.x) * next) / base.scale, limit.x)
-		const ny = clamp(fy - ((fy - base.y) * next) / base.scale, limit.y)
+		const wantedX = fx - ((fx - base.x) * next) / base.scale
+		const wantedY = fy - ((fy - base.y) * next) / base.scale
+		const nx = loose ? wantedX : clamp(wantedX, limit.x)
+		const ny = loose ? wantedY : clamp(wantedY, limit.y)
 		scale.value = animate ? withTiming(next, { duration: 200 }) : next
 		x.value = animate ? withTiming(nx, { duration: 200 }) : nx
 		y.value = animate ? withTiming(ny, { duration: 200 }) : ny
@@ -173,6 +227,15 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		}
 	}
 
+	const panelSwipe = (left: boolean) => {
+		onInteraction()
+		if (left !== rtl) {
+			handle.next()
+		} else {
+			handle.previous()
+		}
+	}
+
 	const pan = usePanGesture({
 		// Off while the controls are up: no turning then
 		enabled: !locked && !barsShown,
@@ -184,14 +247,32 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		},
 		onUpdate: (event) => {
 			'worklet'
-			const limit = bounds(scale.value)
-			const wantedX = from.value.x + event.translationX
-			x.value = clamp(wantedX, limit.x)
-			y.value = clamp(from.value.y + event.translationY, limit.y)
-			// (decided once it has moved a little: the first update can come before any movement)
+			// (decided once it has moved a little: the first update can come before any movement). A swipe counts as
+			// sideways unless it is clearly up or down: on a big screen a thumb's swipe is rarely level
 			if (direction.value === 0 && Math.abs(event.translationX) + Math.abs(event.translationY) > 4) {
-				direction.value = Math.abs(event.translationX) > Math.abs(event.translationY) ? 1 : 2
+				direction.value = Math.abs(event.translationX) * 2 > Math.abs(event.translationY) ? 1 : 2
 			}
+			if (direction.value === 0) {
+				return
+			}
+			// Panel by panel: dragging moves the page freely, to see past a badly found panel. A panel may be centred
+			// beyond the page's normal edges, so the limit stretches to where the drag started; a quick flick
+			// sideways goes to the next or previous panel when it ends (below)
+			if (hasPanels) {
+				const reach = bounds(scale.value)
+				const limitX = Math.max(reach.x, Math.abs(from.value.x))
+				const limitY = Math.max(reach.y, Math.abs(from.value.y))
+				x.value = clamp(from.value.x + event.translationX, limitX)
+				y.value = clamp(from.value.y + event.translationY, limitY)
+				return
+			}
+			// A page at normal size moves along the swipe's direction only (a sideways swipe never drifts it up or
+			// down); a zoomed page moves freely
+			const free = scale.value > 1.05
+			const limit = bounds(scale.value)
+			const wantedX = direction.value === 1 || free ? from.value.x + event.translationX : from.value.x
+			x.value = clamp(wantedX, limit.x)
+			y.value = clamp(direction.value === 2 || free ? from.value.y + event.translationY : from.value.y, limit.y)
 			if (direction.value !== 1) {
 				return
 			}
@@ -203,6 +284,14 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 		},
 		onDeactivate: (event) => {
 			'worklet'
+			if (hasPanels) {
+				// Only a flick changes panel: a slow drag was moving the page
+				const flicked = direction.value === 1 && Math.abs(event.translationX) > 10 && Math.abs(event.velocityX) > flickVelocity
+				if (flicked) {
+					scheduleOnRN(panelSwipe, event.translationX < 0)
+				}
+				return
+			}
 			const moved = slide.value - home
 			const swipedLeft = moved < 0
 			const possible = swipedLeft ? canSlideRight : canSlideLeft
@@ -233,7 +322,16 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 				clearTimeout(barsTimer.current)
 				lastMiddleTap.current = 0
 				const zoomed = scale.value > 1.05
-				zoomAt(zoomed ? 1 : doubleTapZoom, tapX, tapY, { scale: scale.value, x: x.value, y: y.value }, true)
+				if (hasPanels) {
+					// Panel by panel: the whole page, and back to the panel
+					if (zoomed) {
+						zoomAt(1, tapX, tapY, { scale: scale.value, x: x.value, y: y.value }, true)
+					} else {
+						showPanel(Math.max(0, panel.current), true)
+					}
+				} else {
+					zoomAt(zoomed ? 1 : doubleTapZoom, tapX, tapY, { scale: scale.value, x: x.value, y: y.value }, true)
+				}
 			} else {
 				lastMiddleTap.current = now
 				barsTimer.current = setTimeout(onToggleBars, doubleTapMs)
@@ -297,11 +395,24 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 	const handle: PagedHandle = {
 		toggleZoom: () => {
 			const zoomIn = scale.value < 1.05
+			// Panel by panel: the whole page, and back to the panel (as a double tap does)
+			if (hasPanels) {
+				if (zoomIn) {
+					showPanel(Math.max(0, panel.current), true)
+				} else {
+					zoomAt(1, screen.width / 2, screen.height / 2, { scale: scale.value, x: x.value, y: y.value }, true)
+				}
+				return
+			}
 			zoomAt(zoomIn ? remoteZoom : 1, screen.width / 2, screen.height / 2, { scale: scale.value, x: x.value, y: y.value }, true)
 			remoteZoomed.current = zoomIn
 			setRemotePan(zoomIn)
 		},
 		scroll: (down) => {
+			// Panel by panel, left and right move between the panels; up and down have nothing to do
+			if (hasPanels) {
+				return
+			}
 			const limit = bounds(scale.value)
 			if (limit.y > 0) {
 				y.value = withTiming(clamp(y.value + (down ? -1 : 1) * screen.height * remoteScrollShare, limit.y), { duration: 200 })
@@ -320,12 +431,24 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 			y.value = clamp(panStart.current.y + translationY * remotePanSpeed, limit.y)
 		},
 		next: () => {
-			if (!scrollWithin(true)) {
+			if (hasPanels) {
+				if (panel.current < panelCount - 1) {
+					showPanel(panel.current + 1, true)
+				} else {
+					onNext()
+				}
+			} else if (!scrollWithin(true)) {
 				onNext()
 			}
 		},
 		previous: () => {
-			if (!scrollWithin(false)) {
+			if (hasPanels) {
+				if (panel.current > 0) {
+					showPanel(panel.current - 1, true)
+				} else {
+					onPrevious()
+				}
+			} else if (!scrollWithin(false)) {
 				onPrevious()
 			}
 		},
@@ -346,8 +469,11 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 			const limit = bounds(scale.value)
 			if (limit.x > 0 || limit.y > 0) {
 				event.preventDefault()
-				x.value = clamp(x.value - event.deltaX, limit.x)
-				y.value = clamp(y.value - event.deltaY, limit.y)
+				// Panel by panel the page may sit beyond its edges (a centred panel): the limit stretches to there
+				const limitX = hasPanels ? Math.max(limit.x, Math.abs(x.value)) : limit.x
+				const limitY = hasPanels ? Math.max(limit.y, Math.abs(y.value)) : limit.y
+				x.value = clamp(x.value - event.deltaX, limitX)
+				y.value = clamp(y.value - event.deltaY, limitY)
 			}
 		}
 		window.addEventListener('wheel', onWheel, { passive: false })

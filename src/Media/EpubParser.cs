@@ -26,6 +26,15 @@ public static class EpubParser
         string First(XName name) => meta.Elements(name).Select(x => x.Value.Trim()).FirstOrDefault(x => x.Length > 0);
 
         metadata.Title = First(Dc + "title");
+        // Series name: Calibre's meta tag (EPUB 2) or EPUB 3's belongs-to-collection
+        metadata.FileSeries = meta.Elements(Opf + "meta")
+                                  .Where(x => (string)x.Attribute("name") == "calibre:series")
+                                  .Select(x => ((string)x.Attribute("content"))?.Trim())
+                                  .FirstOrDefault(x => !string.IsNullOrEmpty(x))
+                              ?? meta.Elements(Opf + "meta")
+                                  .Where(x => (string)x.Attribute("property") == "belongs-to-collection")
+                                  .Select(x => x.Value.Trim())
+                                  .FirstOrDefault(x => x.Length > 0);
         metadata.Summary = First(Dc + "description");
         metadata.Publisher = First(Dc + "publisher");
         metadata.Language = First(Dc + "language");

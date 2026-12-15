@@ -182,6 +182,8 @@ public class LibraryScanner : ContextService
             }
         }
 
+        await NameOneShotsAsync(library.Id, cancellationToken);
+
         // Series with no books left at all (not even missing ones) and no series inside go away; repeated,
         // so a parent whose last child just went goes too (one round per folder level)
         int deleted;
@@ -450,7 +452,8 @@ public class LibraryScanner : ContextService
                 continue;
             }
 
-            // A one-shot: its own row at the book's path, named after the file (without the extension)
+            // A one-shot: its own row at the book's path, named after the file (without the extension) until
+            // NameOneShotsAsync names it after its book
             seriesOf[book.Path] = book.Path;
             planned.Add(new PlannedSeries
             {
@@ -509,6 +512,58 @@ public class LibraryScanner : ContextService
         await _db.SaveChangesAsync(cancellationToken);
         _db.ChangeTracker.Clear();
         return existing.ToDictionary(x => x.Key, x => x.Value.Id);
+    }
+
+    /// <summary>
+    /// A one-shot is named after its book: the title inside the file, else the series inside the file with
+    /// its number ("Batman 5"), else the file name made readable. Run on every scan from the stored metadata,
+    /// so names follow without opening unchanged files again.
+    /// </summary>
+    private async Task NameOneShotsAsync(Guid libraryId, CancellationToken cancellationToken)
+    {
+        var oneShots = await _db.Series.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.LibraryId == libraryId && x.Kind == SeriesKind.OneShot)
+            .Select(x => new
+            {
+                x.Id,
+                x.Name,
+                x.Path,
+                Book = x.Books.Select(b => new { b.Kind, b.Metadata.Title, b.Metadata.FileSeries, b.Metadata.Number }).FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+
+        var now = DateTime.UtcNow;
+        foreach (var oneShot in oneShots.Where(x => x.Book != null))
+        {
+            string name = OneShotName(oneShot.Path, oneShot.Book.Kind, oneShot.Book.Title, oneShot.Book.FileSeries, oneShot.Book.Number);
+            if (name != oneShot.Name)
+            {
+                await _db.Series.IgnoreQueryFilters()
+                    .Where(x => x.Id == oneShot.Id)
+                    .ExecuteUpdateAsync(x => x
+                        .SetProperty(s => s.Name, name)
+                        .SetProperty(s => s.SortName, name)
+                        .SetProperty(s => s.UpdatedAt, now), cancellationToken);
+            }
+        }
+    }
+
+    private static string OneShotName(string path, BookKind kind, string title, string fileSeries, string number)
+    {
+        string fileName = kind == BookKind.ImageFolder ? System.IO.Path.GetFileName(path) : System.IO.Path.GetFileNameWithoutExtension(path);
+
+        // A title equal to the file name is the reader's fallback, not one from the file
+        if (!BookFileReader.IsPlaceholderTitle(title) && title != fileName)
+        {
+            return title.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(fileSeries))
+        {
+            return number == null ? fileSeries.Trim() : $"{fileSeries.Trim()} {number}";
+        }
+
+        return BookFileReader.TidyName(fileName);
     }
 
     /// <summary>Known books whose series changed (e.g. a loose book that was in the old catch-all top-folder series) move to it.</summary>

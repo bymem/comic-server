@@ -27,6 +27,7 @@ public static class ComicInfoParser
         int? Int(string name) => int.TryParse(Text(name), out int value) && value > 0 ? value : null;
 
         metadata.Title = Text("Title");
+        metadata.FileSeries = Text("Series");
         metadata.Number = Text("Number");
         metadata.Volume = Int("Volume");
         metadata.Summary = Text("Summary");

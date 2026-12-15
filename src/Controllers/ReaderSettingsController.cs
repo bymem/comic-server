@@ -1,12 +1,13 @@
 using System;
 using System.Threading.Tasks;
+using ComicServer.Models;
 using ComicServer.Models.ModelsDto;
 using ComicServer.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ComicServer.Controllers;
 
-/// <summary>The logged-in user's reader settings for a library.</summary>
+/// <summary>The logged-in user's reader settings for a library, kept per kind of device (phone, tablet, desktop, TV).</summary>
 [ApiController]
 [Route("api/v1/libraries/{libraryId:guid}/reader-settings")]
 public class ReaderSettingsController : ControllerBase
@@ -18,11 +19,11 @@ public class ReaderSettingsController : ControllerBase
         _preferences = preferences;
     }
 
-    /// <summary>Saved settings, or the defaults for the library's type.</summary>
+    /// <summary>Saved settings for this kind of device, else the last ones saved on another, else the library type's defaults.</summary>
     [HttpGet]
-    public async Task<ReaderSettingsDto> Get(Guid libraryId)
+    public async Task<ReaderSettingsDto> Get(Guid libraryId, [FromQuery] ReaderDevice device = ReaderDevice.Phone)
     {
-        return await _preferences.GetAsync(User.GetUserId(), libraryId);
+        return await _preferences.GetAsync(User.GetUserId(), libraryId, device);
     }
 
     /// <summary>The defaults for the library's type, whatever is saved (for "reset to defaults").</summary>
@@ -33,8 +34,8 @@ public class ReaderSettingsController : ControllerBase
     }
 
     [HttpPut]
-    public async Task<ReaderSettingsDto> Save(Guid libraryId, ReaderSettingsDto settings)
+    public async Task<ReaderSettingsDto> Save(Guid libraryId, ReaderSettingsDto settings, [FromQuery] ReaderDevice device = ReaderDevice.Phone)
     {
-        return await _preferences.SaveAsync(User.GetUserId(), libraryId, settings);
+        return await _preferences.SaveAsync(User.GetUserId(), libraryId, device, settings);
     }
 }

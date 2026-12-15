@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { BookCheck, BookmarkCheck, BookmarkMinus, BookmarkPlus, BookOpen, BookX, Heart, HeartOff, ListPlus, ShieldCheck, Tag, Trash2 } from 'lucide-react-native'
+import { BookCheck, BookmarkCheck, BookmarkMinus, BookmarkPlus, BookOpen, BookX, Heart, HeartOff, ImageIcon, ListPlus, ShieldCheck, Tag, Trash2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { ActivityIndicator, ScrollView } from 'react-native'
 
 import { type BookBatchAction, collectionsBatch, seriesSetAgeRating, tagsSetBookTags, tagsSetSeriesTags, useBooksGet, useSeriesGet } from '~/api/generated'
+import { SeriesCoverSheet } from '~/components/browse/CoverPicker'
 import { ReadingListPicker } from '~/components/browse/ReadingListPicker'
 import { ApplyTagsSheet, TagEditorSheet, useCanEditTags } from '~/components/browse/Tags'
 import { Chips } from '~/components/Chips'
@@ -90,7 +91,12 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 	const isAdmin = useAuthStore((state) => state.user?.isAdmin)
 	const [editingTags, setEditingTags] = useState(false)
 	const [rating, setRating] = useState(false)
+	const [choosingCover, setChoosingCover] = useState(false)
 	const data = series.data
+
+	if (choosingCover && data) {
+		return <SeriesCoverSheet seriesId={seriesId} coverBookId={data.coverBookId} onClose={onClose} />
+	}
 
 	if (editingTags && data) {
 		return <TagEditorSheet title="Tags" initial={data.tags ?? []} onSave={(names) => tagsSetSeriesTags(seriesId, { names }).then(refreshAll)} onClose={onClose} />
@@ -143,6 +149,7 @@ export function SeriesMenuSheet({ seriesId, onClose }: { seriesId: string; onClo
 							onPress={() => setRating(true)}
 						/>
 					)}
+					{isAdmin && <ListRow icon={ImageIcon} label="Choose cover" onPress={() => setChoosingCover(true)} />}
 				</ListGroup>
 </ScrollView>
 			)}

@@ -66,6 +66,9 @@ namespace ComicServer.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CoverPage")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -170,6 +173,9 @@ namespace ComicServer.Data.Migrations
 
                     b.PrimitiveCollection<List<string>>("Editors")
                         .HasColumnType("text[]");
+
+                    b.Property<string>("FileSeries")
+                        .HasColumnType("text");
 
                     b.PrimitiveCollection<List<string>>("Genres")
                         .HasColumnType("text[]");
@@ -490,6 +496,10 @@ namespace ComicServer.Data.Migrations
                     b.Property<Guid>("LibraryId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Device")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<string>("Settings")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -497,7 +507,7 @@ namespace ComicServer.Data.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("UserId", "LibraryId");
+                    b.HasKey("UserId", "LibraryId", "Device");
 
                     b.HasIndex("LibraryId");
 
@@ -683,6 +693,9 @@ namespace ComicServer.Data.Migrations
 
                     b.Property<int?>("AgeRatingOverride")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("CoverBookId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");

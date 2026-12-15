@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:18082/"
+      "url": "http://localhost:18081/"
     }
   ],
   "paths": {
@@ -1438,6 +1438,47 @@
         }
       }
     },
+    "/api/v1/books/{id}/panels": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "BooksPanels",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookPanelsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookPanelsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookPanelsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/books/{id}/pages/{number}": {
       "get": {
         "tags": [
@@ -1652,6 +1693,50 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{id}/cover": {
+      "put": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "BooksSetCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverPageRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverPageRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCoverPageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -3116,6 +3201,132 @@
         }
       }
     },
+    "/api/v1/panels/status": {
+      "get": {
+        "tags": [
+          "Panels"
+        ],
+        "operationId": "PanelsStatus",
+        "parameters": [
+          {
+            "name": "BookId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "SeriesId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "LibraryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Again",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/panels/find": {
+      "post": {
+        "tags": [
+          "Panels"
+        ],
+        "operationId": "PanelsFind",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelScopeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelScopeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelScopeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/panels": {
+      "delete": {
+        "tags": [
+          "Panels"
+        ],
+        "operationId": "PanelsForgetAll",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/libraries/{libraryId}/reader-settings": {
       "get": {
         "tags": [
@@ -3130,6 +3341,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "schema": {
+              "default": "Phone",
+              "$ref": "#/components/schemas/ReaderDevice"
             }
           }
         ],
@@ -3169,6 +3388,14 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "schema": {
+              "default": "Phone",
+              "$ref": "#/components/schemas/ReaderDevice"
             }
           }
         ],
@@ -3921,6 +4148,50 @@
         }
       }
     },
+    "/api/v1/series/{id}/cover": {
+      "put": {
+        "tags": [
+          "Series"
+        ],
+        "operationId": "SeriesSetCover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSeriesCoverRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSeriesCoverRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSeriesCoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/series/{id}/age-rating": {
       "put": {
         "tags": [
@@ -4066,6 +4337,84 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServerSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/server/panel-detection": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "operationId": "ServerPanelDetection",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Server"
+        ],
+        "operationId": "ServerUpdatePanelDetection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanelDetectionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanelDetectionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePanelDetectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelDetectionDto"
                 }
               }
             }
@@ -4410,12 +4759,82 @@
         "operationId": "SmartListsPreview",
         "parameters": [
           {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
               "type": "integer",
               "format": "int32",
               "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "readingStatus",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ReadingState"
+              }
+            }
+          },
+          {
+            "name": "genres",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "publishers",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "ageRatings",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "yearFrom",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "yearTo",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],
@@ -5236,6 +5655,30 @@
           }
         }
       }
+    },
+    "/api/v1/users/{id}/pin": {
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "UsersRemovePin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5385,6 +5828,13 @@
               "null",
               "string"
             ]
+          },
+          "coverPage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           },
           "parentSeriesId": {
             "type": [
@@ -5738,6 +6188,23 @@
           },
           "next": {
             "$ref": "#/components/schemas/BookDto"
+          }
+        }
+      },
+      "BookPanelsDto": {
+        "type": "object",
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "pages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PagePanelsDto"
+            }
           }
         }
       },
@@ -6714,6 +7181,162 @@
           "Height"
         ]
       },
+      "PagePanelsDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "leftToRight": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PanelDto"
+            }
+          },
+          "rightToLeft": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PanelDto"
+            }
+          }
+        }
+      },
+      "PanelCpuUse": {
+        "enum": [
+          "Low",
+          "Medium",
+          "High"
+        ]
+      },
+      "PanelDetectionDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/PanelDetectionMode"
+          },
+          "cpuUse": {
+            "$ref": "#/components/schemas/PanelCpuUse"
+          },
+          "modelState": {
+            "$ref": "#/components/schemas/PanelModelState"
+          },
+          "modelError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelCredits": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PanelDetectionMode": {
+        "enum": [
+          "Basic",
+          "BasicThenModel",
+          "Model"
+        ]
+      },
+      "PanelDto": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "float"
+          },
+          "y": {
+            "type": "number",
+            "format": "float"
+          },
+          "width": {
+            "type": "number",
+            "format": "float"
+          },
+          "height": {
+            "type": "number",
+            "format": "float"
+          }
+        }
+      },
+      "PanelModelState": {
+        "enum": [
+          "NotDownloaded",
+          "Downloading",
+          "Ready",
+          "Failed"
+        ]
+      },
+      "PanelScopeRequest": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "seriesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "libraryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "again": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PanelStatusDto": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "done": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "queued": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pages": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pagesWithPanels": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PinLoginRequest": {
         "required": [
           "installId",
@@ -6813,10 +7436,19 @@
           }
         }
       },
+      "ReaderDevice": {
+        "enum": [
+          "Phone",
+          "Tablet",
+          "Desktop",
+          "Tv"
+        ]
+      },
       "ReaderMode": {
         "enum": [
           "Paged",
-          "Vertical"
+          "Vertical",
+          "Panels"
         ]
       },
       "ReaderSettingsDto": {
@@ -7237,6 +7869,13 @@
               "string"
             ]
           },
+          "coverBookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
           "ageRatingOverride": {
             "type": [
               "null",
@@ -7471,6 +8110,20 @@
           }
         }
       },
+      "SetCoverPageRequest": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SetPinRequest": {
         "required": [
           "pin"
@@ -7483,6 +8136,18 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SetSeriesCoverRequest": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -8017,6 +8682,17 @@
           }
         }
       },
+      "UpdatePanelDetectionRequest": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/PanelDetectionMode"
+          },
+          "cpuUse": {
+            "$ref": "#/components/schemas/PanelCpuUse"
+          }
+        }
+      },
       "UpdateServerSettingsRequest": {
         "type": "object",
         "properties": {
@@ -8177,6 +8853,9 @@
     },
     {
       "name": "MarkedForDeletion"
+    },
+    {
+      "name": "Panels"
     },
     {
       "name": "ReaderSettings"

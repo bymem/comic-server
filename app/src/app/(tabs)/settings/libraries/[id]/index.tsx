@@ -15,6 +15,7 @@ import {
 } from '~/api/generated'
 import { LibraryForm, type LibraryFormValues, libraryFormError, libraryFormValues, libraryRequest } from '~/components/LibraryForm'
 import { ListGroup, ListRow } from '~/components/List'
+import { PanelsGroup } from '~/components/PanelsStatus'
 import { ProgressBar } from '~/components/ProgressBar'
 import { Screen } from '~/components/Screen'
 import { Button, Text } from '~/components/ui'
@@ -99,6 +100,8 @@ function LibraryDetails({ library }: { library: LibraryDto }) {
 				)}
 			</ListGroup>
 			{scan.isError && <Text className="text-fill-danger">{errorMessage(scan.error)}</Text>}
+
+			<PanelsGroup LibraryId={id} />
 
 			<ListGroup title="Contents">
 				<ListRow label="Books" value={count(library.bookCount, 'book')} />

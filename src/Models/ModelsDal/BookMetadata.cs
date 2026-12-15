@@ -14,6 +14,12 @@ public class BookMetadata
     public string Title { get; set; }
     public string SortTitle { get; set; }
 
+    /// <summary>
+    /// The series named inside the file (ComicInfo Series, Calibre/EPUB 3 series), if any. Folders decide
+    /// which series a book is in; this only names a one-shot that has no title of its own.
+    /// </summary>
+    public string FileSeries { get; set; }
+
     /// <summary>As written in the source, e.g. "1", "1.5" or "Annual 1".</summary>
     public string Number { get; set; }
 

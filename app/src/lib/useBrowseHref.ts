@@ -16,6 +16,8 @@ export function useBrowseHref() {
 		book: (id: string) => `${tab}/book/${id}` as Href,
 		/** The page with every list: the Lists tab, or Library → Lists. */
 		lists: (tab === '/library' ? '/library/lists' : '/lists') as Href,
+		/** The books with a name: a writer, a character, a genre, a tag … (see nameFields). */
+		name: (field: string, name: string) => `${tab}/by?field=${field}&name=${encodeURIComponent(name)}` as Href,
 		/** A list page, e.g. list('favorites'), list(`smart/${id}`). */
 		list: (path: string) => `${listBase}/${path}` as Href,
 	}

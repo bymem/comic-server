@@ -23,6 +23,7 @@ public class ThumbnailResult
 /// - comics / image folders: the first image in natural order
 /// - EPUB: the declared cover image, else the first image
 /// - PDF: the first page, rendered with PDFium
+/// An admin can pick another page (not for EPUB); a page the file no longer has falls back to the first.
 /// </summary>
 public static class CoverImage
 {
@@ -34,9 +35,9 @@ public static class CoverImage
     public const int PageThumbnailWidth = 200;
 
     /// <summary>Writes both thumbnails. Returns null when the book has no usable cover image.</summary>
-    public static ThumbnailResult CreateThumbnails(string bookPath, BookKind kind, string gridPath, string detailPath)
+    public static ThumbnailResult CreateThumbnails(string bookPath, BookKind kind, int? coverPage, string gridPath, string detailPath)
     {
-        using var cover = LoadCover(bookPath, kind);
+        using var cover = LoadChosenPage(bookPath, kind, coverPage) ?? LoadCover(bookPath, kind);
         if (cover == null)
         {
             return null;
@@ -64,6 +65,33 @@ public static class CoverImage
 
     // ---------------------------------------------------------------- Finding the cover
 
+    /// <summary>
+    /// The admin's chosen page, or null when none is chosen or it can't be read (the file changed and no
+    /// longer has that page): then the usual cover is used.
+    /// </summary>
+    private static SKBitmap LoadChosenPage(string bookPath, BookKind kind, int? page)
+    {
+        if (page is not > 1 || kind == BookKind.Epub)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (kind == BookKind.Pdf)
+            {
+                return RenderPdfPage(bookPath, page.Value - 1);
+            }
+
+            var pages = BookPages.ListPages(bookPath, kind);
+            return page.Value <= pages.Count ? Decode(BookPages.ReadPage(bookPath, kind, pages, page.Value).Data) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     private static SKBitmap LoadCover(string bookPath, BookKind kind)
     {
         return kind switch
@@ -71,7 +99,7 @@ public static class CoverImage
             BookKind.Cbz or BookKind.Cbr => Decode(ReadFirstArchiveImage(bookPath)),
             BookKind.ImageFolder => Decode(ReadFirstFolderImage(bookPath)),
             BookKind.Epub => Decode(EpubParser.ReadCover(bookPath)),
-            BookKind.Pdf => RenderFirstPdfPage(bookPath),
+            BookKind.Pdf => RenderPdfPage(bookPath, 0),
             _ => null
         };
     }
@@ -99,13 +127,14 @@ public static class CoverImage
         return first == null ? null : File.ReadAllBytes(first);
     }
 
-    private static SKBitmap RenderFirstPdfPage(string path)
+    /// <summary>A PDF page (0 = first) rendered at detail width.</summary>
+    private static SKBitmap RenderPdfPage(string path, int index)
     {
         // PDFium ships for these platforms only (the server runs on Linux)
         if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsWindows())
         {
             using var stream = File.OpenRead(path);
-            return Conversion.ToImage(stream, page: 0, options: new RenderOptions(Width: DetailWidth, WithAspectRatio: true));
+            return Conversion.ToImage(stream, page: index, options: new RenderOptions(Width: DetailWidth, WithAspectRatio: true));
         }
 
         throw new PlatformNotSupportedException("PDF rendering isn't available on this platform.");

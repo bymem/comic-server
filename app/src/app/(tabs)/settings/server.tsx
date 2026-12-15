@@ -1,18 +1,33 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Platform, View } from 'react-native'
 
 import { errorMessage } from '~/api/fetcher'
-import { type ServerInfoDto, serverUpdateSettings, useServerInfo, useServerSettings } from '~/api/generated'
+import {
+	getServerPanelDetectionQueryKey,
+	PanelCpuUse,
+	PanelDetectionMode,
+	PanelModelState,
+	panelsForgetAll,
+	type ServerInfoDto,
+	serverUpdatePanelDetection,
+	serverUpdateSettings,
+	useServerInfo,
+	useServerPanelDetection,
+	useServerSettings,
+} from '~/api/generated'
 import { CopyButton } from '~/components/CopyButton'
 import { ListGroup, ListRow } from '~/components/List'
 import { Screen } from '~/components/Screen'
+import { Segmented } from '~/components/Segmented'
 import { StatTile } from '~/components/StatTile'
 import { Button, RawInput, Text } from '~/components/ui'
+import { confirm } from '~/lib/confirm'
 import { bytes, timeAgo } from '~/lib/format'
 
 /**
- * Settings → Server (admin): what's on the server and what it runs on, and its public address
- * (used in the reader-app setup help).
+ * Settings → Server (admin): what's on the server and what it runs on, its public address
+ * (used in the reader-app setup help), and how panels are found for panel by panel reading.
  */
 export default function ServerScreen() {
 	const info = useServerInfo({ query: { staleTime: 0 } })
@@ -32,6 +47,8 @@ export default function ServerScreen() {
 					</View>
 
 					<PublicAddress />
+
+					<PanelDetection />
 
 					<ListGroup title="Storage" footer="Covers and PDF pages are made again when needed if deleted. The database is the part to back up.">
 						<ListRow label="Book files" description="Your libraries" value={bytes(data.bookBytes)} />
@@ -103,6 +120,129 @@ function PublicAddress() {
 				</View>
 				{error && <Text className="text-fill-danger">{error}</Text>}
 			</View>
+		</ListGroup>
+	)
+}
+
+const modeOptions = [
+	{ value: PanelDetectionMode.Basic, label: 'Basic' },
+	{ value: PanelDetectionMode.BasicThenModel, label: 'Basic, then AI' },
+	{ value: PanelDetectionMode.Model, label: 'AI' },
+] as const
+
+const modeHelp: Record<PanelDetectionMode, string> = {
+	Basic: 'Along the gutters between panels. Instant; pages with dark gutters or art across them are read whole.',
+	BasicThenModel: 'Along the gutters, and the AI model for the pages that can’t be read that way. Recommended with AI.',
+	Model: 'The AI model for every page. Slowest; the gutters are used where it finds nothing.',
+}
+
+const cpuOptions = [
+	{ value: PanelCpuUse.Low, label: 'Low' },
+	{ value: PanelCpuUse.Medium, label: 'Medium' },
+	{ value: PanelCpuUse.High, label: 'High' },
+] as const
+
+const cpuHelp: Record<PanelCpuUse, string> = {
+	Low: 'One processor core: slowest, leaves the most for everything else.',
+	Medium: 'Two processor cores.',
+	High: 'Half of the server’s processor cores: quickest.',
+}
+
+const modelStateText: Record<PanelModelState, string> = {
+	NotDownloaded: 'Not downloaded',
+	Downloading: 'Downloading…',
+	Ready: 'Ready',
+	Failed: 'Download failed',
+}
+
+/**
+ * How panels are found for panel by panel reading: along the gutters, and optionally by an AI model the server
+ * downloads when it is turned on (about 10 MB). Changes save at once and apply to books read in Panels mode from then on.
+ */
+function PanelDetection() {
+	const queryClient = useQueryClient()
+	// Asked again while the model downloads, to show when it is ready
+	const detection = useServerPanelDetection({
+		query: { refetchInterval: (query) => (query.state.data?.modelState === PanelModelState.Downloading ? 2000 : false) },
+	})
+	const [error, setError] = useState<string>()
+	const data = detection.data
+	if (!data) {
+		return null
+	}
+
+	const mode = data.mode ?? PanelDetectionMode.Basic
+	const cpuUse = data.cpuUse ?? PanelCpuUse.Medium
+	const usesModel = mode !== PanelDetectionMode.Basic
+
+	const save = async (patch: { mode?: PanelDetectionMode; cpuUse?: PanelCpuUse }) => {
+		setError(undefined)
+		try {
+			const result = await serverUpdatePanelDetection({ mode, cpuUse, ...patch })
+			queryClient.setQueryData(getServerPanelDetectionQueryKey(), result)
+		} catch (e) {
+			setError(errorMessage(e))
+		}
+	}
+
+	const forgetAll = async () => {
+		if (!(await confirm('Forget all panels?', 'Every book’s panels are found again, the next time it’s read in Panels mode or found ahead.', 'Forget'))) {
+			return
+		}
+
+		setError(undefined)
+		try {
+			await panelsForgetAll()
+			queryClient.invalidateQueries({ queryKey: ['/api/v1/panels/status'] })
+		} catch (e) {
+			setError(errorMessage(e))
+		}
+	}
+
+	return (
+		<ListGroup
+			title="Panel detection"
+			footer={usesModel ? `AI model: ${data.modelCredits}` : 'Finds the panels for reading panel by panel (Reader settings → Layout → Panels).'}
+		>
+			<View className="gap-2 p-4">
+				<Segmented options={modeOptions} value={mode} onChange={(next) => save({ mode: next })} />
+				<Text size="sm" className="text-foreground-muted">
+					{modeHelp[mode]}
+				</Text>
+			</View>
+			{usesModel && (
+				<>
+					<ListRow
+						label="AI model"
+						description={data.modelState === PanelModelState.Failed ? data.modelError ?? undefined : 'About 10 MB, kept in the config folder. Basic is used until it is ready.'}
+						value={modelStateText[data.modelState ?? PanelModelState.NotDownloaded]}
+					/>
+					<View className="gap-2 p-4">
+						<Text size="sm">Processor use</Text>
+						<Segmented options={cpuOptions} value={cpuUse} onChange={(next) => save({ cpuUse: next })} />
+						<Text size="sm" className="text-foreground-muted">
+							{cpuHelp[cpuUse]} One page at a time, only for books read in Panels mode.
+						</Text>
+					</View>
+					{data.modelState === PanelModelState.Failed && (
+						<View className="p-4">
+							<Button variant="outline" onPress={() => save({})}>
+								<Text>Try the download again</Text>
+							</Button>
+						</View>
+					)}
+				</>
+			)}
+			<ListRow
+				label="Find all panels again"
+				description="Forgets the panels found so far: each book’s are found again when it’s read in Panels mode, or found ahead in a library’s settings."
+				right={
+					<Button variant="outline" size="sm" onPress={forgetAll}>
+						<Text>Forget</Text>
+					</Button>
+				}
+			/>
+			{error && <Text className="p-4 text-fill-danger">{error}</Text>}
 		</ListGroup>
 	)
 }

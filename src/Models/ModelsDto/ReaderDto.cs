@@ -61,6 +61,37 @@ public class SaveProgressRequest
 }
 
 /// <summary>A user's image reader settings for one library. Defaults come from the library type (Manga = right to left).</summary>
+/// <summary>
+/// The panels found on a book's pages, for reading panel by panel (spec 4.9). Detection runs in the background
+/// when the book is first asked for: until <see cref="Complete"/>, pages not done yet are missing.
+/// </summary>
+public class BookPanelsDto
+{
+    public bool Complete { get; set; }
+    public List<PagePanelsDto> Pages { get; set; } = [];
+}
+
+public class PagePanelsDto
+{
+    /// <summary>1-based.</summary>
+    public int Number { get; set; }
+
+    /// <summary>In reading order for books read left to right; empty: the page is read whole.</summary>
+    public List<PanelDto> LeftToRight { get; set; } = [];
+
+    /// <summary>The same panels in reading order for books read right to left (manga).</summary>
+    public List<PanelDto> RightToLeft { get; set; } = [];
+}
+
+/// <summary>A panel's place on its page, as fractions (0–1) of the page's width and height.</summary>
+public class PanelDto
+{
+    public float X { get; set; }
+    public float Y { get; set; }
+    public float Width { get; set; }
+    public float Height { get; set; }
+}
+
 public class ReaderSettingsDto
 {
     public ReadingDirection Direction { get; set; }
@@ -122,4 +153,32 @@ public class BookNeighborsDto
 {
     public BookDto Previous { get; set; }
     public BookDto Next { get; set; }
+}
+
+/// <summary>Which books to look at for panels: one book, a series (with the folders inside it) or a library.</summary>
+public class PanelScopeRequest
+{
+    public Guid? BookId { get; set; }
+    public Guid? SeriesId { get; set; }
+    public Guid? LibraryId { get; set; }
+
+    /// <summary>Find them again for books already done (when finding).</summary>
+    public bool Again { get; set; }
+}
+
+/// <summary>How far finding panels is, with the current Panel detection setting (admins).</summary>
+public class PanelStatusDto
+{
+    /// <summary>Image books in scope (e-books have no panels).</summary>
+    public int Books { get; set; }
+
+    public int Done { get; set; }
+
+    /// <summary>Waiting or being found now.</summary>
+    public int Queued { get; set; }
+
+    /// <summary>A single done book: its pages, and how many of them have panels (the rest are read whole).</summary>
+    public int? Pages { get; set; }
+
+    public int? PagesWithPanels { get; set; }
 }
