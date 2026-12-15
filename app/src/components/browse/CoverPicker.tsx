@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native'
+import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { BookSort, booksSetCover, seriesSetCover, useBooksListInfinite, useBooksPages } from '~/api/generated'
 import { errorMessage } from '~/api/fetcher'
@@ -8,6 +8,7 @@ import { Cover } from '~/components/browse/Cover'
 import { ListGroup, ListRow } from '~/components/List'
 import { Sheet } from '~/components/Sheet'
 import { Text } from '~/components/ui'
+import { Pressable } from '~/components/ui/pressable'
 
 type Tile = { key: string; title: string; url?: string | null; thumbhash?: string | null; chosen: boolean; onPress?: () => void }
 
@@ -101,7 +102,8 @@ function CoverTiles({ tiles, loading, error, onEndReached }: { tiles: Tile[]; lo
 					!item.onPress ? (
 						<View className="flex-1" />
 					) : (
-					<Pressable className="flex-1" onPress={loading ? undefined : item.onPress} role="button" aria-label={item.title}>
+					// TV: the cover shows the remote's focus overlay itself
+					<Pressable tvFocus="self" className="flex-1" onPress={loading ? undefined : item.onPress} role="button" aria-label={item.title}>
 						<Cover thumbnail={item.url ? { url: item.url, thumbhash: item.thumbhash } : null} title={item.title} badge={item.chosen ? 'Cover' : undefined} />
 					</Pressable>
 					)
