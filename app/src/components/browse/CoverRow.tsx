@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { type ReactElement, useRef, useState } from 'react'
-import { FlatList, TVFocusGuideView, View, useWindowDimensions } from 'react-native'
+import { FlatList, View, useWindowDimensions } from 'react-native'
 
+import { TVFocusArea } from '~/components/TVFocusArea'
 import { Icon, Text } from '~/components/ui'
 import { useDesktopLayout } from '~/lib/useDesktopLayout'
 import { useGrid } from '~/lib/useGrid'
@@ -66,7 +67,7 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 			</View>
 			{/* TV: one focus area the width of the screen, so Up/Down reach this row from any cover above or below it
 			    (landing on the cover last focused here, else the first) */}
-			<TVFocusGuideView autoFocus>
+			<TVFocusArea>
 				<FlatList
 					ref={list}
 					horizontal
@@ -88,7 +89,7 @@ export function CoverRow<T>({ title, onTitlePress, items, keyOf, renderItem }: P
 					onContentSizeChange={(content) => setScroll((current) => ({ ...current, content }))}
 					scrollEventThrottle={100}
 				/>
-			</TVFocusGuideView>
+			</TVFocusArea>
 		</View>
 	)
 }

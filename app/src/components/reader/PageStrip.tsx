@@ -1,7 +1,8 @@
 import { Image } from 'expo-image'
 import { useContext, useEffect, useRef } from 'react'
-import { FlatList, TVFocusGuideView, useWindowDimensions, View } from 'react-native'
+import { FlatList, useWindowDimensions, View } from 'react-native'
 
+import { TVFocusArea } from '~/components/TVFocusArea'
 import type { PageDto } from '~/api/generated'
 import { Text } from '~/components/ui'
 import { FocusOverlay, Pressable, TVFocusedContext } from '~/components/ui/pressable'
@@ -48,7 +49,7 @@ export function PageStrip({ pages, page, rtl, scrubbing = false, onPick }: Props
 	return (
 		// TV: one focus area the width of the screen, so Down from any top button lands on the strip
 		// (on the last thumbnail focused, else the current page's)
-		<TVFocusGuideView autoFocus>
+		<TVFocusArea>
 			<FlatList
 				ref={list}
 				data={pages}
@@ -87,7 +88,7 @@ export function PageStrip({ pages, page, rtl, scrubbing = false, onPick }: Props
 					)
 				}}
 			/>
-		</TVFocusGuideView>
+		</TVFocusArea>
 	)
 }
 

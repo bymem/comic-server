@@ -1,11 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, ScrollView, StyleSheet, TVFocusGuideView, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 
+import { TVFocusArea } from '~/components/TVFocusArea'
 import type { BookDto } from '~/api/generated'
 import { Cover, readingPercentage } from '~/components/browse/Cover'
 import { Text } from '~/components/ui'
@@ -130,7 +131,7 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 		return (
 			<View className="-mx-6" aria-label="Continue reading">
 				{/* One focus area the width of the screen: Up/Down reach the row from anywhere (see CoverRow) */}
-				<TVFocusGuideView autoFocus>
+				<TVFocusArea>
 					<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: tv(gap), paddingHorizontal: tvSide, paddingVertical: tv(12) }}>
 						{books.map((book, at) => (
 							// The page opens with the remote on the first book
@@ -139,7 +140,7 @@ export function ContinueHero({ books, onActive }: { books: BookDto[]; onActive: 
 							</TVFirstFocus>
 						))}
 					</ScrollView>
-				</TVFocusGuideView>
+				</TVFocusArea>
 			</View>
 		)
 	}

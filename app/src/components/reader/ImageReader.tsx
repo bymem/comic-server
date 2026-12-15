@@ -5,10 +5,11 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { Bookmark, BookmarkCheck, ChevronRight, List, Settings2, X } from 'lucide-react-native'
 import { useColorScheme } from 'nativewind'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, StyleSheet, TVFocusGuideView, type TVRemoteEvent, useTVEventHandler, useWindowDimensions, View } from 'react-native'
+import { Platform, StyleSheet, type TVRemoteEvent, useTVEventHandler, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { TVFocusArea } from '~/components/TVFocusArea'
 import type { BookDetailDto, PageDto, PanelDto, ReaderSettingsDto } from '~/api/generated'
 import { bookmarksCreate, bookmarksDelete, getBookmarksListQueryKey, useBookmarksList, useBooksNeighbors, useBooksPanels } from '~/api/generated'
 import { OptionsMenu } from '~/components/browse/SortMenu'
@@ -301,7 +302,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 					<Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
 						<LinearGradient colors={[`rgba(${backdrop}, 0.85)`, `rgba(${backdrop}, 0)`]} pointerEvents="box-none" style={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 12 }}>
 							{/* TV: one focus area across the screen, so Up from the strip reaches the buttons at either edge */}
-							<TVFocusGuideView autoFocus style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} pointerEvents="box-none">
+							<TVFocusArea style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} pointerEvents="box-none">
 								<RoundButton icon={X} label="Close reader" onPress={onClose} />
 								<View className="flex-row gap-2">
 									<RoundButton
@@ -315,7 +316,7 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 										<MenuItem icon={Settings2} label="Reader settings" onPress={() => setSheet('settings')} />
 									</OptionsMenu>
 								</View>
-							</TVFocusGuideView>
+							</TVFocusArea>
 							<View pointerEvents="none">
 								<Text className="text-2xl font-extrabold" numberOfLines={2}>
 									{book.title}

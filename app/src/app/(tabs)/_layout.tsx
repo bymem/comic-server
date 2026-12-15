@@ -28,10 +28,11 @@ import {
 	Users,
 } from 'lucide-react-native'
 import { type ComponentRef, createContext, forwardRef, useContext, useEffect, useState } from 'react'
-import { Platform, Pressable, ScrollView, TVFocusGuideView, View, useWindowDimensions } from 'react-native'
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { TVFocusArea } from '~/components/TVFocusArea'
 import { useLibrariesList, useReadingListsList, useSmartListsList } from '~/api/generated'
 import { Frosted } from '~/components/Frosted'
 import { AccountMenu } from '~/components/home/AccountMenu'
@@ -216,8 +217,7 @@ function TvTabs({ onSearch }: { onSearch: () => void }) {
 			<TabList asChild>
 				{/* Triggers must be direct children of this view, or expo-router doesn't find the routes. In line with the pages' content.
 				    One focus area across the screen: Up from any cover reaches the bar (on the item last used) */}
-				<TVFocusGuideView
-					autoFocus
+				<TVFocusArea
 					pointerEvents="box-none"
 					style={{ position: 'absolute', left: 1.5 * remSize, right: 1.5 * remSize, top: (tvBarHeight - pillHeight) / 2, height: pillHeight, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}
 				>
@@ -254,7 +254,7 @@ function TvTabs({ onSearch }: { onSearch: () => void }) {
 					</SharedPressable>
 					{/* The page's buttons, on the right */}
 					<View style={{ position: 'absolute', right: 0, flexDirection: 'row', alignItems: 'center' }}>{actions}</View>
-				</TVFocusGuideView>
+				</TVFocusArea>
 			</TabList>
 			<SearchOverlay />
 		</Tabs>
