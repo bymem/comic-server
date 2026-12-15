@@ -4,8 +4,9 @@ import { Platform, PlatformColor, TextInput, type TextInputProps } from 'react-n
 import { cn } from '~/lib/utils'
 
 // TV fields: the system's text colour, which tvOS adapts to the field (light on dark, dark on the highlighted white
-// field); React Native's own is a fixed black
-const tvFieldStyle = { height: 56, width: '100%', color: PlatformColor('label') } as const
+// field); React Native's own is a fixed black. Only made on TV: PlatformColor doesn't exist on the web, and
+// calling it there stops the whole app from loading
+const tvFieldStyle = Platform.isTV ? ({ height: 56, width: '100%', color: PlatformColor('label') } as const) : undefined
 
 type RawInputProps = {
 	isInvalid?: boolean
