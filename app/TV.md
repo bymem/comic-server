@@ -13,4 +13,5 @@ The TV app is the same Expo app as the website and the phone app, built with `EX
   for a page of its own.
 - A TV-only API still used in a shared file must be reached only behind `Platform.isTV`, inside a function, never at
   module level. `npx expo export --platform web` doesn't catch these (the website only fails when it runs).
-- Switching between a TV and a web/phone bundler needs `--clear` (the bundler caches which file it picked).
+- Switching between a TV and a web/phone bundler, or adding a new `.tv.tsx` next to an existing file, needs a bundler
+  restart with `--clear` (the bundler caches which file it picked).
