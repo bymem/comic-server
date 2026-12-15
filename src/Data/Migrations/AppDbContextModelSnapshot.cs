@@ -174,6 +174,9 @@ namespace ComicServer.Data.Migrations
                     b.PrimitiveCollection<List<string>>("Editors")
                         .HasColumnType("text[]");
 
+                    b.Property<string>("FileSeries")
+                        .HasColumnType("text");
+
                     b.PrimitiveCollection<List<string>>("Genres")
                         .HasColumnType("text[]");
 

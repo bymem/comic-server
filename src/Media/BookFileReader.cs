@@ -132,9 +132,40 @@ public static class BookFileReader
         return new BookFileInfo { Kind = BookKind.Pdf, PageCount = document.NumberOfPages, Metadata = metadata };
     }
 
+    /// <summary>
+    /// Titles tools write when a book has none (Calibre: "Unknown"); they count as no title. Compared
+    /// case-insensitively.
+    /// </summary>
+    private static readonly HashSet<string> PlaceholderTitles = new(StringComparer.OrdinalIgnoreCase) { "Unknown", "Untitled", "No title" };
+
+    public static bool IsPlaceholderTitle(string title)
+    {
+        return string.IsNullOrWhiteSpace(title) || PlaceholderTitles.Contains(title.Trim());
+    }
+
+    /// <summary>
+    /// A file name made readable when it is clearly a slug (no spaces): dashes and underscores become spaces
+    /// and the first letter is capitalised ("a-family-secret" → "A family secret"). Other names stay as they are.
+    /// </summary>
+    public static string TidyName(string name)
+    {
+        if (name.Contains(' ') || !(name.Contains('-') || name.Contains('_')))
+        {
+            return name;
+        }
+
+        string spaced = string.Join(' ', name.Split(['-', '_'], StringSplitOptions.RemoveEmptyEntries));
+        return spaced.Length == 0 ? name : char.ToUpperInvariant(spaced[0]) + spaced[1..];
+    }
+
     /// <summary>File/folder name as title and number source when the file has none; derived sort fields.</summary>
     private static void ApplyFallbacks(BookMetadata metadata, string name)
     {
+        if (IsPlaceholderTitle(metadata.Title))
+        {
+            metadata.Title = null;
+        }
+
         metadata.Title ??= name;
         metadata.Number ??= FileNameParser.ParseNumber(name);
         metadata.SortTitle = metadata.Title;
