@@ -212,14 +212,16 @@ public class LibraryScanner : ContextService
         if (book.Kind == BookKind.ImageFolder)
         {
             var folder = new DirectoryInfo(book.Path);
-            var images = folder.Exists ? ListImages(folder) : new List<FileInfo>();
+            var files = folder.Exists ? folder.EnumerateFiles().ToList() : new List<FileInfo>();
+            var images = ListImages(files);
+            var tracked = Tracked(images, files);
             if (images.Count == 0)
             {
                 book.Status = BookStatus.Missing;
             }
             else
             {
-                ApplyFileInfo(book, BookKind.ImageFolder, images.Sum(x => x.Length), NewestWrite(images), images.Count);
+                ApplyFileInfo(book, BookKind.ImageFolder, tracked.Sum(x => x.Length), NewestWrite(tracked), images.Count);
             }
         }
         else
@@ -325,13 +327,14 @@ public class LibraryScanner : ContextService
             }
 
             bookPaths.Add(folder.FullName);
+            var tracked = Tracked(images, files);
             books.Add(new FoundBook
             {
                 Path = folder.FullName,
                 Folder = folder.Parent.FullName,
                 Kind = BookKind.ImageFolder,
-                SizeBytes = images.Sum(x => x.Length),
-                ModifiedAt = NewestWrite(images),
+                SizeBytes = tracked.Sum(x => x.Length),
+                ModifiedAt = NewestWrite(tracked),
                 PageCount = images.Count
             });
         }
@@ -372,11 +375,20 @@ public class LibraryScanner : ContextService
         }
     }
 
-    private static List<FileInfo> ListImages(DirectoryInfo folder)
+    private static List<FileInfo> ListImages(List<FileInfo> files)
     {
-        return folder.EnumerateFiles()
+        return files
             .Where(x => !MediaFormats.IsIgnored(x.Name) && MediaFormats.IsImage(x.Name))
             .ToList();
+    }
+
+    /// <summary>
+    /// The files whose size and time tell if a folder book changed: its images plus a ComicInfo.xml,
+    /// so adding or editing one makes the next scan read the book again.
+    /// </summary>
+    private static List<FileInfo> Tracked(List<FileInfo> images, IEnumerable<FileInfo> files)
+    {
+        return images.Concat(files.Where(x => BookFileReader.IsComicInfo(x.Name))).ToList();
     }
 
     private static DateTime NewestWrite(List<FileInfo> files)
@@ -623,7 +635,7 @@ public class LibraryScanner : ContextService
             {
                 book.Kind = BookKind.ImageFolder;
                 book.PageCount = imageFolderPageCount;
-                metadata = BookFileReader.FromName(book.Path, BookKind.ImageFolder);
+                metadata = BookFileReader.FromFolder(book.Path);
             }
             else
             {

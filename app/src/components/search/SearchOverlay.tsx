@@ -79,7 +79,7 @@ function SearchPanel() {
 							autoCorrect={false}
 							returnKeyType="search"
 							onSubmitEditing={remember}
-							className="h-12 flex-1 rounded-full border-edge bg-background-surface pl-11"
+							className="h-12 flex-1 rounded-full border-edge bg-background-surface pl-11 desktop:h-12 desktop:rounded-full desktop:pl-11"
 							aria-label="Search"
 						/>
 					</View>

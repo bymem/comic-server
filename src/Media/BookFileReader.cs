@@ -41,7 +41,7 @@ public static class BookFileReader
     }
 
     /// <summary>
-    /// Metadata from the name alone: for image folders (which have no metadata file) and for unreadable files.
+    /// Metadata from the name alone, for unreadable files.
     /// </summary>
     public static BookMetadata FromName(string path, BookKind kind)
     {
@@ -50,6 +50,37 @@ public static class BookFileReader
         var metadata = new BookMetadata();
         ApplyFallbacks(metadata, name);
         return metadata;
+    }
+
+    /// <summary>
+    /// Metadata of an image-folder book: a ComicInfo.xml in the folder (any letter case) if there is one,
+    /// with the folder name filling what it leaves out.
+    /// </summary>
+    public static BookMetadata FromFolder(string path)
+    {
+        var metadata = new BookMetadata();
+        var comicInfo = new DirectoryInfo(path).EnumerateFiles().FirstOrDefault(x => IsComicInfo(x.Name));
+        if (comicInfo != null)
+        {
+            try
+            {
+                using var stream = comicInfo.OpenRead();
+                ComicInfoParser.Parse(stream, metadata);
+            }
+            catch (System.Xml.XmlException)
+            {
+                // A broken ComicInfo.xml doesn't make the book unreadable — fall back to the folder name
+                metadata = new BookMetadata();
+            }
+        }
+
+        ApplyFallbacks(metadata, Path.GetFileName(path));
+        return metadata;
+    }
+
+    public static bool IsComicInfo(string fileName)
+    {
+        return fileName.Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase);
     }
 
     private static BookFileInfo ReadArchive(string path)
@@ -69,7 +100,7 @@ public static class BookFileReader
 
         // Prefer the ComicInfo.xml in the archive root
         var comicInfo = UsableEntries(archive)
-            .Where(x => Path.GetFileName(x.Key).Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase))
+            .Where(x => IsComicInfo(Path.GetFileName(x.Key)))
             .OrderBy(x => x.Key.Count(c => c == '/' || c == '\\'))
             .FirstOrDefault();
 
