@@ -531,7 +531,8 @@ export function PagedView({ ref, spreads, index, atEnd, fit, rtl, fromEnd, onNex
 /**
  * One or two pages side by side, at the spread's on-screen size. `full`: kept at the file's full resolution, not
  * shrunk to the box, so zooming in (a transform that enlarges it) stays sharp; only the spread on screen, as a
- * full-size page takes a lot of memory.
+ * full-size page takes a lot of memory. Its full-size copy isn't kept in the memory cache either, so it's freed
+ * once the page is turned (kept, they piled up until tvOS killed the app).
  */
 function Spread({ pages, size, rtl, full }: { pages: PageDto[]; size: ReturnType<typeof spreadSize>; rtl: boolean; full: boolean }) {
 	return (
@@ -542,7 +543,7 @@ function Spread({ pages, size, rtl, full }: { pages: PageDto[]; size: ReturnType
 					source={imageSource(page.url!)}
 					contentFit="fill"
 					transition={0}
-					cachePolicy="memory-disk"
+					cachePolicy={full ? 'disk' : 'memory-disk'}
 					allowDownscaling={!full}
 					style={{ width: size.pageWidths[index], height: size.height }}
 					accessibilityLabel={`Page ${page.number}`}
