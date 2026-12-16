@@ -12,8 +12,16 @@ export function pickImage(): Promise<File | null> {
 		const input = document.createElement('input')
 		input.type = 'file'
 		input.accept = 'image/*'
-		input.onchange = () => resolve(input.files?.[0] ?? null)
-		input.oncancel = () => resolve(null)
+		input.style.display = 'none'
+		// In the page while the dialog is open: Safari may throw away a detached input before the choice
+		// arrives, and the picture is then silently lost
+		document.body.appendChild(input)
+		const done = (file: File | null) => {
+			input.remove()
+			resolve(file)
+		}
+		input.onchange = () => done(input.files?.[0] ?? null)
+		input.oncancel = () => done(null)
 		input.click()
 	})
 }
