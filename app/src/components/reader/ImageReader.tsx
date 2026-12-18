@@ -27,9 +27,16 @@ import { type VerticalHandle, VerticalView } from '~/components/reader/VerticalV
 import { RoundButton } from '~/components/RoundButton'
 import { Button, Icon, Text } from '~/components/ui'
 import { useReadingProgress } from '~/hooks/useReadingProgress'
+import { apiUrl, authHeaders } from '~/lib/server'
 
 /** Pages fetched ahead of the current one (spec 4.3). */
 const preload = 3
+
+/**
+ * Apps: the most the decoded pictures kept in memory may take (bytes). Without it every page read stays
+ * decoded until the system runs short, which on an Apple TV gets the app killed first.
+ */
+const memoryCacheLimit = 250 * 1024 * 1024
 
 /** Spreads need a landscape screen at least this wide (iPad landscape, desktop). */
 const spreadMinWidth = 900
@@ -142,12 +149,25 @@ export function ImageReader({ book, pages, startPage, settings, onSettingsChange
 		close: () => (sheet ? setSheet(null) : onClose()),
 	}
 
+	// Apps: a ceiling on the decoded pages kept in memory (the oldest go first)
+	useEffect(() => {
+		if (Platform.OS !== 'web') {
+			Image.configureCache({ maxMemoryCost: memoryCacheLimit })
+		}
+	}, [])
+
 	// Fetch the next pages ahead, so turning feels instant
 	useEffect(() => {
 		const ahead = pages.slice(progressPage, progressPage + preload * shown.length).map((item) => item.url!)
-		if (ahead.length) {
-			Image.prefetch(ahead)
+		if (!ahead.length) {
+			return
 		}
+		if (Platform.OS === 'web') {
+			Image.prefetch(ahead)
+			return
+		}
+		// Apps: the server's full address and the login, kept on disk only (not decoded into memory)
+		Image.prefetch(ahead.map(apiUrl), { cachePolicy: 'disk', headers: authHeaders() })
 	}, [progressPage, shown.length, pages])
 
 	useEffect(() => {
